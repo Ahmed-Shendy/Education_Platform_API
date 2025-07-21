@@ -1,0 +1,164 @@
+﻿
+using Education_Platform.Authentication;
+using Education_Platform.Entity.Student;
+using Education_Platform.Services;
+using Education_Platform.Services.IServices;
+using Education_Platform.Settings;
+using MapsterMapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.OAuth;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using System.Net.Http.Headers;
+using System.Reflection;
+using System.Text;
+
+namespace Education_Platform;
+
+public static class DependencyInjection
+{
+
+    public static IServiceCollection AddDependencies(this IServiceCollection services,
+      IConfiguration configuration)
+    {
+
+        services.AddAuthConfig(configuration);
+
+        services.AddScoped<ApplicationDbContext>();
+        services.AddScoped< IstudentServices , StudentServices>();
+        services.AddScoped<ITeacherServices , TeacherServices>();
+        services.AddScoped<IParentServices, ParentServices>();
+        services.AddScoped <IAdminServices, AdminServices>();
+        services.AddScoped < Itoken, token>();
+        services.AddScoped<IAuthenticateServices , AuthenticateServices>();
+
+        services.AddExceptionHandler<GlobalExceptionHandler>();
+        services.AddScoped<ApplicationDbContext>();
+        services.AddIdentity<User, UserRole>
+            ()
+            // (options => options.SignIn.RequireConfirmedAccount = true) // Uncomment if you want to require confirmed accounts
+            .AddEntityFrameworkStores<ApplicationDbContext>()
+            .AddDefaultTokenProviders();
+
+
+        // Connect to the database using Entity Framework Core
+        services.AddDbContext<ApplicationDbContext>(options =>
+                options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
+
+
+        //services
+        //    .AddMapsterConfig()
+        //    .AddFluentValidationConfig();
+
+
+        // Add Mapster for object mapping
+        // Register Mapster (Auto config)
+        services.AddMapster();  // Requires Mapster.DependencyInjection
+        // Alternatively, you can specify a specific assembly if needed
+        TypeAdapterConfig.GlobalSettings.Scan(AppDomain.CurrentDomain.GetAssemblies());
+        // TypeAdapterConfig.GlobalSettings.Scan(typeof(MapsterConfig).Assembly);
+        services.AddMapsterConfig();
+
+
+
+
+        // تسجيل FluentValidation
+        services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
+        services.AddFluentValidationAutoValidation();
+
+
+
+
+
+
+
+        return services;
+    }
+
+
+
+
+    private static IServiceCollection AddAuthConfig
+       (this IServiceCollection services, IConfiguration configuration)
+    {
+        //services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+        services.AddOptions<JwtOptions>()
+            .BindConfiguration(JwtOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        var jwtSettings = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>();
+
+        services.AddAuthentication(options =>
+        {
+            options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+            options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+        })
+        .AddJwtBearer(o =>
+        {
+            o.SaveToken = true;
+            o.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateIssuerSigningKey = true,
+                ValidateIssuer = true,
+                ValidateAudience = true,
+                ValidateLifetime = true,
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings?.Key!)),
+                ValidIssuer = jwtSettings?.Issuer,
+                ValidAudience = jwtSettings?.Audience,
+                NameClaimType = "sub"
+            };
+        });
+
+
+        // identity satting
+        services.Configure<IdentityOptions>(options =>
+        {
+
+            options.Password.RequireDigit = true;
+            options.Password.RequireLowercase = true;
+            options.Password.RequireNonAlphanumeric = false;
+            options.Password.RequireUppercase = true;
+            options.Password.RequiredLength = 8;
+            options.Password.RequiredUniqueChars = 0;
+
+
+
+            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+            options.Lockout.MaxFailedAccessAttempts = 5;
+            options.Lockout.AllowedForNewUsers = true;
+
+
+            options.SignIn.RequireConfirmedEmail = false;
+            options.SignIn.RequireConfirmedPhoneNumber = false;
+            options.SignIn.RequireConfirmedAccount = false;
+
+
+
+          //  options.User.RequireUniqueEmail = true;
+        });
+        return services;
+    }
+
+    private static IServiceCollection AddMapsterConfig(this IServiceCollection services)
+    {
+        var mappingConfig = TypeAdapterConfig.GlobalSettings;
+        mappingConfig.Scan(Assembly.GetExecutingAssembly());
+
+        services.AddSingleton<IMapper>(new Mapper(mappingConfig));
+
+        return services;
+    }
+
+    private static IServiceCollection AddFluentValidationConfig(this IServiceCollection services)
+    {
+        services
+            .AddFluentValidationAutoValidation()
+            .AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
+
+        return services;
+    }
+
+}
+

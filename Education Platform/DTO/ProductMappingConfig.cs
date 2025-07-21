@@ -1,0 +1,15 @@
+﻿
+namespace Education_Platform.DTO;
+public class ProductMappingConfig : IRegister
+{
+
+    public void Register(TypeAdapterConfig config)
+    {
+        //config.NewConfig<Product, ProductDTO>()
+        //    .Map(dest => dest.FullName, src => $"{src.Name} - {src.Price}$")
+        //    .Map(dest => dest.PriceWithTax, src => src.Price * 1.14m); 
+
+        //// يمكنك إضافة تحويلات عكسية إذا احتجت
+        //config.NewConfig<ProductDTO, Product>();
+    }
+}

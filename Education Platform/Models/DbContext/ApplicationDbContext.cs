@@ -1,0 +1,166 @@
+﻿using Education_Platform.Entity.User;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using System.Reflection;
+using System.Reflection.Emit;
+
+namespace Education_Platform.Models.DbContext;
+
+public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
+{
+    public ApplicationDbContext()
+    {
+    }
+
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+       : base(options)
+    {
+    }
+
+
+    // Main entities
+
+
+    public DbSet<School_Class> school_Classes { get; set; }
+
+    public DbSet<Discount_Code> discount_Codes { get; set; }
+    public DbSet<Job_Discount> job_Discounts { get; set; }
+    public DbSet<Student> Students { get; set; }
+    public DbSet<Parent> Parents { get; set; }
+    public DbSet<Teacher> Teachers { get; set; }
+    public DbSet<Admin> Admins { get; set; }
+    public DbSet<Course> Courses { get; set; }
+    public DbSet<Plan> Plans { get; set; }
+    public DbSet<Semester> Semesters { get; set; }
+    public DbSet<StudyLevel> StudyLevels { get; set; }
+    public DbSet<AcademicYear> AcademicYears { get; set; }
+    public DbSet<AcademicSchedule> AcademicSchedules { get; set; }
+    public DbSet<Stage> Stages { get; set; }
+    public DbSet<Exam> Exams { get; set; }
+    public DbSet<Roles> Roles  { get; set; }
+    public DbSet<User> Users { get; set; }
+
+
+    // Junction tables
+    public DbSet<StudentExam> StudentExams { get; set; }
+    public DbSet<StudentSchedule> StudentSchedules { get; set; }
+    public DbSet<StudentAndTeacher> StudentAndTeachers { get; set; }
+    public DbSet<TeacherExam> TeacherExams { get; set; }
+    public DbSet<ScheduleTeacherCourse> ScheduleTeacherCourses { get; set; }
+    public DbSet<TeacherStudyLevel> TeacherStudyLevels { get; set; }
+    public DbSet<TeacherSemester> TeacherSemesters { get; set; }
+    public DbSet<TeacherCourse> TeacherCourses { get; set; }
+    public DbSet<AcademicYearCourse> AcademicYearCourses { get; set; }
+    public DbSet<StudentCourse> StudentCourses { get; set; }
+    public DbSet<CourseDetail> CourseDetails { get; set; }
+    public DbSet<Plans_Levels> plans_Levels { get; set; }
+    public DbSet<ParentJob> ParentJobs { get; set; }
+    public DbSet<ParentPhone> ParentPhones { get; set; }
+    public DbSet<TeacherPhone> TeacherPhones { get; set; }
+
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+
+        modelBuilder.Entity<UserRole>(entity =>
+        {
+
+            entity.ToTable("AspNetRoles");
+
+            entity.Property(e => e.Id).HasMaxLength(450);
+            entity.Property(e => e.Name).HasMaxLength(256);
+            entity.Property(e => e.NormalizedName).HasMaxLength(256);
+            entity.Property(e => e.ConcurrencyStamp).HasMaxLength(256);
+            entity.HasKey(e => e.Id);
+
+            entity.HasData([
+                    new UserRole
+                    {
+                            Id = DefaultRoles.Teacher,
+                            Name = DefaultRoles.Teacher,
+                            NormalizedName = DefaultRoles.Teacher.ToUpper(),
+                            ConcurrencyStamp = DefaultRoles.TeacherRoleConcurrencyStamp ,
+                            IsDefault = false,
+                            IsDeleted = false
+
+                    },
+                    new UserRole
+                    {
+                        Id = DefaultRoles.StudentRoleId,
+                        Name = DefaultRoles.Student,
+                        NormalizedName = DefaultRoles.Student.ToUpper(),
+                        ConcurrencyStamp = DefaultRoles.StudentRoleConcurrencyStamp,
+                        IsDefault = true,
+                        IsDeleted = false
+                    },
+                    new UserRole
+                    {
+                        Id = DefaultRoles.ParentId,
+                        Name = DefaultRoles.Parent,
+                        NormalizedName = DefaultRoles.Parent.ToUpper(),
+                        ConcurrencyStamp = DefaultRoles.ParentRoleConcurrencyStamp,
+                        IsDefault = false,
+                        IsDeleted = false
+                    },
+                    new UserRole    
+                    {
+                        Id = DefaultRoles.AdminRoleId,
+                        Name = DefaultRoles.Admin,
+                        NormalizedName = DefaultRoles.Admin.ToUpper(),
+                        ConcurrencyStamp = DefaultRoles.AdminRoleConcurrencyStamp,
+                        IsDefault = false,
+                        IsDeleted = false
+                    }
+            ]);
+        });
+
+        // Configure IdentityUserLogin<TKey> (AspNetUserLogins)
+        modelBuilder.Entity<IdentityUserLogin<string>>(entity =>
+        {
+            entity.HasKey(e => new { e.LoginProvider, e.ProviderKey });
+            entity.ToTable("IdentityUserLogin");
+
+        });
+
+        // Configure IdentityUserRole<TKey> (AspNetUserRoles)
+        modelBuilder.Entity<IdentityUserRole<string>>(entity =>
+        {
+            entity.HasKey(e => new { e.UserId, e.RoleId });
+            entity.ToTable("IdentityUserRole");
+        });
+
+        // Configure IdentityUserToken<TKey> (AspNetUserTokens)
+        modelBuilder.Entity<IdentityUserToken<string>>(entity =>
+        {
+            entity.HasKey(e => new { e.UserId, e.LoginProvider, e.Name });
+            entity.ToTable("IdentityUserToken");
+
+        });
+
+        // Configure IdentityRoleClaim<TKey> (AspNetRoleClaims)
+        modelBuilder.Entity<IdentityRoleClaim<string>>(entity =>
+        {
+            entity.HasKey(e => e.Id); // Primary key is already defined, but adding explicitly for consistency
+            entity.ToTable("IdentityRoleClaim");
+
+        });
+
+        // Configure IdentityUserClaim<TKey> (AspNetUserClaims)
+        modelBuilder.Entity<IdentityUserClaim<string>>(entity =>
+        {
+            entity.HasKey(e => e.Id); // Primary key is already defined, but adding explicitly for consistency
+            entity.ToTable("IdentityUserClaim");
+
+        });
+
+
+
+        base.OnModelCreating(modelBuilder);
+       
+
+    }
+
+
+}

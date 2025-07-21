@@ -1,0 +1,44 @@
+﻿using Education_Platform.Entity.Student;
+using Education_Platform.Errors;
+using Education_Platform.Services.IServices;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Education_Platform.Controllers;
+[ApiController]
+[Route("api/[controller]")]
+public class StudentController(IstudentServices istudentServices) : ControllerBase
+{
+    private readonly IstudentServices istudentServices = istudentServices;
+
+    [HttpPost("Create-student")]
+    public async Task<IActionResult> CreateStudent([FromForm] CreateStudent student)
+    {
+        var result = await istudentServices.CreateStudentAsync(student);
+
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+
+    [HttpPost("Create-student-for-disabled")]
+    public async Task<IActionResult> CreateStudentForDisabled([FromForm] CreateStudentForDisabled student)
+    {
+        var result = await istudentServices.CreateStudentForDisabledAsync(student);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpPut("Update-student")]
+    public async Task<IActionResult> UpdateStudent([FromForm] UpdateStudent student)
+    {
+        var result = await istudentServices.UpdateStudentAsync(student, cancellationToken: default);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpDelete("Delete-student/{id:int}")]
+    public async Task<IActionResult> DeleteStudent(int id, CancellationToken cancellationToken = default)
+    {
+        var result = await istudentServices.DeleteStudentAsync(id, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+
+
+   
+   
+
+}

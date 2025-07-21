@@ -1,0 +1,34 @@
+﻿
+
+namespace Education_Platform.Errors;
+
+public static class StudentErrors
+{
+   
+    public static readonly Error StudentNotFound =
+       new("student.NotFound", "No student was found", StatusCodes.Status404NotFound);
+    //null reference error
+    public static readonly Error StudentNullReferenceError =
+        new("student.NullReference", "Student object is null", StatusCodes.Status400BadRequest);
+    //Student not saved error
+    public static readonly Error StudentNotSavedError =
+        new("student.NotSaved", "Student could not be saved", StatusCodes.Status500InternalServerError);
+    //Email must Unque
+    public static readonly Error EmailUnque =
+      new("User.EmailUnque", "Email must unique", StatusCodes.Status400BadRequest);
+    //Student not found by id error
+    public static readonly Error StudentNotFoundError =
+        new("user.NotFoundById", "No user was found with the provided ID", StatusCodes.Status404NotFound);
+    // Delete student error
+    public static readonly Error StudentDeleteError =
+        new("user.DeleteError", "User could not be deleted", StatusCodes.Status500InternalServerError);
+    
+    public static readonly Error UserUpdateError =
+        new("user.UpdateError", "User could not be updated", StatusCodes.Status500InternalServerError);
+   
+    public static readonly Error NoStudentsFoundInSchoolClass =
+        new("student.NoStudentsFoundInSchoolClass", "No students found in the specified school class", StatusCodes.Status404NotFound);
+
+
+
+}
