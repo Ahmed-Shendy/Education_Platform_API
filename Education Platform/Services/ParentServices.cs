@@ -19,18 +19,18 @@ public class ParentServices(
     private readonly ILogger<ParentServices> _logger = logger;
     private readonly string _imagesPath = $"{webHostEnvironment.WebRootPath}/images/parents";
 
-    public async Task<Result<CreateParent>> CreateParentAsync(CreateParent request, CancellationToken cancellationToken = default)
+    public async Task<Result<bool>> CreateParentAsync(CreateParent request, CancellationToken cancellationToken = default)
     {
         if (request == null)
         {
-            return Result.Failure<CreateParent>(UserErrors.UserNotFoundError);
+            return Result.Failure<bool>(UserErrors.UserNotFoundError);
         }
 
         // Check if email already exists
         var emailExists = await _dbContext.Users.AnyAsync(u => u.Email == request.Email, cancellationToken);
         if (emailExists)
         {
-            return Result.Failure<CreateParent>(UserErrors.EmailUnque);
+            return Result.Failure<bool>(UserErrors.EmailUnque);
         }
 
         // Check if SSN already exists
@@ -49,7 +49,7 @@ public class ParentServices(
         if (!createUserResult.Succeeded)
         {
             _logger.LogError("User creation failed: {Errors}", string.Join(", ", createUserResult.Errors.Select(e => e.Description)));
-            return Result.Failure<CreateParent>(UserErrors.NotSavedError);
+            return Result.Failure<bool>(UserErrors.NotSavedError);
         }
 
         // Add Roles to user
@@ -83,7 +83,7 @@ public class ParentServices(
 
         await _dbContext.Parents.AddAsync(parent, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
-        return Result.Success(request); 
+        return Result.Success(true); 
     }
 
     public async Task<Result<bool>> UpdateParentAsync(UpdateParent request, CancellationToken cancellationToken = default)

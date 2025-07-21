@@ -135,4 +135,116 @@ public class AdminController (IAdminServices adminServices) : ControllerBase
         var result = await adminServices.DeleteExamAsync(id, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
+    [HttpPost("add-teacher-to-study-level/{teacherId}/{studyLevelId}")]
+    public async Task<IActionResult> AddTeacherToStudyLevelAsync(int teacherId, int studyLevelId, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.AddTeacherToStudyLevelAsync(teacherId, studyLevelId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    // [HttpDelete("remove-teacher-from-study-level/{teacherId}/{studyLevelId}")]
+    // public async Task<IActionResult> RemoveTeacherFromStudyLevelAsync(int teacherId, int studyLevelId, CancellationToken cancellationToken = default)
+    [HttpPost("add-teacher-to-semester/{teacherId}/{semesterId}")]
+    public async Task<IActionResult> AddTeacherToSemesterAsync(int teacherId, int semesterId, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.AddTeacherToSemesterAsync(teacherId, semesterId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpPost("add-teacher-to-course/{teacherId}/{courseId}")]
+    public async Task<IActionResult> AddTeacherToCourseAsync(int teacherId, int courseId, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.AddTeacherToCourseAsync(teacherId, courseId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpPost("add-lec-to-schedule")]
+    public async Task<IActionResult> AddLecToScheduleAsync([FromBody] AddScheduleLec request, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.AddLecToScheduleAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpPut("update-lec-to-schedule")]
+    public async Task<IActionResult> UpdateLecToScheduleAsync([FromBody] UpdateScheduleLec request, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.UpdateLecToScheduleAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpDelete("Delete-lec-to-schedule/{id}")]
+    public async Task<IActionResult> DeleteLecToScheduleAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.DeleteLecToScheduleAsync(id, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpPost("create-schedule")]
+    public async Task<IActionResult> CreateScheduleAsync([FromBody] CreateSchedule request, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.CreateScheduleAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpPut("update-schedule")]
+    public async Task<IActionResult> UpdateScheduleAsync([FromBody] UpdateSchedule request, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.UpdateScheduleAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpDelete("delete-schedule/{id}")]
+    public async Task<IActionResult> DeleteScheduleAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.DeleteScheduleAsync(id, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpPost("create-job-discount")]
+    public async Task<IActionResult> CreateJobDiscountAsync([FromBody] CreateJobDiscount request, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.CreateJobDiscountAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpPut("update-job-discount")]
+    public async Task<IActionResult> UpdateJobDiscountAsync([FromBody] UpdateJobDiscount request, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.UpdateJobDiscountAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpDelete("delete-job-discount/{id}")]
+    public async Task<IActionResult> DeleteJobDiscountAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.DeleteJobDiscountAsync(id, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpPost("create-discount-code")]
+    public async Task<IActionResult> CreateDiscountCodeAsync([FromBody] CreateDiscountCode request, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.CreateDiscountCodeAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpPut("update-discount-code")]
+    public async Task<IActionResult> UpdateDiscountCodeAsync([FromBody] UpdateDiscountCode request, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.UpdateDiscountCodeAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpPost("toggle-discount-code-status/{id}")]
+    public async Task<IActionResult> ToggleDiscountCodeStatusAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.ToggleDiscountCodeStatusAsync(id, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpDelete("delete-discount-code/{id}")]
+    public async Task<IActionResult> DeleteDiscountCodeAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.DeleteDiscountCodeAsync(id, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpPost("add-student-to-school-class/{studentId}/{schoolClassId}")]
+    public async Task<IActionResult> AddStudentToSchoolClassAsync(int studentId, int schoolClassId, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.AddStudentToSchoolClassAsync(studentId, schoolClassId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpDelete("remove-student-from-school-class/{studentId}")]
+    public async Task<IActionResult> RemoveStudentFromSchoolClassAsync(int studentId, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.RemoveStudentFromSchoolClassAsync(studentId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+ 
+
 }

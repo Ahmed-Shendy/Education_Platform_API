@@ -8,4 +8,8 @@ public class TeacherErrors
     // TeacherNullReferenceError
     public static readonly Error TeacherNullReferenceError =
         new("teacher.NullReference", "Teacher object is null", StatusCodes.Status400BadRequest);
+    // add TeacherNotAvailableError
+    public static readonly Error TeacherNotAvailableError =
+        new("teacher.NotAvailable", "Teacher is not available for this operation", StatusCodes.Status400BadRequest);
+
 }

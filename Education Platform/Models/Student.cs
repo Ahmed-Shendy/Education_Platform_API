@@ -13,13 +13,13 @@ public class Student
     public string? Phone_Number { get; set; }  
     public string Gender { get; set; } 
     public string Address { get; set; } 
-    public string Photo { get; set; }
+    public string? Photo { get; set; }
     public string SSN { get; set; } // Social Security Number
     public bool? IsDisabled { get; set; } = false ; // Indicates if the student has a disability
 
     // Navigation properties
-    public string? UserId { get; set; }
-    public User? User { get; set; }
+    public string UserId { get; set; }
+    public User User { get; set; }
 
     public int? ParentId { get; set; }
     public Parent? Parent { get; set; }

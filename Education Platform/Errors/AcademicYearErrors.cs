@@ -9,4 +9,15 @@ public static class AcademicYearErrors
     new Error("StartDateGreaterThanEndDate", "Start date must be less than end date", StatusCodes.Status400BadRequest);
     public static readonly Error AcademicYearAlreadyExists =
     new Error("AcademicYearAlreadyExists", "Academic year already exists", StatusCodes.Status400BadRequest);
+    public static readonly Error AcademicYearNotFoundError =
+    new Error("AcademicYearNotFoundError", "Academic year not found", StatusCodes.Status404NotFound);
+
+
+
+    public static readonly Error CourseAlreadyExistsInAcademicYear =
+    new Error("CourseAlreadyExistsInAcademicYear", "Course already exists in the academic year", StatusCodes.Status400BadRequest);
+    
+    public static readonly Error CourseNotFoundError =
+    new Error("CourseNotFoundError", "Course not found", StatusCodes.Status404NotFound);
+
 }

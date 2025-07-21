@@ -6,8 +6,7 @@ public class UpdateStudent
 {
     public string Name { get; set; }
     public string Address { get; set; }
-    [Required]
-    public IFormFile PhotoPath { get; set; }
+    public IFormFile? PhotoPath { get; set; }
     [EmailAddress]
     public string Email { get; set; }
     public string Password { get; set; }  

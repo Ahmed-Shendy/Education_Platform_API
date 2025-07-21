@@ -23,16 +23,16 @@ public class TeacherServices(
 
 
     // Method to create a teacher
-    public async Task<Result<CreateTeacher>> CreateTeacherAsync(CreateTeacher request, CancellationToken cancellationToken = default)
+    public async Task<Result<bool>> CreateTeacherAsync(CreateTeacher request, CancellationToken cancellationToken = default)
     {
         if (request == null)
         {
-            return Result.Failure<CreateTeacher>(TeacherErrors.TeacherNullReferenceError);
+            return Result.Failure<bool>(TeacherErrors.TeacherNullReferenceError);
         }
 
         var emailIsValid = await dbContext.Users.SingleOrDefaultAsync(i => i.Email == request.Email);
         if (emailIsValid != null)
-            return Result.Failure<CreateTeacher>(UserErrors.EmailUnque);
+            return Result.Failure<bool>(UserErrors.EmailUnque);
 
         var user = request.Adapt<User>();
         user.UserName = request.Email;
@@ -63,7 +63,7 @@ public class TeacherServices(
                     logger.LogError(ex, "Error uploading user photo");
                     // Clean up user if photo upload fails
                     await _userManager.DeleteAsync(user);
-                    return Result.Failure<CreateTeacher>(UserErrors.PhotoUploadError);
+                    return Result.Failure<bool>(UserErrors.PhotoUploadError);
                 }
             }
             // Save CV
@@ -81,7 +81,7 @@ public class TeacherServices(
                     logger.LogError(ex, "Error uploading user cv");
                     // Clean up user if photo upload fails
                     await _userManager.DeleteAsync(user);
-                    return Result.Failure<CreateTeacher>(UserErrors.PhotoUploadError);
+                    return Result.Failure<bool>(UserErrors.PhotoUploadError);
                 }
             }
             // Save birth certificate
@@ -99,7 +99,7 @@ public class TeacherServices(
                     logger.LogError(ex, "Error uploading user birthCertPath");
                     // Clean up user if photo upload fails
                     await _userManager.DeleteAsync(user);
-                    return Result.Failure<CreateTeacher>(UserErrors.PhotoUploadError);
+                    return Result.Failure<bool>(UserErrors.PhotoUploadError);
                 }
             }
            
@@ -128,11 +128,11 @@ public class TeacherServices(
             // save teacher to database
             await dbContext.Teachers.AddAsync(teacher, cancellationToken);
             await dbContext.SaveChangesAsync(cancellationToken);
-            return Result.Success(request);
+            return Result.Success(true);
         }
         var error = save.Errors.ToList();
         logger.LogError("User creation failed: {error}", error[0].Description);
-        return Result.Failure<CreateTeacher>(UserErrors.NotSavedError);
+        return Result.Failure<bool>(UserErrors.NotSavedError);
     }
     // method to update a teacher
     public async Task<Result<bool>> UpdateTeacherAsync(UpdateTeacher request, CancellationToken cancellationToken = default)

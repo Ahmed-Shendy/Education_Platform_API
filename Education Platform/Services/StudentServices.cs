@@ -66,14 +66,15 @@ public class StudentServices  (
                     await _userManager.DeleteAsync(user);
                     return Result.Failure<bool>(UserErrors.PhotoUploadError);
                 }
-                //save last_educational_qualifications
-                if (request.Last_educational_qualifications != null && request.Last_educational_qualifications.Length > 0)
-                {
-                    var path = Path.Combine(_filesPath, request.Last_educational_qualifications.FileName);
-                    using var stream = File.Create(path);
-                    await request.Last_educational_qualifications.CopyToAsync(stream, cancellationToken);
-                    student.Last_educational_qualification = request.Last_educational_qualifications.FileName;
-                }
+               
+            }
+            //save last_educational_qualifications
+            if (request.Last_educational_qualifications != null && request.Last_educational_qualifications.Length > 0)
+            {
+                var path = Path.Combine(_filesPath, request.Last_educational_qualifications.FileName);
+                using var stream = File.Create(path);
+                await request.Last_educational_qualifications.CopyToAsync(stream, cancellationToken);
+                student.Last_educational_qualification = request.Last_educational_qualifications.FileName;
             }
 
             await dbContext.Students.AddAsync(student, cancellationToken);
@@ -129,22 +130,22 @@ public class StudentServices  (
                     await _userManager.DeleteAsync(user);
                     return Result.Failure<bool>(UserErrors.PhotoUploadError);
                 }
-                //save last_educational_qualifications
-                if (request.Last_educational_qualifications != null && request.Last_educational_qualifications.Length > 0)
-                {
-                    var path = Path.Combine(_filesPath, request.Last_educational_qualifications.FileName);
-                    using var stream = File.Create(path);
-                    await request.Last_educational_qualifications.CopyToAsync(stream, cancellationToken);
-                    student.Last_educational_qualification = request.Last_educational_qualifications.FileName;
-                }
-                //save medical_reports
-                if (request.Medical_reports != null && request.Medical_reports.Length > 0)
-                {
-                    var path = Path.Combine(_filesPath, request.Medical_reports.FileName);
-                    using var stream = File.Create(path);
-                    await request.Medical_reports.CopyToAsync(stream, cancellationToken);
-                    student.Medical_reports = request.Medical_reports.FileName;
-                }
+            }
+            //save last_educational_qualifications
+            if (request.Last_educational_qualifications != null && request.Last_educational_qualifications.Length > 0)
+            {
+                var path = Path.Combine(_filesPath, request.Last_educational_qualifications.FileName);
+                using var stream = File.Create(path);
+                await request.Last_educational_qualifications.CopyToAsync(stream, cancellationToken);
+                student.Last_educational_qualification = request.Last_educational_qualifications.FileName;
+            }
+            //save medical_reports
+            if (request.Medical_reports != null && request.Medical_reports.Length > 0)
+            {
+                var path = Path.Combine(_filesPath, request.Medical_reports.FileName);
+                using var stream = File.Create(path);
+                await request.Medical_reports.CopyToAsync(stream, cancellationToken);
+                student.Medical_reports = request.Medical_reports.FileName;
             }
 
             await dbContext.Students.AddAsync(student, cancellationToken);
@@ -200,7 +201,7 @@ public class StudentServices  (
 
         var photo = student.Photo;
         student = request.Adapt(student);
-        student.User!.Email = request.Email;
+        student.User.Email = request.Email;
         student.User.UserName = request.Email; // Update UserName to match Email
         // Save photo if provided
         if (request.PhotoPath != null && request.PhotoPath.Length > 0)
@@ -236,7 +237,7 @@ public class StudentServices  (
 
     public async Task<Result<bool>> DeleteStudentAsync(int id, CancellationToken cancellationToken = default)
     {
-        var student = await dbContext.Students
+        var student = await dbContext.Students.Include(s => s.User)
             .SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
         if (student == null)
         {
@@ -253,18 +254,38 @@ public class StudentServices  (
                     File.Delete(photoPath);
                 }
             }
+            // Delete the last educational qualification file if it exists
+            if (!string.IsNullOrEmpty(student.Last_educational_qualification))
+            {
+                var lastEduPath = Path.Combine(_filesPath, student.Last_educational_qualification);
+                if (File.Exists(lastEduPath))
+                {
+                    File.Delete(lastEduPath);
+                }
+            }
+            // Delete the medical reports file if it exists
+            if (!string.IsNullOrEmpty(student.Medical_reports))
+            {
+                var medicalPath = Path.Combine(_filesPath, student.Medical_reports);
+                if (File.Exists(medicalPath))
+                {
+                    File.Delete(medicalPath);
+                }
+            }
+            // Remove the student from the database
             dbContext.Students.Remove(student);
             await dbContext.SaveChangesAsync(cancellationToken);
-
             // Delete the user
             if (student.User != null)
             {
+
                 var result = await _userManager.DeleteAsync(student.User);
                 if (!result.Succeeded)
                 {
                     return Result.Failure<bool>(StudentErrors.StudentDeleteError);
                 }
             }
+
             return Result.Success(true);
         }
         catch (Exception ex)

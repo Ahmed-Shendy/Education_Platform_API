@@ -123,6 +123,20 @@ public class AcademicScheduleErrors
         new("academic_schedule.DeleteError", "Academic schedule could not be deleted", StatusCodes.Status500InternalServerError);
     public static readonly Error AcademicScheduleUpdateError =
         new("academic_schedule.UpdateError", "Academic schedule could not be updated", StatusCodes.Status500InternalServerError);
+    public static readonly Error AcademicScheduleCreationError =
+        new("academic_schedule.CreationError", "Academic schedule could not be created", StatusCodes.Status500InternalServerError);
+
+
+    public static readonly Error AcademicScheduleAlreadyExistsError =
+        new("academic_schedule.AlreadyExists", "Academic schedule already exists for the specified semester", StatusCodes.Status400BadRequest);
+    // InvalidScheduleTimeError
+    public static readonly Error InvalidScheduleTimeError =
+        new("academic_schedule.InvalidScheduleTime", "The schedule time is invalid or overlaps with existing schedules", StatusCodes.Status400BadRequest);
+
+    // InvalidScheduleDateError
+    public static readonly Error InvalidScheduleDateError =
+        new("academic_schedule.InvalidScheduleDate", "The schedule date is invalid or overlaps with existing schedules", StatusCodes.Status400BadRequest);
+
 }
 
 // add JobDiscountErrors
@@ -148,4 +162,6 @@ public class DiscountCodeErrors
         new("discount_code.UpdateError", "Discount code could not be updated", StatusCodes.Status500InternalServerError);
     public static readonly Error DiscountCodeCreationError =
         new("discount_code.CreationError", "Discount code could not be created", StatusCodes.Status500InternalServerError);
+    public static readonly Error DiscountCodeAlreadyExistsError =
+        new("discount_code.AlreadyExists", "Discount code already exists", StatusCodes.Status400BadRequest);
 }

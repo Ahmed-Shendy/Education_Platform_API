@@ -20,18 +20,18 @@ public class AdminServices(
     private readonly string _imagesPath = $"{webHostEnvironment.WebRootPath}/images";
     private readonly string _filesPath = $"{webHostEnvironment.WebRootPath}/files";
 
-    public async Task<Result<CreateAdmin>> CreateAdminAsync(CreateAdmin request, CancellationToken cancellationToken = default)
+    public async Task<Result<bool>> CreateAdminAsync(CreateAdmin request, CancellationToken cancellationToken = default)
     {
         if (request == null)
         {
-            return Result.Failure<CreateAdmin>(UserErrors.userNullReferenceError);
+            return Result.Failure<bool>(UserErrors.userNullReferenceError);
         }
 
         // Check if email already exists
         var emailExists = await _dbContext.Users.AnyAsync(u => u.Email == request.Email, cancellationToken);
         if (emailExists)
         {
-            return Result.Failure<CreateAdmin>(UserErrors.EmailUnque);
+            return Result.Failure<bool>(UserErrors.EmailUnque);
         }
 
         // Create User
@@ -44,7 +44,7 @@ public class AdminServices(
         {
             _logger.LogError("User creation failed: {Errors}",
                 string.Join(", ", createUserResult.Errors.Select(e => e.Description)));
-            return Result.Failure<CreateAdmin>(UserErrors.UserCreationFailed);
+            return Result.Failure<bool>(UserErrors.UserCreationFailed);
         }
 
         // Create Admin
@@ -55,14 +55,14 @@ public class AdminServices(
         {
             await _dbContext.Admins.AddAsync(admin, cancellationToken);
             await _dbContext.SaveChangesAsync(cancellationToken);
-            return Result.Success(request);
+            return Result.Success(true);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error saving admin");
             // Clean up user if admin creation fails
             await _userManager.DeleteAsync(user);
-            return Result.Failure<CreateAdmin>(UserErrors.UserCreationFailed);
+            return Result.Failure<bool>(UserErrors.UserCreationFailed);
         }
     }
 
@@ -443,6 +443,26 @@ public class AdminServices(
     // add Course to AcademicYear
     public async Task<Result<bool>> AddCourseToAcademicYearAsync(int courseId, int academicYearId, CancellationToken cancellationToken = default)
     {
+        var course = await _dbContext.Courses
+            .AnyAsync(c => c.Id == courseId, cancellationToken);
+        if (!course)
+            {
+            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
+        }
+        var academicYear = await _dbContext.AcademicYears
+            .AnyAsync(ay => ay.Id == academicYearId, cancellationToken);
+        if (!academicYear)
+        {
+            return Result.Failure<bool>(AcademicYearErrors.AcademicYearNotFoundError);
+        }
+        // Check if the course is already associated with the academic year
+        var existingAssociation = await _dbContext.AcademicYearCourses
+            .AnyAsync(ayc => ayc.CourseId == courseId && ayc.AcademicYearId == academicYearId, cancellationToken);
+        if (existingAssociation)
+        {
+            return Result.Failure<bool>(AcademicYearErrors.CourseAlreadyExistsInAcademicYear);
+        }
+
         var academicYearCourse = new AcademicYearCourse
         {
             CourseId = courseId,
@@ -645,6 +665,56 @@ public class AdminServices(
     // add ScheduleTeacherCourse
     public async Task<Result<bool>> AddLecToScheduleAsync(AddScheduleLec request, CancellationToken cancellationToken = default)
     {
+        // Check if the course exists
+        var courseExists = await _dbContext.Courses
+            .AnyAsync(c => c.Id == request.CourseId, cancellationToken);
+        if (!courseExists)
+            {
+            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
+        }
+        // Check if the teacher exists
+        var teacherExists = await _dbContext.Teachers
+            .AnyAsync(t => t.Id == request.TeacherId, cancellationToken);
+        if (!teacherExists)
+                
+        {
+            return Result.Failure<bool>(TeacherErrors.TeacherNotFoundError);
+        }
+        // Check if the schedule exists
+        var scheduleExists = await _dbContext.AcademicSchedules
+            .SingleOrDefaultAsync(s => s.Id == request.ScheduleId, cancellationToken);
+        if (scheduleExists == null)
+        {
+            return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleNotFoundError);
+        }
+        // Check if the schedule time is valid
+        if (request.StartTime >= request.EndTime)
+        {
+            return Result.Failure<bool>(AcademicScheduleErrors.InvalidScheduleTimeError);
+        }
+        // Check for overlapping schedules
+        var overlappingSchedules = await _dbContext.ScheduleTeacherCourses
+            .AnyAsync(stc => stc.ScheduleId == request.ScheduleId &&
+                             stc.StartTime < request.EndTime &&
+                             stc.EndTime > request.StartTime, cancellationToken);
+        if (overlappingSchedules)
+        {
+            return Result.Failure<bool>(AcademicScheduleErrors.InvalidScheduleTimeError);
+        }
+        // Check if the teacher is Available for the schedule at this time
+        //var teacherAvailable = await _dbContext.ScheduleTeacherCourses
+        //    .AnyAsync(stc => stc.TeacherId == request.TeacherId &&
+        //                     stc.StartTime < request.EndTime &&
+        //                     stc.EndTime > request.StartTime, cancellationToken);
+        var Teacher = await _dbContext.Teachers.Include(i => i.ScheduleTeacherCourses).ThenInclude(s => s.Schedule)
+            .FirstOrDefaultAsync(t => t.Id == request.TeacherId, cancellationToken);
+        var teacherAvailable = Teacher!.ScheduleTeacherCourses.Where(t => t.StartTime < request.EndTime &&
+                             t.EndTime > request.StartTime && t.Schedule.Date == scheduleExists.Date).ToList();
+        // If the teacher is not available, return an error
+        if (teacherAvailable.Any())
+        {
+            return Result.Failure<bool>(TeacherErrors.TeacherNotAvailableError);
+        }
         var scheduleTeacherCourse = request.Adapt<ScheduleTeacherCourse>();
         scheduleTeacherCourse.Duration = request.EndTime - request.StartTime; // Calculate duration
         await _dbContext.ScheduleTeacherCourses.AddAsync(scheduleTeacherCourse, cancellationToken);
@@ -660,6 +730,52 @@ public class AdminServices(
         {
             return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleNotFoundError);
         }
+        // Check if the course exists
+        var courseExists = await _dbContext.Courses
+            .AnyAsync(c => c.Id == request.CourseId, cancellationToken);
+        if (!courseExists)
+        {
+            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
+        }
+        // Check if the teacher exists
+        var teacherExists = await _dbContext.Teachers
+            .AnyAsync(t => t.Id == request.TeacherId, cancellationToken);
+        if (!teacherExists)
+
+        {
+            return Result.Failure<bool>(TeacherErrors.TeacherNotFoundError);
+        }
+        // Check if the schedule exists
+        var scheduleExists = await _dbContext.AcademicSchedules
+            .SingleOrDefaultAsync(s => s.Id == request.ScheduleId, cancellationToken);
+        if (scheduleExists == null)
+        {
+            return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleNotFoundError);
+        }
+        // Check if the schedule time is valid
+        if (request.StartTime >= request.EndTime)
+        {
+            return Result.Failure<bool>(AcademicScheduleErrors.InvalidScheduleTimeError);
+        }
+        // Check for overlapping schedules
+        var overlappingSchedules = await _dbContext.ScheduleTeacherCourses
+            .AnyAsync(stc => stc.ScheduleId == request.ScheduleId &&
+                             stc.StartTime < request.EndTime &&
+                             stc.EndTime > request.StartTime, cancellationToken);
+        if (overlappingSchedules)
+        {
+            return Result.Failure<bool>(AcademicScheduleErrors.InvalidScheduleTimeError);
+        }
+        // Check if the teacher is Available for the schedule at this time
+        var Teacher = await _dbContext.Teachers.Include(i => i.ScheduleTeacherCourses).ThenInclude(s => s.Schedule)
+            .FirstOrDefaultAsync(t => t.Id == request.TeacherId, cancellationToken);
+        var teacherAvailable = Teacher!.ScheduleTeacherCourses.Where(t => t.StartTime < request.EndTime &&
+                             t.EndTime > request.StartTime && t.Schedule.Date == scheduleExists.Date).ToList();
+        // If the teacher is not available, return an error
+        if (teacherAvailable.Any())
+        {
+            return Result.Failure<bool>(TeacherErrors.TeacherNotAvailableError);
+        }
         // Update properties
         scheduleTeacherCourse = request.Adapt(scheduleTeacherCourse);
         scheduleTeacherCourse.Duration = request.EndTime - request.StartTime; // Calculate duration
@@ -674,7 +790,27 @@ public class AdminServices(
             return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleUpdateError);
         }
     }
-
+    // delete Lec to schedule
+    public async Task<Result<bool>> DeleteLecToScheduleAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var scheduleTeacherCourse = await _dbContext.ScheduleTeacherCourses
+            .FirstOrDefaultAsync(stc => stc.Id == id, cancellationToken);
+        if (scheduleTeacherCourse == null)
+        {
+            return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleNotFoundError);
+        }
+        try
+        {
+            _dbContext.ScheduleTeacherCourses.Remove(scheduleTeacherCourse);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return Result.Success(true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error deleting schedule lecture");
+            return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleDeleteError);
+        }
+    }
 
     // Add Schedule
     public async Task<Result<bool>> CreateScheduleAsync(CreateSchedule request, CancellationToken cancellationToken = default)
@@ -683,6 +819,27 @@ public class AdminServices(
         if (!school_class_id_check)
         {
             return Result.Failure<bool>(SchoolClassErrors.SchoolClassNotFoundError);
+        }
+        // Check if the course exists
+        var school_ClassesExists = await _dbContext.school_Classes
+            .AnyAsync(c => c.Id == request.School_ClassId, cancellationToken);
+        if (!school_ClassesExists)
+        {
+            return Result.Failure<bool>(SchoolClassErrors.NoSchoolClassesFoundError);
+        }
+        // Check if the teacher exists
+        var SemestersExists = await _dbContext.Semesters
+            .AnyAsync(t => t.Id == request.SemesterId, cancellationToken);
+        if (!SemestersExists)
+        {
+            return Result.Failure<bool>(SemesterErrors.SemesterNotFoundError);
+        }
+        // Check if the schedule date is valid
+        var ScheduleDate = await _dbContext.AcademicSchedules
+            .AnyAsync(s => s.Date == request.Date, cancellationToken);
+        if (ScheduleDate)
+        {
+            return Result.Failure<bool>(AcademicScheduleErrors.InvalidScheduleDateError);
         }
         var schedule = request.Adapt<AcademicSchedule>();
        
@@ -795,6 +952,18 @@ public class AdminServices(
     // Add DiscountCode
     public async Task<Result<bool>> CreateDiscountCodeAsync(CreateDiscountCode request, CancellationToken cancellationToken = default)
     {
+        var existingCode = await _dbContext.discount_Codes
+            .AnyAsync(dc => dc.Code == request.Code, cancellationToken);
+        if (existingCode)
+            {
+            return Result.Failure<bool>(DiscountCodeErrors.DiscountCodeAlreadyExistsError);
+        }
+        var teacherExists = await _dbContext.Teachers
+            .AnyAsync(t => t.Id == request.TeacherId, cancellationToken);
+        if (!teacherExists)
+        {
+            return Result.Failure<bool>(TeacherErrors.TeacherNotFoundError);
+        }
         var discountCode = request.Adapt<Discount_Code>();
         discountCode.IsActive = true; // Set default value for IsActive
         await _dbContext.discount_Codes.AddAsync(discountCode, cancellationToken);

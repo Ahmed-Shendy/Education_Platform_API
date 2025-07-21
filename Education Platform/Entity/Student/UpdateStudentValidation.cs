@@ -29,9 +29,9 @@ public class UpdateStudentValidation : AbstractValidator<UpdateStudent>
         RuleFor(x => x.PhotoPath)
           .SetValidator(new FileSizeValidator()!)
           .SetValidator(new BlockedSignaturesValidator()!)
-          .NotEmpty()
-          .WithMessage("PhotoPath is required.");
-        
+          .When(x => x.PhotoPath is not null);
+        // .WithMessage("PhotoPath is required.");
+
 
         RuleFor(x => x.PhotoPath)
             .Must((request, context) =>

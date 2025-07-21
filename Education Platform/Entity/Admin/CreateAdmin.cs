@@ -279,8 +279,6 @@ public class CreateDiscountCode
     [Required]
     public DateTime? ExpirationDate { get; set; } // When the code expires
     [Required]
-    public int Mex_Students { get; set; } // Maximum number of students who can use this code
-    [Required]
     public decimal Profit_Percentage { get; set; }
     [Required]
     public int? Max_Uses { get; set; } = 0; // Maximum number of times this code can be used
@@ -298,8 +296,6 @@ public class UpdateDiscountCode
     public decimal Discount { get; set; } // Discount amount or percentage
     [Required]
     public DateTime? ExpirationDate { get; set; } // When the code expires
-    [Required]
-    public int? Mex_Students { get; set; } // Maximum number of students who can use this code
     [Required]
     public decimal Profit_Percentage { get; set; }
     [Required]
