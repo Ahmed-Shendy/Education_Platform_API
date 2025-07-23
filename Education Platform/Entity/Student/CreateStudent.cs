@@ -1,5 +1,7 @@
-﻿using System.ComponentModel.DataAnnotations;
-
+﻿using Education_Platform.Settings;
+using Microsoft.AspNetCore.Identity;
+using System.ComponentModel.DataAnnotations;
+using ValidationResult = FluentValidation.Results.ValidationResult;
 namespace Education_Platform.Entity.Student;
 
 public class CreateStudent
@@ -25,3 +27,4 @@ public class CreateStudent
     public string Email { get; set; }
     public string Password { get; set; }  
 }
+

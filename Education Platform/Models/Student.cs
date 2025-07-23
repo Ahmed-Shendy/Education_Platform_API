@@ -10,7 +10,7 @@ public class Student
     public DateOnly BirthDate { get; set; }
     public string? Last_educational_qualification { get; set; }
     public string? Medical_reports { get; set; }
-    public string? Phone_Number { get; set; }  
+    public string Phone_Number { get; set; }  
     public string Gender { get; set; } 
     public string Address { get; set; } 
     public string? Photo { get; set; }

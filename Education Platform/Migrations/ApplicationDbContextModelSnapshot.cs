@@ -597,6 +597,7 @@ namespace Education_Platform.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("Phone_Number")
+                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Photo")
@@ -625,6 +626,7 @@ namespace Education_Platform.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("UserId")
+                        .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
@@ -646,8 +648,7 @@ namespace Education_Platform.Migrations
                     b.HasIndex("StudyLevelId");
 
                     b.HasIndex("UserId")
-                        .IsUnique()
-                        .HasFilter("[UserId] IS NOT NULL");
+                        .IsUnique();
 
                     b.ToTable("Students");
                 });
@@ -1440,7 +1441,8 @@ namespace Education_Platform.Migrations
                     b.HasOne("Education_Platform.Models.User", "User")
                         .WithOne("Student")
                         .HasForeignKey("Education_Platform.Models.Student", "UserId")
-                        .OnDelete(DeleteBehavior.Cascade);
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("AcademicYear");
 

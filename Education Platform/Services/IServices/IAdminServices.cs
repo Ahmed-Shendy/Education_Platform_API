@@ -1,4 +1,5 @@
 ﻿using Education_Platform.Entity.Admin;
+using Education_Platform.Entity.Student;
 
 namespace Education_Platform.Services.IServices;
 
@@ -52,5 +53,9 @@ public interface IAdminServices
     Task<Result<bool>> RemoveStudentFromSchoolClassAsync(int studentId, CancellationToken cancellationToken = default);
 
 
+    // ****** 3
+    Task<Result<ImportResult>> ImportStudentsFromExcel(IFormFile file, CancellationToken cancellationToken = default);
+
+    Task<Result<FileUploadResult>> UploadStudentFiles(List<IFormFile> files);
 
 }

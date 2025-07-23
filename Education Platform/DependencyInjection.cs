@@ -33,7 +33,11 @@ public static class DependencyInjection
         services.AddScoped < Itoken, token>();
         services.AddScoped<IAuthenticateServices , AuthenticateServices>();
 
+
+        // use global exception handler
         services.AddExceptionHandler<GlobalExceptionHandler>();
+        services.AddProblemDetails();
+
         services.AddScoped<ApplicationDbContext>();
         services.AddIdentity<User, UserRole>
             ()
@@ -70,7 +74,7 @@ public static class DependencyInjection
 
 
 
-
+        services.AddScoped<IFileValidator, FileValidator>(); // يجب تنفيذ هذا الكلاس
 
 
         return services;

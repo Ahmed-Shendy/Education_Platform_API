@@ -1,10 +1,18 @@
 ﻿
+using Azure.Core;
+using Education_Platform.Abstractions;
+using Education_Platform.Entity.Student;
 using Education_Platform.Entity.Teacher;
 using Education_Platform.Models;
 using Education_Platform.Services.IServices;
+using Education_Platform.Settings;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using OfficeOpenXml;
+using System.Globalization;
+using System.Text.RegularExpressions;
+using System.Threading;
 
 namespace Education_Platform.Services;
 
@@ -12,10 +20,14 @@ public class AdminServices(
     ApplicationDbContext applicationDbContext,
     UserManager<User> userManager,
     IWebHostEnvironment webHostEnvironment,
+    IValidator<CreateStudentFromExcel> validato,
+     IFileValidator fileValidator,
     ILogger<AdminServices> logger) : IAdminServices
 {
     private readonly ApplicationDbContext _dbContext = applicationDbContext;
     private readonly UserManager<User> _userManager = userManager;
+    private readonly IValidator<CreateStudentFromExcel> validato = validato;
+    private readonly IFileValidator fileValidator = fileValidator;
     private readonly ILogger<AdminServices> _logger = logger;
     private readonly string _imagesPath = $"{webHostEnvironment.WebRootPath}/images";
     private readonly string _filesPath = $"{webHostEnvironment.WebRootPath}/files";
@@ -702,10 +714,6 @@ public class AdminServices(
             return Result.Failure<bool>(AcademicScheduleErrors.InvalidScheduleTimeError);
         }
         // Check if the teacher is Available for the schedule at this time
-        //var teacherAvailable = await _dbContext.ScheduleTeacherCourses
-        //    .AnyAsync(stc => stc.TeacherId == request.TeacherId &&
-        //                     stc.StartTime < request.EndTime &&
-        //                     stc.EndTime > request.StartTime, cancellationToken);
         var Teacher = await _dbContext.Teachers.Include(i => i.ScheduleTeacherCourses).ThenInclude(s => s.Schedule)
             .FirstOrDefaultAsync(t => t.Id == request.TeacherId, cancellationToken);
         var teacherAvailable = Teacher!.ScheduleTeacherCourses.Where(t => t.StartTime < request.EndTime &&
@@ -1112,41 +1120,219 @@ public class AdminServices(
     //    }
     //    return Result.Success(students);
     //}
-    //// Add Student By Exal Sheet
-    //public async Task<Result<bool>> AddStudentsByExcelAsync(IFormFile file, CancellationToken cancellationToken = default)
-    //{
-    //    if (file == null || file.Length == 0)
-    //    {
-    //        return Result.Failure<bool>(StudentErrors.StudentFileNullError);
-    //    }
-    //    try
-    //    {
-    //        using var stream = new MemoryStream();
-    //        await file.CopyToAsync(stream, cancellationToken);
-    //        stream.Position = 0;
-    //        using var reader = ExcelReaderFactory.CreateReader(stream);
-    //        var students = new List<Student>();
-    //        while (reader.Read())
-    //        {
-    //            // Assuming the first column is Name and second is Email
-    //            var student = new Student
-    //            {
-    //                Name = reader.GetString(0),
-    //                Email = reader.GetString(1),
-    //                // Add other properties as needed
-    //            };
-    //            students.Add(student);
-    //        }
-    //        await _dbContext.Students.AddRangeAsync(students, cancellationToken);
-    //        await _dbContext.SaveChangesAsync(cancellationToken);
-    //        return Result.Success(true);
-    //    }
-    //    catch (Exception ex)
-    //    {
-    //        _logger.LogError(ex, "Error adding students from Excel file");
-    //        return Result.Failure<bool>(StudentErrors.StudentFileProcessingError);
-    //    }
-    //}
+    // Add Student By Exal Sheet
+    public async Task<Result<ImportResult>> ImportStudentsFromExcel(IFormFile file , CancellationToken cancellationToken = default)
+    {
+        var result = new ImportResult();
+        var students = new List<Student>();
+        var errors = new List<string>();
+
+        using (var stream = new MemoryStream())
+        {
+            await file.CopyToAsync(stream);
+
+            using (var package = new ExcelPackage(stream))
+            {
+                var worksheet = package.Workbook.Worksheets[0];
+                int rowCount = worksheet.Dimension.Rows;
+
+                for (int row = 2; row <= rowCount; row++) // تخطي الصف الأول (العناوين)
+                {
+                    try
+                    {
+                        // التحقق من تاريخ الميلاد أولاً
+                        var dateString = worksheet.Cells[row, 2].Text.Trim();
+                        if (!DateTime.TryParse(dateString, CultureInfo.InvariantCulture, DateTimeStyles.None, out var birthDateTime))
+                        {
+                            errors.Add($"Row {row}: Invalid date format. Please use MM/dd/yyyy format");
+                            continue;
+                        }
+                        if (birthDateTime > DateTime.Now)
+                        {
+                            errors.Add($"Row {row}: Birth date cannot be in the future");
+                            continue;
+                        }
+                        var studentDto = new CreateStudentFromExcel
+                        {
+                            Name = worksheet.Cells[row, 1].Text.Trim(),
+                            BirthDate =DateOnly.FromDateTime(DateTime.Parse(worksheet.Cells[row, 2].Text)),
+                           // BirthDate = DateOnly.FromDateTime(DateTime.Parse(worksheet.Cells[row, 2].Text, CultureInfo.InvariantCulture)),
+                            Gender = worksheet.Cells[row, 3].Text.Trim(),
+                            Address = worksheet.Cells[row, 4].Text.Trim(),
+                            Phone_Number = worksheet.Cells[row, 5].Text.Trim(),
+                            SSN = worksheet.Cells[row, 6].Text.Trim(),
+                            Email = worksheet.Cells[row, 7].Text.Trim(),
+                            Password = worksheet.Cells[row, 8].Text.Trim()
+                        };
+
+                        var validationResult = await validato.ValidateAsync(studentDto);
+                        if (!validationResult.IsValid)
+                        {
+                            errors.Add($"Row {row}: {string.Join(", ", validationResult.Errors.Select(e => e.ErrorMessage))}");
+                            continue;
+                        }
+
+                        // التحقق من التكرارات
+                        if (await _dbContext.Students.AnyAsync(s => s.SSN == studentDto.SSN))
+                        {
+                            errors.Add($"Row {row}: SSN {studentDto.SSN} already exists");
+                            continue;
+                        }
+
+                        if (await _dbContext.Users.AnyAsync(s => s.Email == studentDto.Email))
+                        {
+                            errors.Add($"Row {row}: Email {studentDto.Email} already exists");
+                            continue;
+                        }
+
+                        var user = studentDto.Adapt<User>();
+                        user.UserName = studentDto.Email;
+                        user.EmailConfirmed = true;
+                        var save = await _userManager.CreateAsync(user, user.Password);
+                        if (save.Succeeded)
+                        { 
+                            // Add Roles to user
+                            await _userManager.AddToRoleAsync(user, DefaultRoles.Student);
+
+                            var student = studentDto.Adapt<Student>();
+                            student.UserId = user.Id;
+
+
+                            students.Add(student);
+                            result.SuccessCount++;
+
+                        }
+                        else
+                        {
+                            errors.Add($"Row {row}: User creation failed - {string.Join(", ", save.Errors.Select(e => e.Description))}");
+                            continue;
+
+
+                        }
+
+                    }
+                    catch (Exception ex)
+                    {
+                        errors.Add($"Row {row}: Error processing data - {ex.Message}");
+                    }
+                }
+            }
+        }
+
+        if (students.Any())
+        {
+            await _dbContext.Students.AddRangeAsync(students, cancellationToken);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        result.Errors = errors;
+        return Result.Success(result);
+    }
+    // Upload Files to students
+    public async Task<Result<FileUploadResult>> UploadStudentFiles(List<IFormFile> files)
+    {
+        var result = new FileUploadResult();
+     
+        foreach (var file in files)
+        {
+            try
+            {
+                // استخراج الرقم القومي من اسم الملف
+                var fileName = Path.GetFileNameWithoutExtension(file.FileName);
+                var ssn = ExtractSSNFromFileName(fileName);
+
+                if (string.IsNullOrEmpty(ssn))
+                {
+                    result.Errors.Add($"File '{file.FileName}' doesn't contain valid SSN");
+                    continue;
+                }
+
+                // التحقق من وجود الطالب
+                var student = await _dbContext.Students
+                    .FirstOrDefaultAsync(s => s.SSN == ssn);
+
+                if (student == null)
+                {
+                    result.Errors.Add($"Student with SSN '{ssn}' not found (file: {file.FileName})");
+                    continue;
+                }
+
+                // التحقق من صحة الملف
+                var validationResult = await fileValidator.ValidateAsync(file);
+                if (!validationResult.IsValid)
+                {
+                    result.Errors.AddRange(validationResult.Errors.Select(e => $"{file.FileName}: {e}"));
+                    continue;
+                }
+
+
+                // تحديد نوع الملف ومساره
+                bool isImage = IsImageFile(file.FileName);
+                string uploadPath = isImage ? _imagesPath : _filesPath;
+                string fileUrlPath = isImage ? "/images/" : "/files/";
+
+                // إنشاء اسم فريد للملف
+                //var uniqueFileName = $"{ssn}_{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
+                //var filePath = Path.Combine(uploadPath, uniqueFileName);
+
+                // انشاء الملف باسم الطالب 
+              
+                var filePath = Path.Combine(uploadPath, file.FileName);
+
+                // حفظ الملف
+                using (var fileStream = new FileStream(filePath, FileMode.Create))
+                {
+                    await file.CopyToAsync(fileStream);
+                }
+
+                // تحديث بيانات الطالب
+                if (isImage)
+                {
+                    student.Photo = file.FileName;
+                }
+                else
+                {
+                    student.Last_educational_qualification = file.FileName;
+                }
+
+                result.UploadedFiles.Add(new UploadedFileInfo
+                {
+                    OriginalName = file.FileName,
+                    SavedPath = filePath,
+                    SSN = ssn,
+                    FileType = isImage ? "image" : "file"
+                });
+
+                result.SuccessCount++;
+            }
+            catch (Exception ex)
+            {
+                result.Errors.Add($"Error processing file '{file.FileName}': {ex.Message}");
+            }
+        }
+
+        if (result.SuccessCount > 0)
+        {
+            await _dbContext.SaveChangesAsync();
+        }
+
+        return Result.Success(result);
+    }
+
+
+    private string ExtractSSNFromFileName(string fileName)
+    {
+        // افترض أن الرقم القومي هو الجزء الرقمي من اسم الملف
+        var match = Regex.Match(fileName, @"\d{14}");
+        return match.Success ? match.Value : null;
+    }
+
+    private bool IsImageFile(string fileName)
+    {
+        var extension = Path.GetExtension(fileName).ToLower();
+        return FileSettings.AllowedImagesExtensions.Contains(extension);
+    }
+
     //// Get All Problems From user
     //public async Task<Result<List<Problem>>> GetAllProblemsAsync(CancellationToken cancellationToken = default)
     //{

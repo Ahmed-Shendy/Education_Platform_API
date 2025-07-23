@@ -14,3 +14,4 @@ public static class ExamErrors
     public static readonly Error ExamUpdateError =
         new Error("Exam.UpdateError", "Exam could not be updated", StatusCodes.Status500InternalServerError);
 }
+

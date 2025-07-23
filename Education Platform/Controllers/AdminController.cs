@@ -1,6 +1,9 @@
 ﻿using Education_Platform.Entity.Admin;
 using Education_Platform.Services.IServices;
 using Microsoft.AspNetCore.Mvc;
+using OfficeOpenXml;
+using OfficeOpenXml.Style;
+using System.Drawing;
 
 namespace Education_Platform.Controllers;
 [ApiController]
@@ -246,5 +249,79 @@ public class AdminController (IAdminServices adminServices) : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
  
+    [HttpPost("import-students-from-excel")]
+    public async Task<IActionResult> ImportStudentsFromExcel(IFormFile file, CancellationToken cancellationToken = default)
+    {
+        if (file == null || file.Length == 0)
+            return BadRequest("Please upload a valid Excel file");
+
+        var extension = Path.GetExtension(file.FileName).ToLower();
+        if (extension != ".xlsx" && extension != ".xls")
+            return BadRequest("Only Excel files (.xlsx, .xls) are allowed");
+
+
+        var result = await adminServices.ImportStudentsFromExcel(file, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpGet("download-sample")]
+    public IActionResult DownloadSample()
+    {
+        using (var package = new ExcelPackage())
+        {
+            var worksheet = package.Workbook.Worksheets.Add("Students");
+
+            // العناوين
+            worksheet.Cells[1, 1].Value = "fullname";
+            worksheet.Cells[1, 2].Value = "date";
+            worksheet.Cells[1, 3].Value = "gender";
+            worksheet.Cells[1, 4].Value = "address";
+            worksheet.Cells[1, 5].Value = "phone";
+            worksheet.Cells[1, 6].Value = "ssn";
+            worksheet.Cells[1, 7].Value = "email";
+            worksheet.Cells[1, 8].Value = "password";
+
+            // بيانات الأمثلة
+            var sampleData = new List<string[]>
+            {
+            new[] { "Ahmed Mohamed", "7/15/2003", "male", "Cairo, Egypt", "01001234567", "12345678901234", "ahmed@gmail.com", "P@ssw0rd123" },
+            new[] { "Sara Ali", "3/22/2002", "female", "Alexandria", "01111234567", "98765432109876", "sara@example.com", "Sara123$" },
+            new[] { "Mahmoud Samy", "11/5/2001", "male", "Giza", "01221234567", "45678901234567", "mahmoud@domain.com", "M@hmoud2023" },
+            new[] { "Mona Hany", "9/30/2004", "female", "Luxor", "01551234567", "34567890123456", "mona.hany@mail.com", "Mon@789!" }
+            };
+
+            for (int i = 0; i < sampleData.Count; i++)
+            {
+                for (int j = 0; j < sampleData[i].Length; j++)
+                {
+                    worksheet.Cells[i + 2, j + 1].Value = sampleData[i][j];
+                }
+            }
+
+            // تنسيق رأس الجدول
+            using (var range = worksheet.Cells[1, 1, 1, 8])
+            {
+                range.Style.Font.Bold = true;
+                range.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                range.Style.Fill.BackgroundColor.SetColor(Color.LightBlue);
+            }
+
+            var stream = new MemoryStream();
+            package.SaveAs(stream);
+            stream.Position = 0;
+
+            return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Students_Import_Sample.xlsx");
+        }
+    }
+
+    [HttpPost("upload-student-files")]
+    public async Task<IActionResult> UploadStudentFiles(List<IFormFile> files)
+    {
+
+        if (files == null || files.Count == 0)
+            return BadRequest("Please upload at least one file");
+
+        var result = await adminServices.UploadStudentFiles(files);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
 
 }

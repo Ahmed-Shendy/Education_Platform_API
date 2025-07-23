@@ -1,0 +1,22 @@
+﻿namespace Education_Platform.Entity.Admin;
+
+// Update DiscountCode
+public class UpdateDiscountCode
+{
+    [Required]
+    public int Id { get; set; } // Unique identifier for the discount code
+    [Required]
+    public string Code { get; set; } // Unique code for the discount
+    [Required]
+    public decimal Discount { get; set; } // Discount amount or percentage
+    [Required]
+    public DateTime? ExpirationDate { get; set; } // When the code expires
+    [Required]
+    public decimal Profit_Percentage { get; set; }
+    [Required]
+    public int? Max_Uses { get; set; } = 0; // Maximum number of times this code can be used
+}
+
+
+
+
