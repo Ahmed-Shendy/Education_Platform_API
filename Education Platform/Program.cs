@@ -1,4 +1,5 @@
-
+﻿
+using Microsoft.AspNetCore.Authorization;
 using OfficeOpenXml;
 
 namespace Education_Platform
@@ -37,11 +38,78 @@ namespace Education_Platform
             app.UseAuthorization();
             app.MapControllers();
             app.UseExceptionHandler(); // Ensure you have an error handling endpoint configured
-            app.UseStaticFiles();
-            //app.MapStaticAssets();
-
-
+           // app.UseStaticFiles();
             app.MapControllers();
+
+
+
+
+
+            // Endpoint لتحميل الصور
+            app.MapGet("/GetStaticFiles/images/{imageName}", async (string imageName) =>
+            {
+                var imagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", imageName);
+
+                if (!System.IO.File.Exists(imagePath))
+                    return Results.NotFound("الصورة غير موجودة");
+
+                // يمكنك إضافة تحقق من الصلاحيات هنا
+                // if (!UserCanAccessImage(imageName)) return Results.Forbid();
+
+
+                // تحديد نوع الملف تلقائياً
+                var contentType = GetContentType(imageName);
+                return Results.File(imagePath, contentType);
+            });
+
+            // Endpoint لـعرض الملفات (بدون تحميل)
+            app.MapGet("/GetStaticFiles/files/{fileName}", async (string fileName) =>
+            {
+                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "files", fileName);
+
+                if (!System.IO.File.Exists(filePath))
+                    return Results.NotFound("الملف غير موجود");
+
+                // تحديد نوع المحتوى تلقائياً
+                var contentType = GetContentType(fileName);
+
+                // إرجاع الملف للعرض في المتصفح (بدون إجبار التحميل)
+                return Results.File(filePath, contentType);
+            });
+            // Endpoint لتحميل الملفات
+            app.MapGet("/DownloadStaticFiles/files/{fileName}", async (string fileName) =>
+            {
+                var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "files", fileName);
+
+                if (!System.IO.File.Exists(filePath))
+                    return Results.NotFound("الملف غير موجود");
+
+                // يمكنك إضافة تحقق من الصلاحيات هنا
+                // if (!UserCanAccessFile(fileName)) return Results.Forbid();
+
+                // تحديد نوع الملف تلقائياً مع إجبار التحميل
+                var contentType = GetContentType(fileName);
+                return Results.File(filePath, contentType, fileDownloadName: fileName);
+            });
+
+            // دالة مساعدة لتحديد نوع المحتوى
+            string GetContentType(string fileName)
+            {
+                var extension = Path.GetExtension(fileName).ToLowerInvariant();
+                return extension switch
+                {
+                    ".jpg" or ".jpeg" => "image/jpeg",
+                    ".png" => "image/png",
+                    ".gif" => "image/gif",
+                    ".pdf" => "application/pdf",
+                    ".doc" => "application/msword",
+                    ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    ".xls" => "application/vnd.ms-excel",
+                    ".xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    ".zip" => "application/zip",
+                    _ => "application/octet-stream" // نوع افتراضي
+                };
+            }
 
             app.Run();
         }

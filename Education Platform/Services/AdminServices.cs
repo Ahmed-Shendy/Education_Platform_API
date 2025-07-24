@@ -22,12 +22,14 @@ public class AdminServices(
     IWebHostEnvironment webHostEnvironment,
     IValidator<CreateStudentFromExcel> validato,
      IFileValidator fileValidator,
+     IHttpContextAccessor httpContextAccessor,
     ILogger<AdminServices> logger) : IAdminServices
 {
     private readonly ApplicationDbContext _dbContext = applicationDbContext;
     private readonly UserManager<User> _userManager = userManager;
     private readonly IValidator<CreateStudentFromExcel> validato = validato;
     private readonly IFileValidator fileValidator = fileValidator;
+    private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
     private readonly ILogger<AdminServices> _logger = logger;
     private readonly string _imagesPath = $"{webHostEnvironment.WebRootPath}/images";
     private readonly string _filesPath = $"{webHostEnvironment.WebRootPath}/files";
@@ -186,7 +188,7 @@ public class AdminServices(
                 AcademicYear = academicYear,
             });
         }
-        await _dbContext.AcademicYears.AddAsync(academicYear, cancellationToken); 
+        await _dbContext.AcademicYears.AddAsync(academicYear, cancellationToken);
         await _dbContext.Semesters.AddRangeAsync(semesters, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success(true);
@@ -244,25 +246,25 @@ public class AdminServices(
     // update plan_Levels
     public async Task<Result<bool>> UpdatePlan_LevelsAsync(UpdatePlan_Levels request, CancellationToken cancellationToken = default)
     {
-       var planLevels = await _dbContext.plans_Levels
-           .FirstOrDefaultAsync(pl => pl.PlanId == request.PlanId && pl.StudylevelId == request.StudyLevelId, cancellationToken);
-       if (planLevels == null)
-       {
-           return Result.Failure<bool>(PlanLevelsErrors.PlanLevelsNotFoundError);
-       }
-       // Update properties
-       planLevels.Price = request.Price;
-       planLevels.Discount = request.Discount ?? 0; // Assuming Discount is part of UpdatePlan_Levels
-       try
-       {
-           await _dbContext.SaveChangesAsync(cancellationToken);
-           return Result.Success(true);
-       }
-       catch (Exception ex)
-       {
-           _logger.LogError(ex, "Error updating plan levels");
-           return Result.Failure<bool>(PlanLevelsErrors.PlanLevelsUpdateError);
-       }
+        var planLevels = await _dbContext.plans_Levels
+            .FirstOrDefaultAsync(pl => pl.PlanId == request.PlanId && pl.StudylevelId == request.StudyLevelId, cancellationToken);
+        if (planLevels == null)
+        {
+            return Result.Failure<bool>(PlanLevelsErrors.PlanLevelsNotFoundError);
+        }
+        // Update properties
+        planLevels.Price = request.Price;
+        planLevels.Discount = request.Discount ?? 0; // Assuming Discount is part of UpdatePlan_Levels
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return Result.Success(true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error updating plan levels");
+            return Result.Failure<bool>(PlanLevelsErrors.PlanLevelsUpdateError);
+        }
     }
 
     // add School_Class
@@ -325,165 +327,7 @@ public class AdminServices(
         }
     }
 
-    // add Course
-    public async Task<Result<bool>> CreateCourseAsync(CreateCourse request, CancellationToken cancellationToken = default)
-    {
-        //var course = new Course
-        //{
-        //    Name = request.Name,
-        //    Description = request.Description ?? string.Empty,
-        //    StudyLevelId = request.StudyLevelId, // Assuming StudyLevelId is part of CreateCourse
-        //    StageId = request.StageId, // Assuming StageId is part of CreateCourse
-
-        //};
-        var course = request.Adapt<Course>();
-        var AcademicYearCourse = new AcademicYearCourse
-        {
-            Course = course,
-            AcademicYearId = request.AcademicYearId // Assuming AcademicYearId is part of CreateCourse
-        };
-        course.AcademicYearCourses.Add(AcademicYearCourse);
-        await _dbContext.Courses.AddAsync(course, cancellationToken);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        return Result.Success(true);
-    }
-
-    // update Course
-    public async Task<Result<bool>> UpdateCourseAsync(UpdateCourse request, CancellationToken cancellationToken = default)
-    {
-        var course = await _dbContext.Courses
-            .FirstOrDefaultAsync(c => c.Id == request.Id, cancellationToken);
-        if (course == null)
-        {
-            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
-        }
-        // Update properties
-        //course.Name = request.Name;
-        //course.Description = request.Description;
-        //course.StudyLevelId = request.StudyLevelId; // Assuming StudyLevelId is part of UpdateCourse
-        //course.AcademicYearId = request.AcademicYearId; // Assuming AcademicYearId is part of UpdateCourse
-        course = request.Adapt(course);
-
-        try
-        {
-            await _dbContext.SaveChangesAsync(cancellationToken);
-            return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error updating course");
-            return Result.Failure<bool>(CourseErrors.CourseUpdateError);
-        }
-    }
-
-    // Add Course to plan 
-    public async Task<Result<bool>> AddCourseToPlanAsync(int courseId, int planId, CancellationToken cancellationToken = default)
-    {
-        var course = await _dbContext.Courses
-            .FirstOrDefaultAsync(c => c.Id == courseId, cancellationToken);
-        if (course == null)
-        {
-            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
-        }
-        var plan = await _dbContext.Plans
-            .AnyAsync(p => p.Id == planId, cancellationToken);
-        if (!plan)
-        {
-            return Result.Failure<bool>(PlanErrors.PlanNotFoundError);
-        }
-        course.PlanId = planId; // Assuming Course has a PlanId property
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        return Result.Success(true);
-    }
-    // Delete Course from plan
-    public async Task<Result<bool>> DeleteCourseFromPlanAsync(int courseId, int planId, CancellationToken cancellationToken = default)
-    {
-        var planCourse = await _dbContext.Courses
-            .FirstOrDefaultAsync(pc => pc.Id == courseId && pc.PlanId == planId, cancellationToken);
-        if (planCourse == null)
-        {
-            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
-        }
-        try
-        {
-            planCourse.PlanId = null; // Remove course from plan by setting PlanId to null
-            await _dbContext.SaveChangesAsync(cancellationToken);
-            return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error deleting course from plan");
-            return Result.Failure<bool>(CourseErrors.CourseDeleteError);
-        }
-    }
-    // delete Course
-    public async Task<Result<bool>> DeleteCourseAsync(int id, CancellationToken cancellationToken = default)
-    {
-        var course = await _dbContext.Courses
-            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
-        if (course == null)
-        {
-            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
-        }
-        try
-        {
-            _dbContext.Courses.Remove(course);
-            await _dbContext.SaveChangesAsync(cancellationToken);
-            return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error deleting course");
-            return Result.Failure<bool>(CourseErrors.CourseDeleteError);
-        }
-    }
-    // add CourseDetail
-    //public async Task<Result<bool>> CreateCourseDetailAsync(CreateCourseDetail request, CancellationToken cancellationToken = default)
-    //{
-    //    var courseDetail = new CourseDetail
-    //    {
-    //        CourseId = request.CourseId,
-    //        Description = request.Description,
-    //        Duration = request.Duration,
-    //        Price = request.Price,
-    //    };
-    //    await _dbContext.CourseDetails.AddAsync(courseDetail, cancellationToken);
-    //    await _dbContext.SaveChangesAsync(cancellationToken);
-    //    return Result.Success(true);
-    //}
-
-    // add Course to AcademicYear
-    public async Task<Result<bool>> AddCourseToAcademicYearAsync(int courseId, int academicYearId, CancellationToken cancellationToken = default)
-    {
-        var course = await _dbContext.Courses
-            .AnyAsync(c => c.Id == courseId, cancellationToken);
-        if (!course)
-            {
-            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
-        }
-        var academicYear = await _dbContext.AcademicYears
-            .AnyAsync(ay => ay.Id == academicYearId, cancellationToken);
-        if (!academicYear)
-        {
-            return Result.Failure<bool>(AcademicYearErrors.AcademicYearNotFoundError);
-        }
-        // Check if the course is already associated with the academic year
-        var existingAssociation = await _dbContext.AcademicYearCourses
-            .AnyAsync(ayc => ayc.CourseId == courseId && ayc.AcademicYearId == academicYearId, cancellationToken);
-        if (existingAssociation)
-        {
-            return Result.Failure<bool>(AcademicYearErrors.CourseAlreadyExistsInAcademicYear);
-        }
-
-        var academicYearCourse = new AcademicYearCourse
-        {
-            CourseId = courseId,
-            AcademicYearId = academicYearId
-        };
-        await _dbContext.AcademicYearCourses.AddAsync(academicYearCourse, cancellationToken);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        return Result.Success(true);
-    }
+  
 
     // add Exam 
     public async Task<Result<bool>> AddExamAsync(CreateExam request, CancellationToken cancellationToken = default)
@@ -605,7 +449,7 @@ public class AdminServices(
     {
         var Teacher = await _dbContext.Teachers
             .AnyAsync(t => t.Id == teacherId, cancellationToken);
-        if (!Teacher )
+        if (!Teacher)
         {
             return Result.Failure<bool>(TeacherErrors.TeacherNotFoundError);
         }
@@ -681,14 +525,14 @@ public class AdminServices(
         var courseExists = await _dbContext.Courses
             .AnyAsync(c => c.Id == request.CourseId, cancellationToken);
         if (!courseExists)
-            {
+        {
             return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
         }
         // Check if the teacher exists
         var teacherExists = await _dbContext.Teachers
             .AnyAsync(t => t.Id == request.TeacherId, cancellationToken);
         if (!teacherExists)
-                
+
         {
             return Result.Failure<bool>(TeacherErrors.TeacherNotFoundError);
         }
@@ -850,7 +694,7 @@ public class AdminServices(
             return Result.Failure<bool>(AcademicScheduleErrors.InvalidScheduleDateError);
         }
         var schedule = request.Adapt<AcademicSchedule>();
-       
+
         await _dbContext.AcademicSchedules.AddAsync(schedule, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success(true);
@@ -963,7 +807,7 @@ public class AdminServices(
         var existingCode = await _dbContext.discount_Codes
             .AnyAsync(dc => dc.Code == request.Code, cancellationToken);
         if (existingCode)
-            {
+        {
             return Result.Failure<bool>(DiscountCodeErrors.DiscountCodeAlreadyExistsError);
         }
         var teacherExists = await _dbContext.Teachers
@@ -1121,7 +965,7 @@ public class AdminServices(
     //    return Result.Success(students);
     //}
     // Add Student By Exal Sheet
-    public async Task<Result<ImportResult>> ImportStudentsFromExcel(IFormFile file , CancellationToken cancellationToken = default)
+    public async Task<Result<ImportResult>> ImportStudentsFromExcel(IFormFile file, CancellationToken cancellationToken = default)
     {
         var result = new ImportResult();
         var students = new List<Student>();
@@ -1155,8 +999,8 @@ public class AdminServices(
                         var studentDto = new CreateStudentFromExcel
                         {
                             Name = worksheet.Cells[row, 1].Text.Trim(),
-                            BirthDate =DateOnly.FromDateTime(DateTime.Parse(worksheet.Cells[row, 2].Text)),
-                           // BirthDate = DateOnly.FromDateTime(DateTime.Parse(worksheet.Cells[row, 2].Text, CultureInfo.InvariantCulture)),
+                            BirthDate = DateOnly.FromDateTime(DateTime.Parse(worksheet.Cells[row, 2].Text)),
+                            // BirthDate = DateOnly.FromDateTime(DateTime.Parse(worksheet.Cells[row, 2].Text, CultureInfo.InvariantCulture)),
                             Gender = worksheet.Cells[row, 3].Text.Trim(),
                             Address = worksheet.Cells[row, 4].Text.Trim(),
                             Phone_Number = worksheet.Cells[row, 5].Text.Trim(),
@@ -1190,7 +1034,7 @@ public class AdminServices(
                         user.EmailConfirmed = true;
                         var save = await _userManager.CreateAsync(user, user.Password);
                         if (save.Succeeded)
-                        { 
+                        {
                             // Add Roles to user
                             await _userManager.AddToRoleAsync(user, DefaultRoles.Student);
 
@@ -1232,7 +1076,7 @@ public class AdminServices(
     public async Task<Result<FileUploadResult>> UploadStudentFiles(List<IFormFile> files)
     {
         var result = new FileUploadResult();
-     
+
         foreach (var file in files)
         {
             try
@@ -1276,7 +1120,7 @@ public class AdminServices(
                 //var filePath = Path.Combine(uploadPath, uniqueFileName);
 
                 // انشاء الملف باسم الطالب 
-              
+
                 var filePath = Path.Combine(uploadPath, file.FileName);
 
                 // حفظ الملف

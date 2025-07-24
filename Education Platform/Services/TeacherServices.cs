@@ -302,7 +302,7 @@ public class TeacherServices(
                 .Where(p => p.TeacherId == id).ToListAsync(cancellationToken);
             dbContext.TeacherPhones.RemoveRange(phones);
 
-            dbContext.Teachers.Remove(teacher);
+             dbContext.Teachers.Remove(teacher);
             await dbContext.SaveChangesAsync(cancellationToken);
 
             // Delete user account

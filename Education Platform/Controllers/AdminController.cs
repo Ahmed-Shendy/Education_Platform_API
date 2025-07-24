@@ -1,4 +1,5 @@
 ﻿using Education_Platform.Entity.Admin;
+using Education_Platform.Entity.Courses;
 using Education_Platform.Services.IServices;
 using Microsoft.AspNetCore.Mvc;
 using OfficeOpenXml;
@@ -8,9 +9,11 @@ using System.Drawing;
 namespace Education_Platform.Controllers;
 [ApiController]
 [Route("api/[controller]")]
-public class AdminController (IAdminServices adminServices) : ControllerBase
+public class AdminController (IAdminServices adminServices , ICourseServices courseServices) : ControllerBase
 {
     private readonly IAdminServices adminServices = adminServices;
+    private readonly ICourseServices courseServices = courseServices;
+
     [HttpPost("create-Admin")]
     public async Task<IActionResult> CreateAdminAsync([FromBody] CreateAdmin request, CancellationToken cancellationToken = default)
     {
@@ -87,37 +90,37 @@ public class AdminController (IAdminServices adminServices) : ControllerBase
     [HttpPost("create-course")]
     public async Task<IActionResult> CreateCourseAsync([FromBody] CreateCourse request, CancellationToken cancellationToken = default)
     {
-        var result = await adminServices.CreateCourseAsync(request, cancellationToken);
+        var result = await courseServices.CreateCourseAsync(request, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     [HttpPut("update-course")]
     public async Task<IActionResult> UpdateCourseAsync([FromBody] UpdateCourse request, CancellationToken cancellationToken = default)
     {
-        var result = await adminServices.UpdateCourseAsync(request, cancellationToken);
+        var result = await courseServices.UpdateCourseAsync(request, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     [HttpPost("add-course-to-plan/{courseId}/{planId}")]
     public async Task<IActionResult> AddCourseToPlanAsync(int courseId, int planId, CancellationToken cancellationToken = default)
     {
-        var result = await adminServices.AddCourseToPlanAsync(courseId, planId, cancellationToken);
+        var result = await courseServices.AddCourseToPlanAsync(courseId, planId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     [HttpDelete("delete-course-from-plan/{courseId}/{planId}")]
     public async Task<IActionResult> DeleteCourseFromPlanAsync(int courseId, int planId, CancellationToken cancellationToken = default)
     {
-        var result = await adminServices.DeleteCourseFromPlanAsync(courseId, planId, cancellationToken);
+        var result = await courseServices.DeleteCourseFromPlanAsync(courseId, planId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     [HttpDelete("delete-course/{id}")]
     public async Task<IActionResult> DeleteCourseAsync(int id, CancellationToken cancellationToken = default)
     {
-        var result = await adminServices.DeleteCourseAsync(id, cancellationToken);
+        var result = await courseServices.DeleteCourseAsync(id, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     [HttpPost("add-course-to-academic-year/{courseId}/{academicYearId}")]
     public async Task<IActionResult> AddCourseToAcademicYearAsync(int courseId, int academicYearId, CancellationToken cancellationToken = default)
     {
-        var result = await adminServices.AddCourseToAcademicYearAsync(courseId, academicYearId, cancellationToken);
+        var result = await courseServices.AddCourseToAcademicYearAsync(courseId, academicYearId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     [HttpPost("add-exam")]
@@ -324,4 +327,39 @@ public class AdminController (IAdminServices adminServices) : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
 
+
+    [HttpPost("create-course-detail")]
+    public async Task<IActionResult> CreateCourseDetailAsync([FromForm] AddCourseDetail request, CancellationToken cancellationToken = default)
+    {
+        var result = await courseServices.CreateCourseDetailAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpPut("Update-CourseDetail")]
+    public async Task<IActionResult> UpdateCourseDetailAsync([FromForm] AddCourseDetail request, CancellationToken cancellationToken = default)
+    {
+        var result = await courseServices.UpdateCourseDetailAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+
+    [HttpGet("Get-CourseVideo")]
+    public async Task<IActionResult> GetVideoStreamAsync(int CourseId, int Lec, CancellationToken cancellationToken = default)
+    {
+        var result = await courseServices.GetVideoStream(CourseId , Lec , cancellationToken);
+        return result.IsSuccess ? File(result.Value.FileStream, result.Value.ContentType) 
+            : result.ToProblem();
+    }
+
+    [HttpDelete("Delete-CourseDetail")]
+    public async Task<IActionResult> DeleteCourseDetailAsync(int CourseId, int Lec, CancellationToken cancellationToken = default)
+    {
+        var result = await courseServices.DeleteCourseDetailAsync(CourseId , Lec, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpGet("Get-CourseDetail")]
+    public async Task<IActionResult> GetCourseDetailAsync(int courseId, int lec, CancellationToken cancellationToken = default)
+    {
+        var result = await courseServices.GetCourseDetail(courseId, lec, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+  
 }

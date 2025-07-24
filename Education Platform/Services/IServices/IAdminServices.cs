@@ -3,7 +3,7 @@ using Education_Platform.Entity.Student;
 
 namespace Education_Platform.Services.IServices;
 
-public interface IAdminServices
+public interface    IAdminServices
 {
     Task<Result<bool>> CreateAdminAsync(CreateAdmin request, CancellationToken cancellationToken = default);
     Task<Result<bool>> UpdateAdminAsync(UpdateAdmin request, CancellationToken cancellationToken = default);
@@ -21,12 +21,6 @@ public interface IAdminServices
     Task<Result<bool>> CreateSchoolClassAsync(CreateSchoolClass request, CancellationToken cancellationToken = default);
     Task<Result<bool>> UpdateSchoolClassAsync(UpdateSchoolClass request, CancellationToken cancellationToken = default);
     Task<Result<bool>> DeleteSchoolClassAsync(int id, CancellationToken cancellationToken = default);
-    Task<Result<bool>> CreateCourseAsync(CreateCourse request, CancellationToken cancellationToken = default);
-    Task<Result<bool>> UpdateCourseAsync(UpdateCourse request, CancellationToken cancellationToken = default);
-    Task<Result<bool>> AddCourseToPlanAsync(int courseId, int planId, CancellationToken cancellationToken = default);
-    Task<Result<bool>> DeleteCourseFromPlanAsync(int courseId, int planId, CancellationToken cancellationToken = default);
-    Task<Result<bool>> DeleteCourseAsync(int id, CancellationToken cancellationToken = default);
-    Task<Result<bool>> AddCourseToAcademicYearAsync(int courseId, int academicYearId, CancellationToken cancellationToken = default);
     Task<Result<bool>> AddExamAsync(CreateExam request, CancellationToken cancellationToken = default);
     Task<Result<bool>> UpdateExamAsync(UpdateExam request, CancellationToken cancellationToken = default);
     Task<Result<bool>> DeleteExamAsync(int id, CancellationToken cancellationToken = default);
@@ -57,5 +51,11 @@ public interface IAdminServices
     Task<Result<ImportResult>> ImportStudentsFromExcel(IFormFile file, CancellationToken cancellationToken = default);
 
     Task<Result<FileUploadResult>> UploadStudentFiles(List<IFormFile> files);
+
+
+
+
+
+
 
 }

@@ -32,6 +32,9 @@ public static class DependencyInjection
         services.AddScoped <IAdminServices, AdminServices>();
         services.AddScoped < Itoken, token>();
         services.AddScoped<IAuthenticateServices , AuthenticateServices>();
+        services.AddScoped< ICourseServices, CourseServices >();
+        services.AddScoped<IFileValidator, FileValidator>(); // يجب تنفيذ هذا الكلاس
+
 
 
         // use global exception handler
@@ -72,9 +75,9 @@ public static class DependencyInjection
         services.AddFluentValidationAutoValidation();
 
 
+        services.AddHttpContextAccessor();
 
 
-        services.AddScoped<IFileValidator, FileValidator>(); // يجب تنفيذ هذا الكلاس
 
 
         return services;
