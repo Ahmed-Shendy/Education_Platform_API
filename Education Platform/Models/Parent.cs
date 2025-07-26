@@ -5,9 +5,7 @@ namespace Education_Platform.Models;
 public class Parent
 {
     public int Id { get; set; }
-    public string Name { get; set; }
-    public string SSN { get; set; } 
-    public string Address { get; set; } 
+
 
     public string? UserId { get; set; }
     public User? User { get; set; }

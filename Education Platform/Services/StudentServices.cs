@@ -56,7 +56,7 @@ public class StudentServices  (
                     {
                         using var stream = File.Create(path);
                         await request.PhotoPath.CopyToAsync(stream, cancellationToken);
-                        student.Photo = request.PhotoPath.FileName;
+                       user.Photo = request.PhotoPath.FileName;
                     }
                 }
                 catch (Exception ex)
@@ -120,7 +120,7 @@ public class StudentServices  (
                     {
                         using var stream = File.Create(path);
                         await request.PhotoPath.CopyToAsync(stream, cancellationToken);
-                        student.Photo = request.PhotoPath.FileName;
+                        user.Photo = request.PhotoPath.FileName;
                     }
                 }
                 catch (Exception ex)
@@ -199,7 +199,7 @@ public class StudentServices  (
 
         }
 
-        var photo = student.Photo;
+        var photo = student.User.Photo;
         student = request.Adapt(student);
         student.User.Email = request.Email;
         student.User.UserName = request.Email; // Update UserName to match Email
@@ -209,14 +209,14 @@ public class StudentServices  (
             try
             {
                 var path = Path.Combine(_imagesPath, request.PhotoPath.FileName);
-                var oldPath = Path.Combine(_imagesPath, student.Photo);
+                var oldPath = Path.Combine(_imagesPath, student.User.Photo!);
                 if (File.Exists(oldPath))
                 {
                     File.Delete(oldPath);
                 }
                 using var stream = File.Create(path);
                 await request.PhotoPath.CopyToAsync(stream, cancellationToken);
-                student.Photo = request.PhotoPath!.FileName;
+                student.User.Photo = request.PhotoPath!.FileName;
             }
             catch (Exception ex)
             {
@@ -227,7 +227,7 @@ public class StudentServices  (
         }
         else
         {
-            student.Photo = photo; // Keep the old photo if no new one is provided
+            student.User.Photo = photo; // Keep the old photo if no new one is provided
         }
         await dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success(true);
@@ -246,9 +246,9 @@ public class StudentServices  (
         try
         {
             // Delete the photo if it exists
-            if (!string.IsNullOrEmpty(student.Photo))
+            if (!string.IsNullOrEmpty(student.User.Photo))
             {
-                var photoPath = Path.Combine(_imagesPath, student.Photo);
+                var photoPath = Path.Combine(_imagesPath, student.User.Photo);
                 if (File.Exists(photoPath))
                 {
                     File.Delete(photoPath);

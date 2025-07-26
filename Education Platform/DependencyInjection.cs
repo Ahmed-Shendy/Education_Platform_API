@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authentication.OAuth;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text;
@@ -24,6 +25,14 @@ public static class DependencyInjection
     {
 
         services.AddAuthConfig(configuration);
+        services.AddSwaggerServices().AddMetrics();
+        //services.AddControllers(options =>
+        //{
+        //    // Configure global authorization policy
+        //    options.Filters.Add(new AuthorizeFilter(new AuthorizationPolicyBuilder()
+        //        .RequireAuthenticatedUser()
+        //        .Build()));
+        //});
 
         services.AddScoped<ApplicationDbContext>();
         services.AddScoped< IstudentServices , StudentServices>();
@@ -34,7 +43,8 @@ public static class DependencyInjection
         services.AddScoped<IAuthenticateServices , AuthenticateServices>();
         services.AddScoped< ICourseServices, CourseServices >();
         services.AddScoped<IFileValidator, FileValidator>(); // يجب تنفيذ هذا الكلاس
-
+        services.AddScoped<IEmailService, EmailService>();
+        services.AddScoped<IContactUsServices, ContactUsServices>();
 
 
         // use global exception handler
@@ -154,6 +164,52 @@ public static class DependencyInjection
         mappingConfig.Scan(Assembly.GetExecutingAssembly());
 
         services.AddSingleton<IMapper>(new Mapper(mappingConfig));
+
+        return services;
+    }
+
+    private static IServiceCollection AddSwaggerServices(this IServiceCollection services)
+    {
+        // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+        services.AddEndpointsApiExplorer();
+        // Configure Swagger
+
+        services.AddSwaggerGen(options =>
+        {
+            options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
+            {
+                Title = "Education Platform API",
+                Version = "v1",
+                Description = "API for Education Platform Management"
+            });
+            options.AddSecurityDefinition(JwtBearerDefaults.AuthenticationScheme, new OpenApiSecurityScheme
+            {
+                Name = "Authorization",
+                Description = "Please add your token",
+                In = ParameterLocation.Header,
+                Type = SecuritySchemeType.Http,
+                BearerFormat = "JWT",
+                Scheme = JwtBearerDefaults.AuthenticationScheme
+            });
+            options.AddSecurityRequirement(new OpenApiSecurityRequirement
+                {
+                      {
+                            new OpenApiSecurityScheme
+                            {
+                                Reference = new OpenApiReference
+                                {
+                                    Id = JwtBearerDefaults.AuthenticationScheme,
+                                    Type = ReferenceType.SecurityScheme
+                                }
+                            },
+                            Array.Empty<string>()
+                      }
+                });
+
+            var xmlFilename = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
+            options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, xmlFilename));
+
+        });
 
         return services;
     }

@@ -22,7 +22,7 @@ public class token(IOptions<JwtOptions> options) : Itoken
 
             new Claim(JwtRegisteredClaimNames.Email, user.Email!),
             new Claim(JwtRegisteredClaimNames.Name, user.Name!),
-            new Claim( JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+            new Claim( JwtRegisteredClaimNames.Sub, user.userid),
             new(nameof(roles), JsonSerializer.Serialize(roles), JsonClaimValueTypes.JsonArray),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };

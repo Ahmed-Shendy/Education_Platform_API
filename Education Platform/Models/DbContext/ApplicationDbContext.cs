@@ -21,9 +21,8 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
 
     // Main entities
 
-
+    public DbSet<ContactUs> contactUs { get; set; }
     public DbSet<School_Class> school_Classes { get; set; }
-
     public DbSet<Discount_Code> discount_Codes { get; set; }
     public DbSet<Job_Discount> job_Discounts { get; set; }
     public DbSet<Student> Students { get; set; }

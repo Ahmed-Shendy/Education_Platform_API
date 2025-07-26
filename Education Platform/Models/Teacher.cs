@@ -3,12 +3,7 @@
 public class Teacher
 {
     public int Id { get; set; } // FK to ApplicationUser
-    public string Name { get; set; }
-    public DateOnly  BirthDate { get; set; }
-    public string SSN { get; set; } // Social Security Number
-    public string Address { get; set; }
-    public string Photo { get; set; }
-    public string Gender { get; set; }
+   
     public string Status { get; set; }
     public string BirthCertificate { get; set; }
     public string CV { get; set; }

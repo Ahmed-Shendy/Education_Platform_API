@@ -1,6 +1,7 @@
 ﻿using Education_Platform.Authentication;
 using Education_Platform.Entity.User;
 using Education_Platform.Errors;
+using Education_Platform.Models;
 using Education_Platform.Services.IServices;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -13,12 +14,14 @@ public class AuthenticateServices(
     UserManager<User> userManager,
     Itoken itoken ,
     SignInManager<User> signInManager ,
+    IHttpContextAccessor httpContextAccessor,
     ILogger<ParentServices> logger) : IAuthenticateServices
 {
     private readonly ApplicationDbContext dbContext = applicationDbContext;
     private readonly UserManager<User> userManager = userManager;
     private readonly Itoken Token = itoken;
     private readonly SignInManager<User> signInManager = signInManager;
+    private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
     private readonly ILogger<ParentServices> logger = logger;
 
     private readonly int RefreshTokenDays = 14;
@@ -50,11 +53,19 @@ public class AuthenticateServices(
 
 
         var result = new UserRespones();
-        result.Email = userLogin.Email;
+        result.Email = user.Email;
+        result.Name = user.Name;
+        result.userid = user.Id;
+        if (user.Photo != null)
+        {
+            var request = _httpContextAccessor.HttpContext?.Request;
+            result.Photo = $"{request!.Scheme}://{request.Host}/GetStaticFiles/images/{user.Photo}";
+        }
+
 
         var userRoles = (await userManager.GetRolesAsync(user)).ToList();
 
-        SetUserRoleDetails(user, result, userRoles);
+        SetUserId(user, result, userRoles);
 
         var (token, expiresIn) = Token.GenerateToken(result, userRoles);
         result.Token = token;
@@ -99,10 +110,17 @@ public class AuthenticateServices(
 
         var result = new UserRespones();
         result.Email = user.Email;
+        result.Name = user.Name;
+        result.userid = user.Id;
+        if (user.Photo != null)
+        {
+            var requests = _httpContextAccessor.HttpContext?.Request;
+            result.Photo = $"{requests!.Scheme}://{requests.Host}/GetStaticFiles/images/{user.Photo}";
+        }
 
         var userRoles = (await userManager.GetRolesAsync(user)).ToList();
 
-        SetUserRoleDetails(user, result, userRoles);
+        SetUserId(user, result, userRoles);
 
         var (newtoken, expiresIn) = Token.GenerateToken(result, userRoles);
         result.Token = newtoken;
@@ -121,27 +139,23 @@ public class AuthenticateServices(
 
         return Result.Success(result);
     }
-    private void SetUserRoleDetails(User user, UserRespones result, List<string> userRoles)
+    private void SetUserId(User user, UserRespones result, List<string> userRoles)
     {
         if (userRoles.Any(i => i == DefaultRoles.Parent))
         {
             result.Id = user.Parent!.Id;
-            result.Name = user.Parent!.Name;
         }
         else if (userRoles.Any(i => i == DefaultRoles.Teacher))
         {
             result.Id = user.Teacher!.Id;
-            result.Name = user.Teacher!.Name;
         }
         else if (userRoles.Any(i => i == DefaultRoles.Student))
         {
             result.Id = user.Student!.Id;
-            result.Name = user.Student!.Name;
         }
         else
         {
             result.Id = user.Admin!.Id;
-            result.Name = user.Admin!.Name;
         }
     }
 

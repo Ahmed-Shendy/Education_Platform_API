@@ -6,15 +6,10 @@ namespace Education_Platform.Models;
 public class Student
 {
     public int Id { get; set; } 
-    public string Name { get; set; } 
-    public DateOnly BirthDate { get; set; }
+
     public string? Last_educational_qualification { get; set; }
     public string? Medical_reports { get; set; }
     public string Phone_Number { get; set; }  
-    public string Gender { get; set; } 
-    public string Address { get; set; } 
-    public string? Photo { get; set; }
-    public string SSN { get; set; } // Social Security Number
     public bool? IsDisabled { get; set; } = false ; // Indicates if the student has a disability
 
     // Navigation properties

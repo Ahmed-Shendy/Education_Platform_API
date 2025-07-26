@@ -327,7 +327,7 @@ public class AdminServices(
         }
     }
 
-  
+
 
     // add Exam 
     public async Task<Result<bool>> AddExamAsync(CreateExam request, CancellationToken cancellationToken = default)
@@ -1017,7 +1017,7 @@ public class AdminServices(
                         }
 
                         // التحقق من التكرارات
-                        if (await _dbContext.Students.AnyAsync(s => s.SSN == studentDto.SSN))
+                        if (await _dbContext.Users.AnyAsync(s => s.SSN == studentDto.SSN))
                         {
                             errors.Add($"Row {row}: SSN {studentDto.SSN} already exists");
                             continue;
@@ -1092,10 +1092,10 @@ public class AdminServices(
                 }
 
                 // التحقق من وجود الطالب
-                var student = await _dbContext.Students
+                var user = await _dbContext.Users.Include(i => i.Student)
                     .FirstOrDefaultAsync(s => s.SSN == ssn);
 
-                if (student == null)
+                if (user == null)
                 {
                     result.Errors.Add($"Student with SSN '{ssn}' not found (file: {file.FileName})");
                     continue;
@@ -1132,11 +1132,11 @@ public class AdminServices(
                 // تحديث بيانات الطالب
                 if (isImage)
                 {
-                    student.Photo = file.FileName;
+                    user.Photo = file.FileName;
                 }
                 else
                 {
-                    student.Last_educational_qualification = file.FileName;
+                    user.Student!.Last_educational_qualification = file.FileName;
                 }
 
                 result.UploadedFiles.Add(new UploadedFileInfo
@@ -1177,36 +1177,5 @@ public class AdminServices(
         return FileSettings.AllowedImagesExtensions.Contains(extension);
     }
 
-    //// Get All Problems From user
-    //public async Task<Result<List<Problem>>> GetAllProblemsAsync(CancellationToken cancellationToken = default)
-    //{
-    //    var problems = await _dbContext.Problems.ToListAsync(cancellationToken);
-    //    if (problems == null || !problems.Any())
-    //    {
-    //        return Result.Failure<List<Problem>>(ProblemErrors.NoProblemsFound);
-    //    }
-    //    return Result.Success(problems);
-    //}
-    //// Delete Problem
-    //public async Task<Result<bool>> DeleteProblemAsync(int id, CancellationToken cancellationToken = default)
-    //{
-    //    var problem = await _dbContext.Problems
-    //        .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
-    //    if (problem == null)
-    //    {
-    //        return Result.Failure<bool>(ProblemErrors.ProblemNotFound);
-    //    }
-    //    try
-    //    {
-    //        _dbContext.Problems.Remove(problem);
-    //        await _dbContext.SaveChangesAsync(cancellationToken);
-    //        return Result.Success(true);
-    //    }
-    //    catch (Exception ex)
-    //    {
-    //        _logger.LogError(ex, "Error deleting problem");
-    //        return Result.Failure<bool>(ProblemErrors.ProblemDeleteError);
-    //    }
-    //}
 }
 

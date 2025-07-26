@@ -1,15 +1,22 @@
-﻿using Education_Platform.Entity.Student;
+﻿using Education_Platform.Entity.ContactUs;
+using Education_Platform.Entity.Student;
 using Education_Platform.Errors;
 using Education_Platform.Services.IServices;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Education_Platform.Controllers;
 [ApiController]
 [Route("api/[controller]")]
-public class StudentController(IstudentServices istudentServices) : ControllerBase
+[Authorize(Roles = DefaultRoles.Student, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+
+public class StudentController(IstudentServices istudentServices ) : ControllerBase
 {
     private readonly IstudentServices istudentServices = istudentServices;
 
+    [AllowAnonymous]
     [HttpPost("Create-student")]
     public async Task<IActionResult> CreateStudent([FromForm] CreateStudent student)
     {
@@ -37,8 +44,6 @@ public class StudentController(IstudentServices istudentServices) : ControllerBa
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
 
-
-   
    
 
 }

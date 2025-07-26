@@ -55,7 +55,7 @@ public class TeacherServices(
                     {
                         using var stream = File.Create(path);
                         await request.PhotoPath.CopyToAsync(stream, cancellationToken);
-                        teacher.Photo = request.PhotoPath.FileName;
+                        user.Photo = request.PhotoPath.FileName;
                     }
                 }
                 catch (Exception ex)
@@ -184,7 +184,7 @@ public class TeacherServices(
 
 
         // Update user details
-        var Photo = teacher.Photo;
+        var Photo = teacher.User.Photo;
         var TeacherCV = teacher.CV;
         teacher = request.Adapt(teacher);
         teacher.User!.Email = request.Email;
@@ -193,7 +193,7 @@ public class TeacherServices(
         if (request.PhotoPath != null && request.PhotoPath.Length > 0)
         {
             // Delete old photo if exists
-            var oldPhotoPath = Path.Combine(_imagesPath, teacher.Photo);
+            var oldPhotoPath = Path.Combine(_imagesPath, teacher.User.Photo!);
             if (File.Exists(oldPhotoPath))
             {
                 File.Delete(oldPhotoPath);
@@ -201,12 +201,12 @@ public class TeacherServices(
             var path = Path.Combine(_imagesPath, request.PhotoPath.FileName);
             using var stream = File.Create(path);
             await request.PhotoPath.CopyToAsync(stream, cancellationToken);
-            teacher.Photo = request.PhotoPath.FileName;
+            teacher.User.Photo = request.PhotoPath.FileName;
         }
         else
         {
             // If no new photo is provided, keep the old one
-            teacher.Photo = Photo;
+            teacher.User.Photo = Photo;
         }
         // Update CV if provided
         if (request.CVPath != null && request.CVPath.Length > 0)
@@ -280,9 +280,9 @@ public class TeacherServices(
         try
         {
             // Delete photo if exists
-            if (!string.IsNullOrEmpty(teacher.Photo))
+            if (!string.IsNullOrEmpty(teacher.User!.Photo))
             {
-                var photoPath = Path.Combine(_imagesPath, teacher.Photo);
+                var photoPath = Path.Combine(_imagesPath, teacher.User.Photo);
                 if (File.Exists(photoPath))
                 {
                     File.Delete(photoPath);

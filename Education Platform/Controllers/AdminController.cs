@@ -1,6 +1,9 @@
 ﻿using Education_Platform.Entity.Admin;
+using Education_Platform.Entity.ContactUs;
 using Education_Platform.Entity.Courses;
 using Education_Platform.Services.IServices;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
@@ -9,9 +12,16 @@ using System.Drawing;
 namespace Education_Platform.Controllers;
 [ApiController]
 [Route("api/[controller]")]
-public class AdminController (IAdminServices adminServices , ICourseServices courseServices) : ControllerBase
+//[Authorize(DefaultRoles.Admin)]
+//[Authorize(Roles = DefaultRoles.Admin, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+
+public class AdminController (
+    IAdminServices adminServices ,
+    IContactUsServices contactUsServices,
+    ICourseServices courseServices) : ControllerBase
 {
     private readonly IAdminServices adminServices = adminServices;
+    private readonly IContactUsServices contactUsServices = contactUsServices;
     private readonly ICourseServices courseServices = courseServices;
 
     [HttpPost("create-Admin")]
@@ -361,5 +371,29 @@ public class AdminController (IAdminServices adminServices , ICourseServices cou
         var result = await courseServices.GetCourseDetail(courseId, lec, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
-  
+    [HttpGet("Get-UnSolved-UserProblem")]
+    public async Task<IActionResult> GetContactUsAsync(CancellationToken cancellationToken = default)
+    {
+        var result = await contactUsServices.GetAllProblemsAsync(cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpGet("Get-Solved-UserProblem")]
+    public async Task<IActionResult> GetSolvedUserProblemsAsync(CancellationToken cancellationToken = default)
+    {
+        var result = await contactUsServices.GetSolvedProblemsAsync(cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpPost("Solve-UserProblem")]
+    public async Task<IActionResult> SolveUserProblemAsync(UserProblemResponse response , CancellationToken cancellationToken = default)
+    {
+        var result = await contactUsServices.ResolveProblemAsync( response, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpDelete("Delete-UserProblem/{problemId}")]
+    public async Task<IActionResult> DeleteUserProblemAsync(int problemId, CancellationToken cancellationToken = default)
+    {
+        var result = await contactUsServices.DeleteProblemByAdminAsync(problemId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+
 }
