@@ -1,5 +1,6 @@
 ﻿using Education_Platform.Entity.ContactUs;
 using Education_Platform.Services.IServices;
+using Hangfire;
 using Mapster;
 
 namespace Education_Platform.Services;
@@ -161,8 +162,10 @@ public class ContactUsServices(
         }
         // send email to user
         // إرسال الرد على الإيميل
-        await _emailService.SendEmailAsync(request.Email, "Reply to your problem", request.Response);
-
+        
+        BackgroundJob.Enqueue(() => 
+            _emailService.SendEmailAsync(request.Email, "Reply to your problem", request.Response));
+        
         contactUsEntry.Response = request.Response;
         contactUsEntry.IsResolved = true;
 

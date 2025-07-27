@@ -4,6 +4,7 @@ using Education_Platform.Entity.User;
 using Education_Platform.Errors;
 using Education_Platform.Models;
 using Education_Platform.Services.IServices;
+using Hangfire;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -16,13 +17,16 @@ public class StudentServices  (
     ApplicationDbContext applicationDbContext, 
     UserManager<User> userManager,
     IWebHostEnvironment webHostEnvironment,
+    IEmailService emailService ,
      ILogger<StudentServices> logger) : IstudentServices
 {
     private readonly ApplicationDbContext dbContext = applicationDbContext;
     private readonly UserManager<User> _userManager = userManager;
+    private readonly IEmailService emailService = emailService;
     private readonly ILogger<StudentServices> logger = logger;
     private readonly string _imagesPath = $"{webHostEnvironment.WebRootPath}/images";
     private readonly string _filesPath = $"{webHostEnvironment.WebRootPath}/files";
+
 
     public async Task<Result<bool>> CreateStudentAsync(CreateStudent request, CancellationToken cancellationToken = default)
     {
@@ -76,6 +80,12 @@ public class StudentServices  (
                 await request.Last_educational_qualifications.CopyToAsync(stream, cancellationToken);
                 student.Last_educational_qualification = request.Last_educational_qualifications.FileName;
             }
+
+            // sending email to user
+            
+            var emailContent = $"Welcome {user.Name}, Hi there, Super Learner! 🌟\r\n\r\nWe’re so excited to have you join our fun and interactive learning platform! Get ready to explore amazing lessons, games, and quizzes that make studying exciting. �📚➕➗\r\n\r\nHere’s what’s waiting for you:\r\n\r\nInteractive lessons 🎥\r\n\r\nFun educational games 🎮\r\n\r\nExciting quizzes ✨\r\n\r\n👉 Start your learning adventure now.";
+            var Subject = "🎉 Welcome to Our Learning Platform!";
+            BackgroundJob.Enqueue(() => emailService.SendEmailAsync(user.Email, Subject, emailContent));
 
             await dbContext.Students.AddAsync(student, cancellationToken);
             await dbContext.SaveChangesAsync(cancellationToken);

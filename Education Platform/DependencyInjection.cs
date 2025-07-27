@@ -1,9 +1,12 @@
 ﻿
+using Education_Platform.AI_Models;
 using Education_Platform.Authentication;
 using Education_Platform.Entity.Student;
 using Education_Platform.Services;
+using Education_Platform.Services.Ai_services;
 using Education_Platform.Services.IServices;
 using Education_Platform.Settings;
+using Hangfire;
 using MapsterMapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.OAuth;
@@ -34,6 +37,10 @@ public static class DependencyInjection
         //        .Build()));
         //});
 
+        services.AddBackgroundJobsConfig(configuration);
+
+
+
         services.AddScoped<ApplicationDbContext>();
         services.AddScoped< IstudentServices , StudentServices>();
         services.AddScoped<ITeacherServices , TeacherServices>();
@@ -45,6 +52,8 @@ public static class DependencyInjection
         services.AddScoped<IFileValidator, FileValidator>(); // يجب تنفيذ هذا الكلاس
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<IContactUsServices, ContactUsServices>();
+        services.AddHttpClient<IChatPdfService, ChatPdfService>();
+        services.AddHttpClient<ITranslationService, ApyHubTranslationService>();
 
 
         // use global exception handler
@@ -77,7 +86,22 @@ public static class DependencyInjection
         // TypeAdapterConfig.GlobalSettings.Scan(typeof(MapsterConfig).Assembly);
         services.AddMapsterConfig();
 
+        
 
+
+        // use CORS policy
+        services.AddCors(options =>
+        {
+            options.AddDefaultPolicy(builder =>
+            {
+                builder
+                   //.WithOrigins("https://your-google-domain.com") // استبدل بموقعك الفعلي
+                    .AllowAnyOrigin()
+                    .AllowAnyMethod()
+                    .AllowAnyHeader();
+            });
+
+        });
 
 
         // تسجيل FluentValidation
@@ -87,8 +111,13 @@ public static class DependencyInjection
 
         services.AddHttpContextAccessor();
 
-
-
+        services.AddDistributedMemoryCache();
+        services.AddSession(options =>
+        {
+            options.IdleTimeout = TimeSpan.FromMinutes(60); // مدة انتهاء الجلسة
+            options.Cookie.HttpOnly = true;
+            options.Cookie.IsEssential = true;
+        });
 
         return services;
     }
@@ -213,6 +242,22 @@ public static class DependencyInjection
 
         return services;
     }
+
+
+    private static IServiceCollection AddBackgroundJobsConfig(this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.AddHangfire(config => config
+            .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+            .UseSimpleAssemblyNameTypeSerializer()
+            .UseRecommendedSerializerSettings()
+            .UseSqlServerStorage(configuration.GetConnectionString("DefaultConnection")));
+
+        services.AddHangfireServer();
+
+        return services;
+    }
+
 
     private static IServiceCollection AddFluentValidationConfig(this IServiceCollection services)
     {

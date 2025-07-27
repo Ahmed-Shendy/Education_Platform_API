@@ -218,7 +218,13 @@ namespace Education_Platform.Migrations
                     b.Property<string>("Summary")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("UploadedFilePath")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Video")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("sourceId")
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("CourseId", "Lecture");

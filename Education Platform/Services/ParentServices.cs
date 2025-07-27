@@ -3,6 +3,7 @@ using Education_Platform.Entity.Student;
 using Education_Platform.Entity.User;
 using Education_Platform.Errors;
 using Education_Platform.Services.IServices;
+using Hangfire;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,10 +13,12 @@ public class ParentServices(
     ApplicationDbContext applicationDbContext,
     UserManager<User> userManager,
     IWebHostEnvironment webHostEnvironment,
+       IEmailService emailService ,
     ILogger<ParentServices> logger) : IParentServices
 {
     private readonly ApplicationDbContext _dbContext = applicationDbContext;
     private readonly UserManager<User> _userManager = userManager;
+    private readonly IEmailService emailService = emailService;
     private readonly ILogger<ParentServices> _logger = logger;
     private readonly string _imagesPath = $"{webHostEnvironment.WebRootPath}/images/parents";
 
@@ -80,6 +83,12 @@ public class ParentServices(
                 ParentId = parent.Id
             }).ToList();
         }
+
+        // sending email to user
+
+        var emailContent = $"Dear {user.Name},\r\n\r\nWe’re delighted to welcome you and your child to [Education Platform], our safe and engaging learning platform designed for preschool and primary school students.\r\n\r\nWhy Choose Us?\r\n✅ Personalized Learning: Fun, age-appropriate lessons for Kindergarten & Primary levels\r\n✅ Interactive Activities: Games, videos, and quizzes that make learning exciting\r\n✅ Parent Dashboard: Track your child’s progress in real-time\r\n✅ Safe & Secure: A child-friendly digital environment\r\n\r\nHow to Get Started:\r\n1️⃣ Log in to your parent account\r\n2️⃣ Explore our Preschool (KG) or Primary learning paths\r\n3️⃣ Let your child discover joyful learning!\r\n\r\n\r\n\r\nWe’re here to support your child’s educational journey every step of the way.\r\n\r\nBest regards, .";
+        var Subject = "🌟 Welcome to [Platform Name] – Where Young Minds Shine!";
+        BackgroundJob.Enqueue(() => emailService.SendEmailAsync(user.Email, Subject, emailContent));
 
         await _dbContext.Parents.AddAsync(parent, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
