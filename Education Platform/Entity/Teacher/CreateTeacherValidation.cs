@@ -10,10 +10,7 @@ public class CreateTeacherValidation : AbstractValidator<CreateTeacher>
 
     public CreateTeacherValidation()
     {
-        RuleFor(x => x.Name)
-          .NotEmpty()
-          .MinimumLength(3)
-          .MaximumLength(50);
+       
 
         RuleFor(x => x.SSN)
           .NotEmpty().WithMessage("SSN is required.")

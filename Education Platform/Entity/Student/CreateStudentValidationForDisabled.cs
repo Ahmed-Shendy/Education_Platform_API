@@ -9,10 +9,7 @@ public class CreateStudentValidationForDisabled : AbstractValidator<CreateStuden
 
     public CreateStudentValidationForDisabled()
     {
-        RuleFor(x => x.Name)
-          .NotEmpty()
-          .MinimumLength(3)
-          .MaximumLength(50);
+     
 
        RuleFor(x => x.SSN)
          .NotEmpty().WithMessage("SSN is required.")
@@ -56,8 +53,9 @@ public class CreateStudentValidationForDisabled : AbstractValidator<CreateStuden
         RuleFor(x => x.Medical_reports)
             .SetValidator(new FileSizeValidator())
             .SetValidator(new BlockedSignaturesValidator())
-            .NotEmpty()
-            .WithMessage("Medical_reports is required.");
+
+            .WithMessage("Medical_reports is required.")
+            .When(x => x.Last_educational_qualifications is not null);
 
 
     }

@@ -54,7 +54,7 @@ public class AuthenticateServices(
 
         var result = new UserRespones();
         result.Email = user.Email;
-        result.Name = user.Name;
+        result.Name = user.FirstName;
         result.userid = user.Id;
         if (user.Photo != null)
         {
@@ -110,7 +110,7 @@ public class AuthenticateServices(
 
         var result = new UserRespones();
         result.Email = user.Email;
-        result.Name = user.Name;
+        result.Name = user.FirstName;
         result.userid = user.Id;
         if (user.Photo != null)
         {

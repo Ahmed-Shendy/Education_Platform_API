@@ -4,10 +4,13 @@ namespace Education_Platform.Entity.Admin;
 
 public class UpdateAdmin
 {
-    public int Id { get; set; }
-
     [Required]
-    public string Name { get; set; }
+    public int Id { get; set; }
+    [Required]
+    public string FirstName { get; set; }
+    [Required]
+    public string SecondName { get; set; }
+    public string? ThirdName { get; set; }
 
     public string? Phone { get; set; }
     public string? Job { get; set; }

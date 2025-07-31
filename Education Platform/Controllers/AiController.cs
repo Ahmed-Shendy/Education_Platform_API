@@ -1,6 +1,8 @@
 ﻿using Education_Platform.AI_Models;
 using Education_Platform.Models;
 using Education_Platform.Services.Ai_services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -10,6 +12,8 @@ using System.Threading;
 namespace Education_Platform.Controllers;
 [Route("api/[controller]")]
 [ApiController]
+[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+
 public class AiController : ControllerBase
 {
     // Declare all required services at the class level
@@ -41,11 +45,11 @@ public class AiController : ControllerBase
 
     #region --- Upload and Options Pages ---
     [HttpPost("Get-fileCoures")]
-    public async Task<IActionResult> Upload(int courseId, int lec)
+    public async Task<IActionResult> Upload(int courseId, int lec , CancellationToken cancellationToken = default)
     {
 
         var course = await _dbcontext.CourseDetails
-            .SingleOrDefaultAsync(i => i.CourseId == courseId && i.Lecture == lec);
+            .SingleOrDefaultAsync(i => i.CourseId == courseId && i.Lecture == lec , cancellationToken);
         if (course == null)
             return BadRequest("No Course not found");
 
@@ -67,7 +71,7 @@ public class AiController : ControllerBase
         course.UploadedFilePath = filePath;
 
         _dbcontext.CourseDetails.Update(course);
-        await _dbcontext.SaveChangesAsync();
+        await _dbcontext.SaveChangesAsync(cancellationToken);
 
         return Ok();
     }
@@ -78,11 +82,11 @@ public class AiController : ControllerBase
 
     #region --- Chat Feature Actions ---
 
-    [HttpGet("get-chat")]
-    public async Task<IActionResult> Chat(int courseId, int lec)
+    [HttpGet("New-chat")]
+    public async Task<IActionResult> Chat(int courseId, int lec, CancellationToken cancellationToken = default)
     {
         var course = await _dbcontext.CourseDetails
-        .SingleOrDefaultAsync(i => i.CourseId == courseId && i.Lecture == lec);
+        .SingleOrDefaultAsync(i => i.CourseId == courseId && i.Lecture == lec , cancellationToken);
         if (course == null)
             return BadRequest("No Course not found");
 
@@ -98,7 +102,6 @@ public class AiController : ControllerBase
         }
 
         var sourceId = course.sourceId;
-        if (string.IsNullOrEmpty(sourceId)) { return RedirectToAction("Index"); }
 
         var model = new ChatViewModel
         {
@@ -109,8 +112,8 @@ public class AiController : ControllerBase
         return Ok(model);
     }
 
-    [HttpPost("Send-chat")]
-    public async Task<IActionResult> Chat(ChatViewModel model)
+    [HttpPost("Start-chat")]
+    public async Task<IActionResult> Chat(ChatViewModel model, CancellationToken cancellationToken = default)
     {
         var historyJson = HttpContext.Session.GetString("ChatHistory");
         var history = (historyJson != null) ? JsonSerializer.Deserialize<List<ChatMessage>>(historyJson) : new List<ChatMessage>();
@@ -132,11 +135,11 @@ public class AiController : ControllerBase
 
     // --- ADD THESE TWO ACTIONS ---
 
-    [HttpGet("Get-Quiz")]
-    public async Task<IActionResult> Quiz(int courseId, int lec)
+    [HttpGet("New-Quiz")]
+    public async Task<IActionResult> Quiz(int courseId, int lec, CancellationToken cancellationToken = default)
     {
         var course = await _dbcontext.CourseDetails
-               .SingleOrDefaultAsync(i => i.CourseId == courseId && i.Lecture == lec);
+               .SingleOrDefaultAsync(i => i.CourseId == courseId && i.Lecture == lec , cancellationToken);
         if (course == null)
             return BadRequest("No Course not found");
 
@@ -152,10 +155,7 @@ public class AiController : ControllerBase
             return BadRequest("sourceId is empty.");
         }
 
-
-
         var sourceId = course.sourceId;
-        if (string.IsNullOrEmpty(sourceId)) { return RedirectToAction("Index"); }
 
         try
         {
@@ -195,7 +195,7 @@ public class AiController : ControllerBase
     }
 
     [HttpPost("Quiz-Result")]
-    public async Task<IActionResult> Quiz(QuizViewModel submittedModel)
+    public async Task<IActionResult> Quiz(QuizViewModel submittedModel , CancellationToken cancellationToken = default)
     {
         // 1. Get the complete, correct quiz data from the session
         var correctQuizJson = HttpContext.Session.GetString("QuizAnswers");
@@ -251,13 +251,13 @@ public class AiController : ControllerBase
 
     //#region --- Summarize Feature Actions ---
 
-    [HttpGet("start-Summarize")]
-    public async Task<IActionResult> Summarize(int courseId, int lec)
+    [HttpGet("New-Summarize")]
+    public async Task<IActionResult> Summarize(int courseId, int lec, CancellationToken cancellationToken = default)
     {
 
 
         var course = await _dbcontext.CourseDetails
-               .SingleOrDefaultAsync(i => i.CourseId == courseId && i.Lecture == lec);
+               .SingleOrDefaultAsync(i => i.CourseId == courseId && i.Lecture == lec , cancellationToken);
         if (course == null)
             return BadRequest("No Course not found");
 
@@ -274,16 +274,25 @@ public class AiController : ControllerBase
         }
 
         var sourceId = course.sourceId;
-        if (string.IsNullOrEmpty(sourceId)) { return RedirectToAction("Index"); }
 
         var model = new SummarizeViewModel { SourceId = sourceId };
         return Ok(model);
     }
 
-    [HttpPost("Get-Summarize")]
-    public async Task<IActionResult> Summarize(SummarizeViewModel model)
+    [HttpPost("Start-Summarize")]
+    public async Task<IActionResult> Summarize(SummarizeViewModel model, CancellationToken cancellationToken = default)
     {
 
+
+        if (model.WordCount <= 0)
+        {
+            return BadRequest("Word count must be greater than zero.");
+        }
+        
+        if (model.SourceId == null)
+        {
+            return BadRequest("SourceId is required.");
+        }
 
         try
         {
@@ -300,8 +309,8 @@ public class AiController : ControllerBase
 
     #region --- Translate Feature Actions ---
 
-    [HttpGet("Start-Translate")]
-    public async Task<IActionResult> Translate(int courseId, int lec)
+    [HttpGet("New-Translate")]
+    public async Task<IActionResult> Translate(int courseId, int lec, CancellationToken cancellationToken = default)
     {
 
 
@@ -331,8 +340,8 @@ public class AiController : ControllerBase
         return Ok(model);
     }
 
-    [HttpPost("Get-Translate")]
-    public async Task<IActionResult> Translate(TranslateViewModel model)
+    [HttpPost("Start-Translate")]
+    public async Task<IActionResult> Translate(TranslateViewModel model, CancellationToken cancellationToken = default)
     {
         // Always re-populate the languages list in case the page needs to be re-rendered with an error
         model.Languages = new TranslateViewModel().Languages;

@@ -83,7 +83,7 @@ public class StudentServices  (
 
             // sending email to user
             
-            var emailContent = $"Welcome {user.Name}, Hi there, Super Learner! 🌟\r\n\r\nWe’re so excited to have you join our fun and interactive learning platform! Get ready to explore amazing lessons, games, and quizzes that make studying exciting. �📚➕➗\r\n\r\nHere’s what’s waiting for you:\r\n\r\nInteractive lessons 🎥\r\n\r\nFun educational games 🎮\r\n\r\nExciting quizzes ✨\r\n\r\n👉 Start your learning adventure now.";
+            var emailContent = $"Welcome {user.FirstName}, Hi there, Super Learner! 🌟\r\n\r\nWe’re so excited to have you join our fun and interactive learning platform! Get ready to explore amazing lessons, games, and quizzes that make studying exciting. �📚➕➗\r\n\r\nHere’s what’s waiting for you:\r\n\r\nInteractive lessons 🎥\r\n\r\nFun educational games 🎮\r\n\r\nExciting quizzes ✨\r\n\r\n👉 Start your learning adventure now.";
             var Subject = "🎉 Welcome to Our Learning Platform!";
             BackgroundJob.Enqueue(() => emailService.SendEmailAsync(user.Email, Subject, emailContent));
 
@@ -356,17 +356,17 @@ public class StudentServices  (
     //    return Result.Success(true);
     //}
     // Get Schedule for Student
-    public async Task<Result<List<StudentSchedule>>> GetStudentScheduleAsync(int studentId, CancellationToken cancellationToken = default)
-    {
-        var student = await dbContext.Students
-            .Include(s => s.studentSchedules)
-            .SingleOrDefaultAsync(s => s.Id == studentId, cancellationToken);
-        if (student == null)
-        {
-            return Result.Failure<List<StudentSchedule>>(StudentErrors.StudentNotFound);
-        }
-        return Result.Success(student.studentSchedules.ToList());
-    }
+    //public async Task<Result<List<StudentSchedule>>> GetStudentScheduleAsync(int studentId, CancellationToken cancellationToken = default)
+    //{
+    //    var student = await dbContext.Students
+    //        .Include(s => s.studentSchedules)
+    //        .SingleOrDefaultAsync(s => s.Id == studentId, cancellationToken);
+    //    if (student == null)
+    //    {
+    //        return Result.Failure<List<StudentSchedule>>(StudentErrors.StudentNotFound);
+    //    }
+    //    return Result.Success(student.studentSchedules.ToList());
+    //}
     
 
 }

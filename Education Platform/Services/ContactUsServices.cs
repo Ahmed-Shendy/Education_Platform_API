@@ -106,7 +106,7 @@ public class ContactUsServices(
                 CreatedAt = List.CreatedAt,
                 Problem = List.Problem,
                 userEmail = List.User.Email,
-                userName = List.User.Name,
+                userName = $"{List.User.FirstName} {List.User.SecondName}",
                 Photo = List.User.Photo != null
                     ? $"{request!.Scheme}://{request.Host}/GetStaticFiles/images/{List.User.Photo}"
                     : null!
@@ -132,7 +132,7 @@ public class ContactUsServices(
                 Problem = List.Problem,
                 Response = List.Response,
                 userEmail = List.User.Email,
-                userName = List.User.Name,
+                userName = $"{List.User.FirstName} {List.User.SecondName}",
                 Photo = List.User.Photo != null
                     ? $"{request!.Scheme}://{request.Host}/GetStaticFiles/images/{List.User.Photo}"
                     : null!

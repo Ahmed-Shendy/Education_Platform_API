@@ -80,7 +80,33 @@ public class AdminServices(
         }
     }
 
-    public async Task<Result<bool>> UpdateAdminAsync(UpdateAdmin request, CancellationToken cancellationToken = default)
+    // Display Admin information
+    public async Task<Result<UpdateAdmin>> GetAdminAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var admin = await _dbContext.Admins.Include(a => a.User)
+            .Include(a => a.User)
+            .FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
+        if (admin == null)
+        {
+            return Result.Failure<UpdateAdmin>(UserErrors.UserNotFoundError);
+        }
+        // Map Admin to UpdateAdmin
+        var result = new UpdateAdmin
+        {
+            Id = admin.Id,
+            Email = admin.User!.Email,
+            FirstName = admin.User.FirstName,
+            SecondName = admin.User.SecondName,
+            ThirdName = admin.User.ThirdName,
+            Job = admin.Job,
+            Phone = admin.Phone,
+            Password = admin.User.Password 
+        };
+        return Result.Success(result);
+    }
+
+
+    public async Task<Result<bool>> UpdateAdminAsync( UpdateAdmin request, CancellationToken cancellationToken = default)
     {
         var admin = await _dbContext.Admins
             .Include(a => a.User)
@@ -267,67 +293,7 @@ public class AdminServices(
         }
     }
 
-    // add School_Class
-    public async Task<Result<bool>> CreateSchoolClassAsync(CreateSchoolClass request, CancellationToken cancellationToken = default)
-    {
-        var schoolClass = new School_Class
-        {
-            Name = request.Name,
-            Capacity = request.Capacity,
-            StudyLevelId = request.StudyLevelId, // Assuming StudyLevelId is part of CreateSchoolClass
-        };
-        await _dbContext.school_Classes.AddAsync(schoolClass, cancellationToken);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        return Result.Success(true);
-    }
-
-    // update School_Class
-    public async Task<Result<bool>> UpdateSchoolClassAsync(UpdateSchoolClass request, CancellationToken cancellationToken = default)
-    {
-        var schoolClass = await _dbContext.school_Classes
-            .FirstOrDefaultAsync(sc => sc.Id == request.Id, cancellationToken);
-        if (schoolClass == null)
-        {
-            return Result.Failure<bool>(SchoolClassErrors.SchoolClassNotFoundError);
-        }
-        // Update properties
-        schoolClass.Name = request.Name;
-        schoolClass.Capacity = request.Capacity;
-        schoolClass.StudyLevelId = request.StudyLevelId; // Assuming StudyLevelId is part of UpdateSchoolClass
-        try
-        {
-            await _dbContext.SaveChangesAsync(cancellationToken);
-            return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error updating school class");
-            return Result.Failure<bool>(SchoolClassErrors.SchoolClassUpdateError);
-        }
-    }
-    // delete School_Class
-    public async Task<Result<bool>> DeleteSchoolClassAsync(int id, CancellationToken cancellationToken = default)
-    {
-        var schoolClass = await _dbContext.school_Classes
-            .FirstOrDefaultAsync(sc => sc.Id == id, cancellationToken);
-        if (schoolClass == null)
-        {
-            return Result.Failure<bool>(SchoolClassErrors.SchoolClassNotFoundError);
-        }
-        try
-        {
-            _dbContext.school_Classes.Remove(schoolClass);
-            await _dbContext.SaveChangesAsync(cancellationToken);
-            return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error deleting school class");
-            return Result.Failure<bool>(SchoolClassErrors.SchoolClassDeleteError);
-        }
-    }
-
-
+   
 
     // add Exam 
     public async Task<Result<bool>> AddExamAsync(CreateExam request, CancellationToken cancellationToken = default)
@@ -998,15 +964,19 @@ public class AdminServices(
                         }
                         var studentDto = new CreateStudentFromExcel
                         {
-                            Name = worksheet.Cells[row, 1].Text.Trim(),
-                            BirthDate = DateOnly.FromDateTime(DateTime.Parse(worksheet.Cells[row, 2].Text)),
+                            // add first and scecend name and country and governorate
+                            FirstName = worksheet.Cells[row, 1].Text.Trim(),
+                            SecondName = worksheet.Cells[row, 2].Text.Trim(), // Assuming the second name is in the same cell as the first name
+                            Country = worksheet.Cells[row, 3].Text.Trim(),
+                            Governorate = worksheet.Cells[row, 4].Text.Trim(),
+
+                            BirthDate = DateOnly.FromDateTime(DateTime.Parse(worksheet.Cells[row, 5].Text)),
                             // BirthDate = DateOnly.FromDateTime(DateTime.Parse(worksheet.Cells[row, 2].Text, CultureInfo.InvariantCulture)),
-                            Gender = worksheet.Cells[row, 3].Text.Trim(),
-                            Address = worksheet.Cells[row, 4].Text.Trim(),
-                            Phone_Number = worksheet.Cells[row, 5].Text.Trim(),
-                            SSN = worksheet.Cells[row, 6].Text.Trim(),
-                            Email = worksheet.Cells[row, 7].Text.Trim(),
-                            Password = worksheet.Cells[row, 8].Text.Trim()
+                            Gender = worksheet.Cells[row, 6].Text.Trim(),
+                            Phone_Number = worksheet.Cells[row, 7].Text.Trim(),
+                            SSN = worksheet.Cells[row, 8].Text.Trim(),
+                            Email = worksheet.Cells[row, 9].Text.Trim(),
+                            Password = worksheet.Cells[row, 10].Text.Trim()
                         };
 
                         var validationResult = await validato.ValidateAsync(studentDto);

@@ -9,7 +9,7 @@ public class Student
 
     public string? Last_educational_qualification { get; set; }
     public string? Medical_reports { get; set; }
-    public string Phone_Number { get; set; }  
+    public string? Phone_Number { get; set; }  
     public bool? IsDisabled { get; set; } = false ; // Indicates if the student has a disability
 
     // Navigation properties
@@ -40,11 +40,10 @@ public class Student
     // add School_Class
     public int? School_ClassId { get; set; }
     public School_Class? school_Class { get; set; }
-
     public ICollection<StudentExam> studentExams { get; set; } = new List<StudentExam>();
-    public ICollection<StudentSchedule> studentSchedules { get; set; } = new List<StudentSchedule>();
     public ICollection<StudentAndTeacher> StudentTeachers { get; set; } = new List<StudentAndTeacher>();
     public ICollection<StudentCourse> StudentCourses { get; set; } = new List<StudentCourse>();
+    public ICollection<StudentAttendance> studentAttendances { get; set; } = new List<StudentAttendance>();
 
 
 

@@ -4,10 +4,13 @@ namespace Education_Platform.Entity.Teacher;
 
 public class CreateTeacher
 {
-    public string Name { get; set; }
+    [Required]
+    public string FirstName { get; set; }
+    [Required]
+    public string SecondName { get; set; }
+    public string ThirdName { get; set; }
     public DateOnly BirthDate { get; set; }
     public string SSN { get; set; } // Social Security Number
-    public string Address { get; set; }
     public IFormFile PhotoPath { get; set; }
     public string Gender { get; set; }
     [EmailAddress]

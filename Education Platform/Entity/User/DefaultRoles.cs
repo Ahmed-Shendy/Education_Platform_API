@@ -6,7 +6,7 @@ public static class DefaultRoles
     public const string TeacherRoleId = "92b75286-d8f8-4061-9995-e6e23ccdee94";
     public const string TeacherRoleConcurrencyStamp = "f51e5a91-bced-49c2-8b86-c2e170c0846c";
 
-    public const string Admin = nameof(Admin);
+    public const string Admin = "Admin__Role";
     public const string AdminRoleId = "08badfdc-a143-404f-81b4-255154b3c487";
     public const string AdminRoleConcurrencyStamp = "c1509b59-0c3e-44a0-b19e-a572797819cd";
 

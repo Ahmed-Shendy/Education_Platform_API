@@ -6,11 +6,22 @@ namespace Education_Platform.Entity.Admin;
 public class CreateAdmin
 {
     [Required]
-    public string Name { get; set; }
+    public string FirstName { get; set; }
+    [Required]
+    public string SecondName { get; set; }
+    public string? ThirdName { get; set; }
 
     public string? Phone { get; set; }
 
     public string? Job { get; set; }
+
+    [Required]
+    public DateOnly BirthDate { get; set; }
+
+
+    [Required]
+    public string SSN { get; set; } // Social Security Number
+
 
     [Required]
     [EmailAddress]

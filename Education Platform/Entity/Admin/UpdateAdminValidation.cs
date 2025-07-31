@@ -6,10 +6,7 @@ public class UpdateAdminValidation : AbstractValidator<UpdateAdmin>
 
     public UpdateAdminValidation()
     {
-        RuleFor(x => x.Name)
-          .NotEmpty()
-          .MinimumLength(3)
-          .MaximumLength(50);
+
 
 
         RuleFor(x => x.Email)

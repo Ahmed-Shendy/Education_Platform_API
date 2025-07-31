@@ -13,15 +13,19 @@ namespace Education_Platform.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 //[Authorize(DefaultRoles.Admin)]
-//[Authorize(Roles = DefaultRoles.Admin, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+[Authorize(Roles = DefaultRoles.Admin, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 
 public class AdminController (
     IAdminServices adminServices ,
     IContactUsServices contactUsServices,
+    ITeacherServices teacherServices,
+    ISchool_ClassServices school_ClassServices,
     ICourseServices courseServices) : ControllerBase
 {
     private readonly IAdminServices adminServices = adminServices;
     private readonly IContactUsServices contactUsServices = contactUsServices;
+    private readonly ITeacherServices teacherServices = teacherServices;
+    private readonly ISchool_ClassServices school_ClassServices = school_ClassServices;
     private readonly ICourseServices courseServices = courseServices;
 
     [HttpPost("create-Admin")]
@@ -30,6 +34,12 @@ public class AdminController (
         var result = await adminServices.CreateAdminAsync(request, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
 
+    }
+    [HttpGet("Admin-info/{id}")]
+    public async Task<IActionResult> GetAdminAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.GetAdminAsync(id, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     [HttpPut("update-Admin")]
     public async Task<IActionResult> UpdateAdminAsync([FromBody] UpdateAdmin request, CancellationToken cancellationToken = default)
@@ -82,19 +92,19 @@ public class AdminController (
     [HttpPost("create-school-class")]
     public async Task<IActionResult> CreateSchoolClassAsync([FromBody] CreateSchoolClass request, CancellationToken cancellationToken = default)
     {
-        var result = await adminServices.CreateSchoolClassAsync(request, cancellationToken);
+        var result = await school_ClassServices.CreateSchoolClassAsync(request, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     [HttpPut("update-school-class")]
     public async Task<IActionResult> UpdateSchoolClassAsync([FromBody] UpdateSchoolClass request, CancellationToken cancellationToken = default)
     {
-        var result = await adminServices.UpdateSchoolClassAsync(request, cancellationToken);
+        var result = await school_ClassServices.UpdateSchoolClassAsync(request, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     [HttpDelete("delete-school-class/{id}")]
     public async Task<IActionResult> DeleteSchoolClassAsync(int id, CancellationToken cancellationToken = default)
     {
-        var result = await adminServices.DeleteSchoolClassAsync(id, cancellationToken);
+        var result = await school_ClassServices.DeleteSchoolClassAsync(id, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     [HttpPost("create-course")]
@@ -284,23 +294,25 @@ public class AdminController (
             var worksheet = package.Workbook.Worksheets.Add("Students");
 
             // العناوين
-            worksheet.Cells[1, 1].Value = "fullname";
-            worksheet.Cells[1, 2].Value = "date";
-            worksheet.Cells[1, 3].Value = "gender";
-            worksheet.Cells[1, 4].Value = "address";
-            worksheet.Cells[1, 5].Value = "phone";
-            worksheet.Cells[1, 6].Value = "ssn";
-            worksheet.Cells[1, 7].Value = "email";
-            worksheet.Cells[1, 8].Value = "password";
+            worksheet.Cells[1, 1].Value = "First Name";
+            worksheet.Cells[1, 2].Value = "Second Name";
+            worksheet.Cells[1, 3].Value = "Country";
+            worksheet.Cells[1, 4].Value = "Governorate";
+            worksheet.Cells[1, 5].Value = "Birth Date (MM/dd/yyyy)";
+            worksheet.Cells[1, 6].Value = "Gender";
+            worksheet.Cells[1, 7].Value = "Phone Number";
+            worksheet.Cells[1, 8].Value = "SSN";
+            worksheet.Cells[1, 9].Value = "Email";
+            worksheet.Cells[1, 10].Value = "Password";
 
             // بيانات الأمثلة
             var sampleData = new List<string[]>
-            {
-            new[] { "Ahmed Mohamed", "7/15/2003", "male", "Cairo, Egypt", "01001234567", "12345678901234", "ahmed@gmail.com", "P@ssw0rd123" },
-            new[] { "Sara Ali", "3/22/2002", "female", "Alexandria", "01111234567", "98765432109876", "sara@example.com", "Sara123$" },
-            new[] { "Mahmoud Samy", "11/5/2001", "male", "Giza", "01221234567", "45678901234567", "mahmoud@domain.com", "M@hmoud2023" },
-            new[] { "Mona Hany", "9/30/2004", "female", "Luxor", "01551234567", "34567890123456", "mona.hany@mail.com", "Mon@789!" }
-            };
+        {
+            new[] { "Ahmed", "Mohamed", "Egypt", "Cairo", "07/15/2003", "male", "01001234567", "12345678901234", "ahmed@gmail.com", "P@ssw0rd123" },
+            new[] { "Sara", "Ali", "Egypt", "Alexandria", "03/22/2002", "female", "01111234567", "98765432109876", "sara@example.com", "Sara123$" },
+            new[] { "Mahmoud", "Samy", "Egypt", "Giza", "11/05/2001", "male", "01221234567", "45678901234567", "mahmoud@domain.com", "M@hmoud2023" },
+            new[] { "Mona", "Hany", "Egypt", "Luxor", "09/30/2004", "female", "01551234567", "34567890123456", "mona.hany@mail.com", "Mon@789!" }
+        };
 
             for (int i = 0; i < sampleData.Count; i++)
             {
@@ -311,7 +323,7 @@ public class AdminController (
             }
 
             // تنسيق رأس الجدول
-            using (var range = worksheet.Cells[1, 1, 1, 8])
+            using (var range = worksheet.Cells[1, 1, 1, 10])
             {
                 range.Style.Font.Bold = true;
                 range.Style.Fill.PatternType = ExcelFillStyle.Solid;
@@ -325,6 +337,7 @@ public class AdminController (
             return File(stream, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Students_Import_Sample.xlsx");
         }
     }
+
 
     [HttpPost("upload-student-files")]
     public async Task<IActionResult> UploadStudentFiles(List<IFormFile> files)
@@ -393,6 +406,13 @@ public class AdminController (
     public async Task<IActionResult> DeleteUserProblemAsync(int problemId, CancellationToken cancellationToken = default)
     {
         var result = await contactUsServices.DeleteProblemByAdminAsync(problemId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    // add AddTeacherToSchoolClassAsync
+    [HttpPost("teacher-to-class/{teacherId}/{schoolClassId}")]
+    public async Task<IActionResult> AddTeacherToSchoolClassAsync(int teacherId, int schoolClassId, CancellationToken cancellationToken = default)
+    {
+        var result = await teacherServices.AddTeacherToSchoolClassAsync(teacherId, schoolClassId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
 

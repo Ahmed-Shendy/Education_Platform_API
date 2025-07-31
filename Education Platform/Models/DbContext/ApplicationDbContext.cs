@@ -1,4 +1,5 @@
-﻿using Education_Platform.Entity.User;
+﻿using Education_Platform.Configuration;
+using Education_Platform.Entity.User;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -42,8 +43,11 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
 
 
     // Junction tables
+
+    public DbSet<TeaherAndSchoolClasses> teaherAndSchoolClasses { get; set; }
+
     public DbSet<StudentExam> StudentExams { get; set; }
-    public DbSet<StudentSchedule> StudentSchedules { get; set; }
+    public DbSet<StudentAttendance> studentAttendances { get; set; }
     public DbSet<StudentAndTeacher> StudentAndTeachers { get; set; }
     public DbSet<TeacherExam> TeacherExams { get; set; }
     public DbSet<ScheduleTeacherCourse> ScheduleTeacherCourses { get; set; }
@@ -63,7 +67,49 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
     {
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
 
-        modelBuilder.Entity<UserRole>(entity =>
+
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            // 1.إنشاء المستخدم Admin
+         //   var passwordHasher = new PasswordHasher<User>();
+            entity.HasData(new User
+            {
+                Id = DefaultUsers.AdminId,
+                FirstName = "Admin",
+                SecondName = "Platform",
+                SSN = "12345678901234", // رقم الهوية الاجتماعية الافتراضي
+                Email = DefaultUsers.AdminEmail,
+                UserName = DefaultUsers.AdminEmail,
+                NormalizedUserName = DefaultUsers.AdminEmail.ToUpper(),
+                NormalizedEmail = DefaultUsers.AdminEmail.ToUpper(),
+                Password = DefaultUsers.AdminPassword,
+                SecurityStamp = DefaultUsers.AdminSecurityStamp,
+                ConcurrencyStamp = DefaultUsers.AdminConcurrencyStamp,
+                EmailConfirmed = true,
+                PasswordHash = DefaultUsers.AdminPasswordhash,
+
+            });
+
+
+        });
+
+        modelBuilder.Entity<Admin>(entity =>
+        {
+            entity.HasData(
+                 new Admin
+                 {
+                     Id = 111, // Assuming this is the first admin
+                     Phone = "01012345678",
+                     Job = "System Administrator",
+                     UserId = DefaultUsers.AdminId
+                 }
+            );
+        });
+
+
+
+            modelBuilder.Entity<UserRole>(entity =>
         {
 
             entity.ToTable("AspNetRoles");
@@ -77,7 +123,7 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
             entity.HasData([
                     new UserRole
                     {
-                            Id = DefaultRoles.Teacher,
+                            Id = DefaultRoles.TeacherRoleId,
                             Name = DefaultRoles.Teacher,
                             NormalizedName = DefaultRoles.Teacher.ToUpper(),
                             ConcurrencyStamp = DefaultRoles.TeacherRoleConcurrencyStamp ,
@@ -128,6 +174,11 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
         {
             entity.HasKey(e => new { e.UserId, e.RoleId });
             entity.ToTable("IdentityUserRole");
+            entity.HasData(new IdentityUserRole<string>
+            {
+                UserId = DefaultUsers.AdminId, // Use the Admin user ID from DefaultUsers
+                RoleId = DefaultRoles.AdminRoleId // Use the Admin role ID from DefaultRoles
+            });
         });
 
         // Configure IdentityUserToken<TKey> (AspNetUserTokens)

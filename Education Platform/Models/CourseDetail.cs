@@ -9,10 +9,15 @@ public class CourseDetail
     public string? Video { get; set; }
     public string? Summary { get; set; }
 
+    public string? Cartoon_video { get; set; }
+
     public string? sourceId { get; set; }
 
     public string? UploadedFilePath { get; set; }
 
+
+    public int School_ClassId { get; set; }
+    public School_Class School_Class { get; set; }
 
     public Course Course { get; set; }
 }

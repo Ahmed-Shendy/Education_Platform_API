@@ -2,10 +2,17 @@
 
 public class CreateStudentFromExcel
 {
-    public string Name { get; set; }
+    [Required]
+    public string FirstName { get; set; }
+    [Required]
+    public string SecondName { get; set; }
+    public string? ThirdName { get; set; }
     public DateOnly BirthDate { get; set; }
     public string Gender { get; set; }
-    public string Address { get; set; }
+    [Required]
+    public string Country { get; set; }
+    [Required]
+    public string Governorate { get; set; }
     public string Phone_Number { get; set; }
 
     [Required]

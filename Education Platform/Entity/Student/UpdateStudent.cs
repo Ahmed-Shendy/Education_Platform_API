@@ -4,8 +4,15 @@ namespace Education_Platform.Entity.Student;
 
 public class UpdateStudent
 {
-    public string Name { get; set; }
-    public string Address { get; set; }
+    [Required]
+    public string FirstName { get; set; }
+    [Required]
+    public string SecondName { get; set; }
+    public string? ThirdName { get; set; }
+    [Required]
+    public string Country { get; set; }
+    [Required]
+    public string Governorate { get; set; }
     public IFormFile? PhotoPath { get; set; }
     [EmailAddress]
     public string Email { get; set; }

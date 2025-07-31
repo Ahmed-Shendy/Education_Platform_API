@@ -9,10 +9,7 @@ public class CreateStudentValidation : AbstractValidator<CreateStudent>
 
     public CreateStudentValidation()
     {
-        RuleFor(x => x.Name)
-          .NotEmpty()
-          .MinimumLength(3)
-          .MaximumLength(50);
+
 
        RuleFor(x => x.SSN)
          .NotEmpty().WithMessage("SSN is required.")
@@ -50,8 +47,8 @@ public class CreateStudentValidation : AbstractValidator<CreateStudent>
         RuleFor(x => x.Last_educational_qualifications)
             .SetValidator(new FileSizeValidator())
             .SetValidator(new BlockedSignaturesValidator())
-            .NotEmpty()
-            .WithMessage("Last_educational_qualifications is required.");
+            .WithMessage("Last_educational_qualifications is required.")
+            .When(x => x.Last_educational_qualifications is not null);
 
 
     }

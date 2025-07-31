@@ -320,4 +320,35 @@ public class TeacherServices(
             return Result.Failure<bool>(UserErrors.UserDeleteError);
         }
     }
+
+    // Adds a teacher to a school class
+    public async Task<Result<bool>> AddTeacherToSchoolClassAsync(int teacherId, int schoolClassId, CancellationToken cancellationToken = default)
+    {
+        // Check if teacher exists
+        var teacher = await dbContext.Teachers.FindAsync(teacherId, cancellationToken);
+        if (teacher == null)
+            return Result.Failure<bool>(TeacherErrors.TeacherNotFoundError);
+
+        // Check if class exists
+        var schoolClass = await dbContext.school_Classes.FindAsync(schoolClassId, cancellationToken);
+        if (schoolClass == null)
+            return Result.Failure<bool>(SchoolClassErrors.SchoolClassNotFoundError);
+
+        // Check if already assigned
+        var exists = await dbContext.ScheduleTeacherCourses
+            .AnyAsync(x => x.TeacherId == teacherId && x.Class_number == schoolClassId, cancellationToken);
+        if (exists)
+            return Result.Failure<bool>(TeacherErrors.TeacherAlreadyAssignedToClassError);
+
+        // Create assignment
+        var assignment = new TeaherAndSchoolClasses
+        {
+            TeacherId = teacherId,
+            School_ClassId = schoolClassId
+        };
+        await dbContext.teaherAndSchoolClasses.AddAsync(assignment, cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return Result.Success(true);
+    }
 }

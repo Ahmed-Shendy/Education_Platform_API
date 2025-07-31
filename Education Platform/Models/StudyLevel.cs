@@ -16,3 +16,4 @@ public class StudyLevel
     public ICollection<School_Class> School_Classes { get; set; } = [];
 
 }
+

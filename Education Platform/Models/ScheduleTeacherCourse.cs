@@ -4,6 +4,7 @@ public class ScheduleTeacherCourse
 {
     public int Id { get; set; }
     public int ScheduleId { get; set; }
+    public int? Class_number { get; set; } 
     public int TeacherId { get; set; }
     public int CourseId { get; set; }
     public TimeOnly StartTime { get; set; }
@@ -14,5 +15,7 @@ public class ScheduleTeacherCourse
     public AcademicSchedule Schedule { get; set; }
     public Teacher Teacher { get; set; }
     public Course Course { get; set; }
+
+    public ICollection<StudentAttendance> StudentAttendances { get; set; } = new List<StudentAttendance>();
 }
 

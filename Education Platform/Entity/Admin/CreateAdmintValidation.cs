@@ -6,14 +6,16 @@ public class CreateAdmintValidation : AbstractValidator<CreateAdmin>
 
     public CreateAdmintValidation()
     {
-        RuleFor(x => x.Name)
-          .NotEmpty()
-          .MinimumLength(3)
-          .MaximumLength(50);
+
 
         RuleFor(x => x.Email)
              .NotEmpty()
              .EmailAddress();
+
+        RuleFor(x => x.SSN)
+          .NotEmpty().WithMessage("SSN is required.")
+          .Length(14).WithMessage("SSN must be exactly 14 digits.")
+          .Matches(@"^\d{14}$").WithMessage("SSN must contain only digits.");
 
         RuleFor(x => x.Password)
             .NotEmpty()

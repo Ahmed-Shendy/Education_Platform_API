@@ -6,11 +6,14 @@ public class User : IdentityUser
 {
     public string Email { get; set; }
     public string Password { get; set; }
+    public string FirstName { get; set; }
+    public string SecondName { get; set; }
+    public string? ThirdName { get; set; }
 
-    public string Name { get; set; }
-    public DateOnly BirthDate { get; set; }
+    public DateOnly? BirthDate { get; set; }
     public string SSN { get; set; } // Social Security Number
-    public string? Address { get; set; }
+    public string? Country { get; set; }
+    public string? Governorate { get; set; }
     public string? Photo { get; set; }
     public string? Gender { get; set; }
 

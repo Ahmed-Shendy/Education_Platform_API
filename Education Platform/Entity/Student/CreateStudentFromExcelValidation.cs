@@ -6,10 +6,7 @@ public class CreateStudentFromExcelValidation : AbstractValidator<CreateStudentF
 
     public CreateStudentFromExcelValidation()
     {
-        RuleFor(x => x.Name)
-          .NotEmpty()
-          .MinimumLength(3)
-          .MaximumLength(50);
+
 
         RuleFor(x => x.SSN)
           .NotEmpty().WithMessage("SSN is required.")

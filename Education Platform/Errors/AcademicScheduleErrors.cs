@@ -41,7 +41,9 @@ public class AiErrors
     //BadRequest("No file selected or file is empty.");
     public static readonly Error NoFileSelectedOrEmptyError =
         new("file.NoFileSelectedOrEmpty", "No file selected or file is empty", StatusCodes.Status400BadRequest);
-
+    // add sourceId is empty
+    public static readonly Error SourceIdEmptyError =
+        new("sourceId.Empty", "The sourceId is empty or invalid", StatusCodes.Status400BadRequest);
 
 
 }

@@ -1,7 +1,7 @@
 ﻿namespace Education_Platform.Errors;
 
 // SchoolClassErrors
-public class SchoolClassErrors
+public static class SchoolClassErrors
 {
     public static readonly Error SchoolClassNotFoundError =
         new("school_class.NotFound", "No school class was found with the provided ID", StatusCodes.Status404NotFound);

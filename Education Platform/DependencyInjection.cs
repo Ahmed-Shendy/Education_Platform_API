@@ -54,6 +54,8 @@ public static class DependencyInjection
         services.AddScoped<IContactUsServices, ContactUsServices>();
         services.AddHttpClient<IChatPdfService, ChatPdfService>();
         services.AddHttpClient<ITranslationService, ApyHubTranslationService>();
+        services.AddScoped<ISharedServices , SharedServices>();
+        services.AddScoped<ISchool_ClassServices, School_ClassServices>();
 
 
         // use global exception handler

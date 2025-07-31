@@ -9,10 +9,7 @@ public class UpdateTeacherValidation : AbstractValidator<UpdateTeacher>
 
     public UpdateTeacherValidation()
     {
-        RuleFor(x => x.Name)
-          .NotEmpty()
-          .MinimumLength(3)
-          .MaximumLength(50);
+       
 
 
         RuleFor(x => x.Email)

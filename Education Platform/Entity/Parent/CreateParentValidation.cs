@@ -6,10 +6,7 @@ public class CreateParentValidation : AbstractValidator<CreateParent>
 
     public CreateParentValidation()
     {
-        RuleFor(x => x.Name)
-          .NotEmpty()
-          .MinimumLength(3)
-          .MaximumLength(50);
+
 
 
         RuleFor(x => x.SSN)

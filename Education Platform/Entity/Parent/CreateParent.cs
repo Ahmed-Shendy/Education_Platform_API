@@ -8,13 +8,18 @@ namespace Education_Platform.Entity.Parent;
 public class CreateParent
 {
     [Required]
-    public string Name { get; set; }
+    public string FirstName { get; set; }
+    [Required]
+    public string SecondName { get; set; }
+    public string? ThirdName { get; set; }
 
     [Required]
     public string SSN { get; set; }
 
     [Required]
-    public string Address { get; set; }
+    public string Country { get; set; }
+    [Required]
+    public string Governorate { get; set; }
 
     [Required]
     [EmailAddress]

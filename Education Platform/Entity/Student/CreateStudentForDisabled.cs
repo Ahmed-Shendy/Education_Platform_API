@@ -4,12 +4,19 @@ namespace Education_Platform.Entity.Student;
 
 public class CreateStudentForDisabled
 {
-    public string Name { get; set; }
+    [Required]
+    public string FirstName { get; set; }
+    [Required]
+    public string SecondName { get; set; }
+    public string? ThirdName { get; set; }
     public DateOnly BirthDate { get; set; }
     public string Gender { get; set; }
-    public string Address { get; set; }
+    [Required]
+    public string Country { get; set; }
+    [Required]
+    public string Governorate { get; set; }
     public string Phone_Number { get; set; }
-    public IFormFile Last_educational_qualifications { get; set; }
+    public IFormFile? Last_educational_qualifications { get; set; }
     public IFormFile Medical_reports { get; set; }
     // public string ParentName { get; set; }
     // public string ParentPhone { get; set; }

@@ -11,5 +11,11 @@ public class TeacherErrors
     // add TeacherNotAvailableError
     public static readonly Error TeacherNotAvailableError =
         new("teacher.NotAvailable", "Teacher is not available for this operation", StatusCodes.Status400BadRequest);
+    // add Teacher is already assigned to this class.
+    public static readonly Error TeacherAlreadyAssignedToClassError =
+        new("teacher.AlreadyAssignedToClass", "Teacher is already assigned to this class", StatusCodes.Status400BadRequest);
+
+
+
 
 }

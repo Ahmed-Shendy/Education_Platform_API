@@ -25,6 +25,9 @@ public class Teacher
     public ICollection<TeacherCourse> TeacherCourses { get; set; } = new List<TeacherCourse>();
     public ICollection<TeacherPhone> TeacherPhones { get; set; } = new List<TeacherPhone>();
     public ICollection<StudentAndTeacher> StudentTeachers { get; set; } = new List<StudentAndTeacher>();
+    public ICollection<TeaherAndSchoolClasses> teaherAndSchoolClasses  { get; set; } = new List<TeaherAndSchoolClasses>();
+
+
 }
 
 
