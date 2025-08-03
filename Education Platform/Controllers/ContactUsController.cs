@@ -11,7 +11,6 @@ namespace Education_Platform.Controllers;
 [Route("api/[controller]")]
 [ApiController]
 [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-
 public class ContactUsController( IContactUsServices contactUsServices) : ControllerBase
 {
     private readonly IContactUsServices contactUsServices = contactUsServices;

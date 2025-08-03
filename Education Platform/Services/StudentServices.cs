@@ -41,7 +41,7 @@ public class StudentServices  (
 
         var user = request.Adapt<User>();
         user.UserName = request.Email; 
-        user.EmailConfirmed = true;
+        user.EmailConfirmed = false;
         var save = await _userManager.CreateAsync(user, user.Password);
         if (save.Succeeded)
         {
@@ -50,6 +50,11 @@ public class StudentServices  (
 
             var student = request.Adapt<Student>();
             student.UserId = user.Id;
+            student.IsDisabled = false; // Set IsDisabled to false for regular students
+            student.StageId = request.StageId; // Set the StageId from the request
+            student.StudyLevelId = request.StudyLevelId; // Set the StudyLevelId from the request
+            student.ParentId = request.ParentId; // Set the ParentId from the request
+           
             //save photo
             if (request.PhotoPath != null && request.PhotoPath.Length > 0)
             {
@@ -80,12 +85,15 @@ public class StudentServices  (
                 await request.Last_educational_qualifications.CopyToAsync(stream, cancellationToken);
                 student.Last_educational_qualification = request.Last_educational_qualifications.FileName;
             }
+            // save student stage
+
+
 
             // sending email to user
-            
-            var emailContent = $"Welcome {user.FirstName}, Hi there, Super Learner! 🌟\r\n\r\nWe’re so excited to have you join our fun and interactive learning platform! Get ready to explore amazing lessons, games, and quizzes that make studying exciting. �📚➕➗\r\n\r\nHere’s what’s waiting for you:\r\n\r\nInteractive lessons 🎥\r\n\r\nFun educational games 🎮\r\n\r\nExciting quizzes ✨\r\n\r\n👉 Start your learning adventure now.";
-            var Subject = "🎉 Welcome to Our Learning Platform!";
-            BackgroundJob.Enqueue(() => emailService.SendEmailAsync(user.Email, Subject, emailContent));
+
+            //var emailContent = $"Welcome {user.FirstName}, Hi there, Super Learner! 🌟\r\n\r\nWe’re so excited to have you join our fun and interactive learning platform! Get ready to explore amazing lessons, games, and quizzes that make studying exciting. �📚➕➗\r\n\r\nHere’s what’s waiting for you:\r\n\r\nInteractive lessons 🎥\r\n\r\nFun educational games 🎮\r\n\r\nExciting quizzes ✨\r\n\r\n👉 Start your learning adventure now.";
+            //var Subject = "🎉 Welcome to Our Learning Platform!";
+            //BackgroundJob.Enqueue(() => emailService.SendEmailAsync(user.Email, Subject, emailContent));
 
             await dbContext.Students.AddAsync(student, cancellationToken);
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -110,7 +118,7 @@ public class StudentServices  (
 
         var user = request.Adapt<User>();
         user.UserName = request.Email; 
-        user.EmailConfirmed = true;
+        user.EmailConfirmed = false;
         var save = await _userManager.CreateAsync(user, user.Password);
         if (save.Succeeded)
         {
@@ -120,6 +128,9 @@ public class StudentServices  (
             var student = request.Adapt<Student>();
             student.UserId = user.Id;
             student.IsDisabled = true;
+            student.StageId = request.StageId; // Set the StageId from the request
+            student.StudyLevelId = request.StudyLevelId; // Set the StudyLevelId from the request
+            student.ParentId = request.ParentId; // Set the ParentId from the request
             //save photo
             if (request.PhotoPath != null && request.PhotoPath.Length > 0)
             {
@@ -166,6 +177,15 @@ public class StudentServices  (
         logger.LogError("User creation failed: {error}", error[0].Description);
         return Result.Failure<bool>(StudentErrors.StudentNotSavedError);
     }
+    // display student information
+    public async Task<Result<StudentInfo>> StudentInfoAsync( int studnetId, CancellationToken cancellationToken = default)
+    {
+        var student = await dbContext.Students.Include(s => s.User)
+            .AsNoTracking().SingleOrDefaultAsync(i => i.Id == studnetId);
+        var result  = student!.User.Adapt<StudentInfo>();
+        return Result.Success(result);
+    }
+
 
     public async Task<Result<bool>> UpdateStudentAsync(UpdateStudent request, CancellationToken cancellationToken = default)
     {
@@ -213,6 +233,11 @@ public class StudentServices  (
         student = request.Adapt(student);
         student.User.Email = request.Email;
         student.User.UserName = request.Email; // Update UserName to match Email
+        student.User.FirstName = request.FirstName;
+        student.User.SecondName = request.SecondName;
+        student.User.ThirdName = request.ThirdName;
+        student.User.Country = request.Country;
+        student.User.Governorate = request.Governorate;
         // Save photo if provided
         if (request.PhotoPath != null && request.PhotoPath.Length > 0)
         {
@@ -245,11 +270,16 @@ public class StudentServices  (
 
     // Delete method for Student
 
-    public async Task<Result<bool>> DeleteStudentAsync(int id, CancellationToken cancellationToken = default)
+    public async Task<Result<bool>> DeleteStudentAsync(int StudentId ,int parentId , CancellationToken cancellationToken = default)
     {
         var student = await dbContext.Students.Include(s => s.User)
-            .SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
+            .SingleOrDefaultAsync(s => s.Id == StudentId, cancellationToken);
         if (student == null)
+        {
+            return Result.Failure<bool>(StudentErrors.StudentNotFound);
+        }
+        // Check if the student belongs to the parent
+        if (student.ParentId != parentId)
         {
             return Result.Failure<bool>(StudentErrors.StudentNotFound);
         }
@@ -300,7 +330,7 @@ public class StudentServices  (
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error deleting student with ID {Id}", id);
+            //logger.LogError(ex, "Error deleting student with ID {Id}", StudentId);
             return Result.Failure<bool>(StudentErrors.StudentDeleteError);
         }
     }

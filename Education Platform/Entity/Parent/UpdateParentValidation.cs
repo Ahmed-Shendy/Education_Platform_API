@@ -6,16 +6,26 @@ public class UpdateParentValidation : AbstractValidator<UpdateParent>
 
     public UpdateParentValidation()
     {
-        RuleFor(x => x.Name)
-          .NotEmpty()
-          .MinimumLength(3)
-          .MaximumLength(50);
-
-
-
+      
         RuleFor(x => x.Email)
              .NotEmpty()
              .EmailAddress();
+        
+        RuleFor(x => x.FirstName)
+            .NotEmpty()
+            .WithMessage("First Name is required.");
+
+        RuleFor(x => x.SecondName)
+            .NotEmpty()
+            .WithMessage("Second Name is required.");
+
+        RuleFor(x => x.Country)
+            .NotEmpty()
+            .WithMessage("Country is required.");
+
+        RuleFor(x => x.Governorate)
+            .NotEmpty()
+            .WithMessage("Governorate is required.");
 
         RuleFor(x => x.Password)
             .NotEmpty()

@@ -17,6 +17,8 @@ public class User : IdentityUser
     public string? Photo { get; set; }
     public string? Gender { get; set; }
 
+    public string? ConfirmCode { get; set; }
+
     // Navigation properties
     public virtual Student? Student { get; set; }
     public virtual Teacher? Teacher { get; set; }

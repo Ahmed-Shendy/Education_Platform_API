@@ -85,7 +85,7 @@ public class SharedServices(
         }).ToList();
     }
     // display teacher by name and School_ClassId
-    public async Task<List<Display_Teacher>> GetTeachersBySchoolClassIdAsync( string name , int schoolClassId, CancellationToken cancellationToken = default)
+    public async Task<List<Display_Teacher>> GetTeachersByClassIdAndNameAsync( string name , int schoolClassId, CancellationToken cancellationToken = default)
     {
         var teachers = await _dbcontext.Teachers.Include(t => t.User).Include(i => i.teaherAndSchoolClasses)
           .Where(t => ( t.User.FirstName.Contains(name) ||
@@ -108,7 +108,7 @@ public class SharedServices(
         }).ToList();
     }
     // all teachers in school class by School_ClassId
-        public async Task<List<Display_Teacher>> GetTeachersBySchoolClassIdAsync(int schoolClassId, CancellationToken cancellationToken = default)
+        public async Task<List<Display_Teacher>> GetTeachersByClassIdAsync(int schoolClassId, CancellationToken cancellationToken = default)
     {
         var teachers = await _dbcontext.Teachers.Include(t => t.User).Include(i => i.teaherAndSchoolClasses)
             .Where(t => t.teaherAndSchoolClasses.Any(j => j.School_ClassId == schoolClassId))

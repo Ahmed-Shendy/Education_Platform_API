@@ -88,22 +88,24 @@ public static class DependencyInjection
         // TypeAdapterConfig.GlobalSettings.Scan(typeof(MapsterConfig).Assembly);
         services.AddMapsterConfig();
 
-        
+
 
 
         // use CORS policy
         services.AddCors(options =>
         {
-            options.AddDefaultPolicy(builder =>
+            options.AddPolicy("AllowLocalhost", policy =>
             {
-                builder
-                   //.WithOrigins("https://your-google-domain.com") // استبدل بموقعك الفعلي
-                    .AllowAnyOrigin()
-                    .AllowAnyMethod()
-                    .AllowAnyHeader();
+                     policy
+                      //.WithOrigins("http://localhost:5173")
+                      .AllowAnyOrigin()
+                      .AllowAnyHeader()
+                      .AllowAnyMethod();
             });
-
         });
+
+        //.WithOrigins("https://your-google-domain.com") // استبدل بموقعك الفعلي
+
 
 
         // تسجيل FluentValidation

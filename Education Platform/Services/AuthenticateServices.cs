@@ -1,9 +1,12 @@
 ﻿using Education_Platform.Authentication;
+using Education_Platform.Entity.Student;
 using Education_Platform.Entity.User;
 using Education_Platform.Errors;
 using Education_Platform.Models;
 using Education_Platform.Services.IServices;
+using Hangfire;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
 
@@ -15,6 +18,7 @@ public class AuthenticateServices(
     Itoken itoken ,
     SignInManager<User> signInManager ,
     IHttpContextAccessor httpContextAccessor,
+     IEmailService emailService,
     ILogger<ParentServices> logger) : IAuthenticateServices
 {
     private readonly ApplicationDbContext dbContext = applicationDbContext;
@@ -22,6 +26,7 @@ public class AuthenticateServices(
     private readonly Itoken Token = itoken;
     private readonly SignInManager<User> signInManager = signInManager;
     private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
+    private readonly IEmailService emailService = emailService;
     private readonly ILogger<ParentServices> logger = logger;
 
     private readonly int RefreshTokenDays = 14;
@@ -158,6 +163,114 @@ public class AuthenticateServices(
             result.Id = user.Admin!.Id;
         }
     }
+
+
+    // / For Get Password
+    public async Task<Result> ForGetPassword(string Email, CancellationToken cancellationToken)
+    {
+        var emailAttribute = new System.ComponentModel.DataAnnotations.EmailAddressAttribute();
+        if (!emailAttribute.IsValid(Email))
+        {
+            return Result.Failure(new Error("InvalidEmail", "The provided email address is not valid.", 400));
+        }
+
+        var user = await dbContext.Users.SingleOrDefaultAsync(i => i.Email == Email, cancellationToken);
+        if (user != null)
+        {
+            Random random = new Random();
+            var code = random.Next(100000, 999999);
+            user.ConfirmCode = code.ToString();
+            string body = $"Your password reset code is: {code}\n\nPlease use this code to reset your password. This code is valid for a limited time.";
+
+            //use background job to send email
+            BackgroundJob.Enqueue(() => emailService.SendEmailAsync(Email, "Reset Password", body));
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        return Result.Success();
+    }
+
+
+    // Get Code For Reset Password
+    public async Task<Result> GetCodeForResetPassword(string Email, string code, CancellationToken cancellationToken)
+    {
+        var user = await dbContext.Users.SingleOrDefaultAsync(i => i.Email == Email && i.ConfirmCode == code, cancellationToken);
+        if (user != null) 
+            return Result.Success();
+
+        return Result.Failure(new Error("InvalidCode", "The provided code is not valid.", 400));
+    }
+
+    // Reset Password
+
+    public async Task<Result> ResetPassword(ResetPassword resetPasswordRequest, CancellationToken cancellationToken)
+    {
+
+        var user = await dbContext.Users.SingleOrDefaultAsync
+            (i => i.Email == resetPasswordRequest.Email && i.ConfirmCode == resetPasswordRequest.ConfirmCode, cancellationToken);
+
+        if (user == null)
+            return Result.Failure(UserErrors.UserNotFoundError);
+
+        // إنشاء رمز إعادة تعيين كلمة المرور
+        var token = await userManager.GeneratePasswordResetTokenAsync(user);
+
+        // إعادة تعيين كلمة المرور باستخدام Token
+        var result = await userManager.ResetPasswordAsync(user, token, resetPasswordRequest.NewPassword);
+
+        if (!result.Succeeded)
+        {
+            // في حالة فشل عملية إعادة التعيين
+            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+            return Result.Failure(UserErrors.NotSavedError);
+        }
+
+        // تحديث الحقول الأخرى
+        user.ConfirmCode = null;
+        user.Password = resetPasswordRequest.NewPassword; // Assuming you want to set the new password directly
+        user.LockoutEnd = null;
+        user.LockoutEnabled = false;
+        user.AccessFailedCount = 0;
+
+        await userManager.UpdateAsync(user);
+
+        return Result.Success();
+    }
+
+
+
+
+
+
+
+    //public async Task<Result> ResetPassword(string Email, string code, string newPassword, CancellationToken cancellationToken)
+    //{
+    //    var user = await dbContext.Users.SingleOrDefaultAsync(i => i.Email == Email , cancellationToken);
+    //    if (user != null)
+    //    {
+    //        if (user.ConfirmCode == code)
+    //        {
+    //            var passwordHasher = new PasswordHasher<User>();
+    //            user.PasswordHash = passwordHasher.HashPassword(user, newPassword);
+    //            user.ConfirmCode = null; // Clear the confirmation code after successful reset
+    //            await dbContext.SaveChangesAsync(cancellationToken);
+    //            return Result.Success();
+    //        }
+    //    }
+    //    return Result.Failure(new Error("InvalidCode", "The provided code is not valid.", 400));
+    //}
+
+
+
+
+
+
+
+
+
+
+
+
 
     private static string GenerateRefreshToken()
     {

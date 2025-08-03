@@ -12,6 +12,15 @@ public class CreateStudent
     public string SecondName { get; set; }
     public string? ThirdName { get; set; }
     public DateOnly BirthDate { get; set; }
+
+    [Required]
+    public int StageId { get; set; }
+    [Required]
+    public int StudyLevelId { get; set; }
+
+    [Required]
+    public int ParentId { get; set; }
+
     public string Gender { get; set; }
     [Required]
     public string Country { get; set; }

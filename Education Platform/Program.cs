@@ -64,7 +64,7 @@ namespace Education_Platform
             app.UseAuthentication();
             app.UseAuthorization();
             app.MapControllers();
-            app.UseCors();
+            app.UseCors("AllowLocalhost"); // Ensure CORS is configured in your services
             app.UseExceptionHandler(); // Ensure you have an error handling endpoint configured
             app.UseSession();
             // app.UseStaticFiles();

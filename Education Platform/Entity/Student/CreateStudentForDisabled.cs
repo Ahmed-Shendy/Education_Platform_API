@@ -12,6 +12,13 @@ public class CreateStudentForDisabled
     public DateOnly BirthDate { get; set; }
     public string Gender { get; set; }
     [Required]
+    public int StageId { get; set; }
+    [Required]
+    public int StudyLevelId { get; set; }
+    [Required]
+    public int ParentId { get; set; }
+
+    [Required]
     public string Country { get; set; }
     [Required]
     public string Governorate { get; set; }
@@ -24,7 +31,7 @@ public class CreateStudentForDisabled
 
     // public string ParentAddress { get; set; }
     [Required]
-    public IFormFile PhotoPath { get; set; }
+    public IFormFile? PhotoPath { get; set; }
     [Required]
     public string SSN { get; set; }
     [EmailAddress]

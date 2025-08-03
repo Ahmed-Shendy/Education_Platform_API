@@ -94,6 +94,41 @@ public class ParentServices(
         await _dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success(true); 
     }
+    // display parent info
+
+    public async Task<Result<ParentInfo>> GetParentInfoAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        var parent = await _dbContext.Parents
+            .Include(p => p.User)
+            .Include(p => p.Phones)
+            .Include(p => p.Jobs)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
+
+        var result = new ParentInfo
+        {
+            FirstName = parent.User.FirstName,
+            SecondName = parent.User.SecondName,
+            ThirdName = parent.User.ThirdName ?? null,
+            Country = parent.User.Country,
+            Governorate = parent.User.Governorate,
+            Email = parent.User.Email,
+            Password = parent.User.Password,
+            Jobs = parent.Jobs.Select(i => new ParentJobDto
+            {
+                Job = i.Job,
+                Gender = i.Gender
+            }).ToList(),
+            AllPhones = parent.Phones.Select(i => i.Phone).ToList()
+        };
+
+        return Result.Success(result);
+    }
+
+
+
+
+
 
     public async Task<Result<bool>> UpdateParentAsync(UpdateParent request, CancellationToken cancellationToken = default)
     {
@@ -136,8 +171,17 @@ public class ParentServices(
 
         // Update parent properties
         parent = request.Adapt(parent);
-        parent.User!.Email = request.Email;
+        //parent.User!.Email = request.Email;
+        //parent.User.UserName = request.Email;
+
+        //parent.User = request.Adapt(parent.User);
+        parent.User.Email = request.Email;
         parent.User.UserName = request.Email;
+        parent.User.FirstName = request.FirstName;
+        parent.User.SecondName = request.SecondName;
+        parent.User.ThirdName = request.ThirdName ?? null ;
+        parent.User.Country = request.Country;
+        parent.User.Governorate = request.Governorate;
 
 
         // Update phones
@@ -250,5 +294,47 @@ public class ParentServices(
         }
     }
 
+    // Add Parent profile 
+    public async Task<Result<bool>> AddParentProfileAsync(int parentId, IFormFile photo, CancellationToken cancellationToken = default)
+    {
+        if (photo == null || photo.Length == 0)
+        {
+            return Result.Failure<bool>(UserErrors.PhotoUploadError);
+        }
+        var parent = await _dbContext.Parents
+            .Include(p => p.User)
+            .FirstOrDefaultAsync(p => p.Id == parentId, cancellationToken);
+        if (parent == null)
+        {
+            return Result.Failure<bool>(UserErrors.UserNotFoundError);
+        }
+        // Save photo to server
+        var fileName = $"{Guid.NewGuid()}_{photo.FileName}";
+        var filePath = Path.Combine(_imagesPath, fileName);
+        try
+        {
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                await photo.CopyToAsync(stream, cancellationToken);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error uploading photo");
+            return Result.Failure<bool>(UserErrors.PhotoUploadError);
+        }
+        // Update parent photo
+        parent.User!.Photo = fileName;
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return Result.Success(true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error updating parent photo");
+            return Result.Failure<bool>(UserErrors.PhotoUploadError);
+        }
+    }
 
 }

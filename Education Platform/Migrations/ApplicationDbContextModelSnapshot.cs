@@ -49,7 +49,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("SemesterId");
 
-                    b.ToTable("AcademicSchedules", (string)null);
+                    b.ToTable("AcademicSchedules");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.AcademicYear", b =>
@@ -68,7 +68,7 @@ namespace Education_Platform.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("AcademicYears", (string)null);
+                    b.ToTable("AcademicYears");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.AcademicYearCourse", b =>
@@ -83,7 +83,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("CourseId");
 
-                    b.ToTable("AcademicYearCourses", (string)null);
+                    b.ToTable("AcademicYearCourses");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.Admin", b =>
@@ -109,7 +109,7 @@ namespace Education_Platform.Migrations
                         .IsUnique()
                         .HasFilter("[UserId] IS NOT NULL");
 
-                    b.ToTable("Admins", (string)null);
+                    b.ToTable("Admins");
 
                     b.HasData(
                         new
@@ -141,7 +141,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("RolesId");
 
-                    b.ToTable("AdminRoles", (string)null);
+                    b.ToTable("AdminRoles");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.ContactUs", b =>
@@ -173,7 +173,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("contactUs", (string)null);
+                    b.ToTable("contactUs");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.Course", b =>
@@ -213,7 +213,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("StudyLevelId");
 
-                    b.ToTable("Courses", (string)null);
+                    b.ToTable("Courses");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.CourseDetail", b =>
@@ -246,7 +246,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("School_ClassId");
 
-                    b.ToTable("CourseDetails", (string)null);
+                    b.ToTable("CourseDetails");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.Discount_Code", b =>
@@ -287,7 +287,7 @@ namespace Education_Platform.Migrations
                     b.HasIndex("TeacherId")
                         .IsUnique();
 
-                    b.ToTable("discount_Codes", (string)null);
+                    b.ToTable("discount_Codes");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.Exam", b =>
@@ -355,7 +355,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("StudyLevelId");
 
-                    b.ToTable("Exams", (string)null);
+                    b.ToTable("Exams");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.Job_Discount", b =>
@@ -378,7 +378,7 @@ namespace Education_Platform.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("job_Discounts", (string)null);
+                    b.ToTable("job_Discounts");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.Parent", b =>
@@ -408,7 +408,7 @@ namespace Education_Platform.Migrations
                         .IsUnique()
                         .HasFilter("[UserId] IS NOT NULL");
 
-                    b.ToTable("Parents", (string)null);
+                    b.ToTable("Parents");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.ParentJob", b =>
@@ -425,7 +425,7 @@ namespace Education_Platform.Migrations
 
                     b.HasKey("ParentId", "Job");
 
-                    b.ToTable("ParentJobs", (string)null);
+                    b.ToTable("ParentJobs");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.ParentPhone", b =>
@@ -438,7 +438,7 @@ namespace Education_Platform.Migrations
 
                     b.HasKey("ParentId", "Phone");
 
-                    b.ToTable("ParentPhones", (string)null);
+                    b.ToTable("ParentPhones");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.Plan", b =>
@@ -455,7 +455,7 @@ namespace Education_Platform.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Plans", (string)null);
+                    b.ToTable("Plans");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.Plans_Levels", b =>
@@ -476,7 +476,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("StudylevelId");
 
-                    b.ToTable("plans_Levels", (string)null);
+                    b.ToTable("plans_Levels");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.Roles", b =>
@@ -493,7 +493,7 @@ namespace Education_Platform.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Roles", (string)null);
+                    b.ToTable("Roles");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.ScheduleTeacherCourse", b =>
@@ -533,7 +533,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("TeacherId");
 
-                    b.ToTable("ScheduleTeacherCourses", (string)null);
+                    b.ToTable("ScheduleTeacherCourses");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.School_Class", b =>
@@ -558,7 +558,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("StudyLevelId");
 
-                    b.ToTable("school_Classes", (string)null);
+                    b.ToTable("school_Classes");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.Semester", b =>
@@ -580,7 +580,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("AcademicYearId");
 
-                    b.ToTable("Semesters", (string)null);
+                    b.ToTable("Semesters");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.Stage", b =>
@@ -597,7 +597,7 @@ namespace Education_Platform.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Stages", (string)null);
+                    b.ToTable("Stages");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.Student", b =>
@@ -669,7 +669,7 @@ namespace Education_Platform.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("Students", (string)null);
+                    b.ToTable("Students");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.StudentAndTeacher", b =>
@@ -684,7 +684,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("TeacherId");
 
-                    b.ToTable("StudentAndTeachers", (string)null);
+                    b.ToTable("StudentAndTeachers");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.StudentAttendance", b =>
@@ -713,7 +713,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("scheduleTeacherCourseId");
 
-                    b.ToTable("studentAttendances", (string)null);
+                    b.ToTable("studentAttendances");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.StudentCourse", b =>
@@ -728,7 +728,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("CourseId");
 
-                    b.ToTable("StudentCourses", (string)null);
+                    b.ToTable("StudentCourses");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.StudentExam", b =>
@@ -746,7 +746,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("ExamId");
 
-                    b.ToTable("StudentExams", (string)null);
+                    b.ToTable("StudentExams");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.StudyLevel", b =>
@@ -768,7 +768,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("StageId");
 
-                    b.ToTable("StudyLevels", (string)null);
+                    b.ToTable("StudyLevels");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.Teacher", b =>
@@ -814,7 +814,7 @@ namespace Education_Platform.Migrations
                         .IsUnique()
                         .HasFilter("[UserId] IS NOT NULL");
 
-                    b.ToTable("Teachers", (string)null);
+                    b.ToTable("Teachers");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.TeacherCourse", b =>
@@ -829,7 +829,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("CourseId");
 
-                    b.ToTable("TeacherCourses", (string)null);
+                    b.ToTable("TeacherCourses");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.TeacherExam", b =>
@@ -844,7 +844,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("ExamId");
 
-                    b.ToTable("TeacherExams", (string)null);
+                    b.ToTable("TeacherExams");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.TeacherPhone", b =>
@@ -857,7 +857,7 @@ namespace Education_Platform.Migrations
 
                     b.HasKey("TeacherId", "PhoneNumber");
 
-                    b.ToTable("TeacherPhones", (string)null);
+                    b.ToTable("TeacherPhones");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.TeacherSemester", b =>
@@ -872,7 +872,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("SemesterId");
 
-                    b.ToTable("TeacherSemesters", (string)null);
+                    b.ToTable("TeacherSemesters");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.TeacherStudyLevel", b =>
@@ -887,7 +887,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("StudyLevelId");
 
-                    b.ToTable("TeacherStudyLevels", (string)null);
+                    b.ToTable("TeacherStudyLevels");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.TeaherAndSchoolClasses", b =>
@@ -902,7 +902,7 @@ namespace Education_Platform.Migrations
 
                     b.HasIndex("School_ClassId");
 
-                    b.ToTable("teaherAndSchoolClasses", (string)null);
+                    b.ToTable("teaherAndSchoolClasses");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.User", b =>
@@ -918,6 +918,9 @@ namespace Education_Platform.Migrations
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ConfirmCode")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Country")

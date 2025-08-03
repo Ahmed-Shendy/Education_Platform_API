@@ -31,8 +31,9 @@ public class CreateStudentValidationForDisabled : AbstractValidator<CreateStuden
         RuleFor(x => x.PhotoPath)
           .SetValidator(new FileSizeValidator())
           .SetValidator(new BlockedSignaturesValidator())
-          .NotEmpty()
-          .WithMessage("PhotoPath is required.");
+            // .WithMessage("PhotoPath is required.");
+            .When(x => x.PhotoPath is not null);
+
 
 
         RuleFor(x => x.PhotoPath)
