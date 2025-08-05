@@ -10,9 +10,14 @@ public class SemesterConfiguration : IEntityTypeConfiguration<Semester>
     {
         builder.HasKey(s => s.Id);
 
-        builder.HasOne(s => s.AcademicYear)
-            .WithMany(a => a.Semesters)
-            .HasForeignKey(s => s.AcademicYearId)
-            .OnDelete(DeleteBehavior.Restrict);
+        //builder.HasOne(s => s.AcademicYear)
+        //    .WithMany(a => a.academicYearSemesters)
+        //    .HasForeignKey(s => s.AcademicYearId)
+        //    .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasData(
+       new Semester { Id = 1, Name = "Semester 1" },
+            new Semester { Id = 2, Name = "Semester 2" }
+        );
     }
 }

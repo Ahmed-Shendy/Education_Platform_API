@@ -5,6 +5,7 @@ using Education_Platform.Errors;
 using Education_Platform.Models;
 using Education_Platform.Services.IServices;
 using Hangfire;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -18,11 +19,13 @@ public class StudentServices  (
     UserManager<User> userManager,
     IWebHostEnvironment webHostEnvironment,
     IEmailService emailService ,
+      IHttpContextAccessor httpContextAccessor,
      ILogger<StudentServices> logger) : IstudentServices
 {
     private readonly ApplicationDbContext dbContext = applicationDbContext;
     private readonly UserManager<User> _userManager = userManager;
     private readonly IEmailService emailService = emailService;
+    private readonly IHttpContextAccessor httpContextAccessor = httpContextAccessor;
     private readonly ILogger<StudentServices> logger = logger;
     private readonly string _imagesPath = $"{webHostEnvironment.WebRootPath}/images";
     private readonly string _filesPath = $"{webHostEnvironment.WebRootPath}/files";
@@ -34,6 +37,40 @@ public class StudentServices  (
         {
             return Result.Failure<bool>(StudentErrors.StudentNullReferenceError);
         }
+
+        // check parent if exist
+        // Add after the student check and before the email validation:
+
+        var parentExists = await dbContext.Parents
+            .AnyAsync(p => p.Id == request.ParentId, cancellationToken);
+
+        if (!parentExists)
+        {
+            return Result.Failure<bool>(ParentErrors.ParentNotFoundError);
+        }
+
+        // Check if stage exists
+        var stageExists = await dbContext.Stages
+            .AnyAsync(s => s.Id == request.StageId, cancellationToken);
+
+        if (!stageExists)
+        {
+            return Result.Failure<bool>(StudentErrors.InvalidStage);
+        }
+
+        // Check if study level exists and belongs to the specified stage
+        var studyLevelExists = await dbContext.StudyLevels
+            .AnyAsync(sl => sl.Id == request.StudyLevelId && sl.StageId == request.StageId, cancellationToken);
+
+        if (!studyLevelExists)
+        {
+            return Result.Failure<bool>(StudentErrors.InvalidStudyLevel);
+        }
+
+
+
+
+
         var EmailIsvalid = await dbContext.Users.SingleOrDefaultAsync(i => i.Email == request.Email);
         if (EmailIsvalid != null)
             return Result.Failure<bool>(StudentErrors.EmailUnque);
@@ -111,6 +148,41 @@ public class StudentServices  (
         {
             return Result.Failure<bool>(StudentErrors.StudentNullReferenceError);
         }
+
+        // check parent if exist
+        // Add after the student check and before the email validation:
+
+        var parentExists = await dbContext.Parents
+            .AnyAsync(p => p.Id == request.ParentId, cancellationToken);
+
+        if (!parentExists)
+        {
+            return Result.Failure<bool>(ParentErrors.ParentNotFoundError);
+        }
+
+        // Check if stage exists
+        var stageExists = await dbContext.Stages
+            .AnyAsync(s => s.Id == request.StageId, cancellationToken);
+
+        if (!stageExists)
+        {
+            return Result.Failure<bool>(StudentErrors.InvalidStage);
+        }
+
+        // Check if study level exists and belongs to the specified stage
+        var studyLevelExists = await dbContext.StudyLevels
+            .AnyAsync(sl => sl.Id == request.StudyLevelId && sl.StageId == request.StageId, cancellationToken);
+
+        if (!studyLevelExists)
+        {
+            return Result.Failure<bool>(StudentErrors.InvalidStudyLevel);
+        }
+
+
+
+
+
+
         var EmailIsvalid = await dbContext.Users.SingleOrDefaultAsync(i => i.Email == request.Email);
         if (EmailIsvalid != null)
             return Result.Failure<bool>(StudentErrors.EmailUnque);
@@ -177,6 +249,211 @@ public class StudentServices  (
         logger.LogError("User creation failed: {error}", error[0].Description);
         return Result.Failure<bool>(StudentErrors.StudentNotSavedError);
     }
+
+    // display student application form for parent
+    public async Task<Result<List<StudentApplication>>> GetStudentApplicationAsync(int parentId, CancellationToken cancellationToken = default)
+    {
+        var students = await dbContext.Students
+            .Include(i => i.Stage)
+            .Include(s => s.User)
+            .Include(s => s.StudyLevel)
+            .Where(s => s.ParentId == parentId).ToListAsync(cancellationToken);
+        if (students == null || !students.Any())
+        {
+            return Result.Failure<List<StudentApplication>>(ParentErrors.NoStudentsFoundError);
+        }
+        ////var requests = httpContextAccessor.HttpContext?.Request;
+        //  ImageUrl = $"{requests!.Scheme}://{requests.Host}/GetStaticFiles/images/{t.User.Photo}"
+        var result = students
+            .Select(s => new StudentApplication
+            {
+                Id = s.Id,
+                Name = $"{s.User.FirstName} {s.User.SecondName} {(s.User.ThirdName != null ? s.User.ThirdName : string.Empty)}".Trim(),
+                Photo = string.IsNullOrEmpty(s.User.Photo) ? null
+                    : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/images/{s.User.Photo}",
+                Stage = s.Stage!.Name,
+                Study_Level = s.StudyLevel!.Level,
+            }).ToList();
+
+        return Result.Success(result);
+    }
+    // display student application form for parent by studentId
+    public async Task<Result<StudentApplicationForm>> GetStudentApplicationFormByIdAsync(int studentId, int parentId, CancellationToken cancellationToken = default)
+    {
+        var student = await dbContext.Students
+            .Include(s => s.User)
+            .Include(s => s.Stage)
+            .Include(s => s.StudyLevel)
+            .FirstOrDefaultAsync(s => s.Id == studentId && s.ParentId == parentId, cancellationToken);
+        if (student == null)
+        {
+            return Result.Failure<StudentApplicationForm>(ParentErrors.StudentNotFoundError);
+        }
+        var result = student.User.Adapt<StudentApplicationForm>();
+
+        var requests = httpContextAccessor.HttpContext?.Request;
+        result.Last_educational_qualifications = string.IsNullOrEmpty(student.Last_educational_qualification) ? null
+                    : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/files/{student.Last_educational_qualification}";
+        result.PhotoPath = string.IsNullOrEmpty(student.User.Photo) ? null
+                    : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/images/{student.User.Photo}";
+        result.Medical_report = string.IsNullOrEmpty(student.Medical_reports) ? null
+                  : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/files/{student.Medical_reports}";
+
+        result.StageId = student.StageId;
+        result.StudyLevelId = student.StudyLevelId;
+        result = student.Adapt(result);
+        return Result.Success(result);
+    }
+
+
+
+    // update student application
+    public async Task<Result<bool>> UpdateStudentApplicationAsync(updateStudentApplicationForm request, CancellationToken cancellationToken = default)
+    {
+        if (request == null)
+        {
+            return Result.Failure<bool>(StudentErrors.StudentNullReferenceError);
+        }
+        // Check if the student exists and parentId matches
+        var student = await dbContext.Students
+            .Include(s => s.User)
+            .SingleOrDefaultAsync(s => s.Id == request.studentId && s.ParentId == request.ParentId, cancellationToken);
+
+        if (student == null)
+        {
+            return Result.Failure<bool>(StudentErrors.StudentNotFound);
+        }
+        // check parent if exist
+        // Add after the student check and before the email validation:
+
+        var parentExists = await dbContext.Parents
+            .AnyAsync(p => p.Id == request.ParentId, cancellationToken);
+
+        if (!parentExists)
+        {
+            return Result.Failure<bool>(ParentErrors.ParentNotFoundError);
+        }
+ 
+        // Check if stage exists
+        var stageExists = await dbContext.Stages
+            .AnyAsync(s => s.Id == request.StageId, cancellationToken);
+
+        if (!stageExists)
+        {
+            return Result.Failure<bool>(StudentErrors.InvalidStage);
+        }
+
+        // Check if study level exists and belongs to the specified stage
+        var studyLevelExists = await dbContext.StudyLevels
+            .AnyAsync(sl => sl.Id == request.StudyLevelId && sl.StageId == request.StageId, cancellationToken);
+
+        if (!studyLevelExists)
+        {
+            return Result.Failure<bool>(StudentErrors.InvalidStudyLevel);
+        }
+
+
+        // Check if email is being changed and if new email already exists
+
+        var EmailIsvalid = await dbContext.Users.SingleOrDefaultAsync
+            (i => i.Email == request.Email && i.Id != student.UserId , cancellationToken);
+        if (EmailIsvalid != null)
+            return Result.Failure<bool>(StudentErrors.EmailUnque);
+
+        // cheack  password 
+
+        if (!string.IsNullOrEmpty(request.Password))
+        {
+            var token = await _userManager.GeneratePasswordResetTokenAsync(student.User);
+            var result = await _userManager.ResetPasswordAsync(student.User, token, request.Password);
+            if (!result.Succeeded)
+            {
+                logger.LogError("Password reset failed: {Errors}", string.Join(", ", result.Errors.Select(e => e.Description)));
+                return Result.Failure<bool>(UserErrors.PasswordUpdateFailed);
+            }   
+            student.User.Password = request.Password;
+
+        }
+
+
+        //save photo
+        if (request.PhotoPath != null && request.PhotoPath.Length > 0)
+        {
+               
+            // delete old photo
+            if (student.User.Photo != null)
+            {
+                var photoPath = Path.Combine(_imagesPath, student.User.Photo!);
+                if (File.Exists(photoPath))
+                {
+                    File.Delete(photoPath);
+                }
+            }
+            // save new photo
+            var path = Path.Combine(_imagesPath, request.PhotoPath.FileName);
+            if (request.PhotoPath != null)
+            {
+                using var stream = File.Create(path);
+                await request.PhotoPath.CopyToAsync(stream, cancellationToken);
+                student.User.Photo = request.PhotoPath.FileName;
+            }
+
+        }
+        //save last_educational_qualifications
+        if (request.Last_educational != null && request.Last_educational.Length > 0)
+        {
+            // delete old value
+            if (student.Last_educational_qualification != null)
+            {
+                var last_educational = Path.Combine(_filesPath, student.Last_educational_qualification);
+                if (File.Exists(last_educational))
+                {
+                    File.Delete(last_educational);
+                }
+            }
+
+            // save new value
+            var path = Path.Combine(_filesPath, request.Last_educational.FileName);
+            using var stream = File.Create(path);
+            await request.Last_educational.CopyToAsync(stream, cancellationToken);
+            student.Last_educational_qualification = request.Last_educational.FileName;
+        }
+
+        // save Medical_reportsFile
+        if (request.Medical_reportsFile != null && request.Medical_reportsFile.Length > 0)
+        {
+            // delete old value
+            if (student.Medical_reports != null)
+            {
+                var Medical_reports = Path.Combine(_filesPath, student.Medical_reports);
+                if (File.Exists(Medical_reports))
+                {
+                    File.Delete(Medical_reports);
+                }
+            }
+            // add new value
+            var path = Path.Combine(_filesPath, request.Medical_reportsFile.FileName);
+            using var stream = File.Create(path);
+            await request.Medical_reportsFile.CopyToAsync(stream, cancellationToken);
+            student.Medical_reports = request.Medical_reportsFile.FileName;
+        }
+
+
+        // Update the student's user information
+        student.User = request.Adapt(student.User);
+        student.User.UserName = request.Email; // Update UserName to match Email
+
+        student = request.Adapt(student);
+        student.StageId = request.StageId;
+        student.StudyLevelId = request.StudyLevelId;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Result.Success(true);
+
+    }
+
+
+
     // display student information
     public async Task<Result<StudentInfo>> StudentInfoAsync( int studnetId, CancellationToken cancellationToken = default)
     {
@@ -209,12 +486,7 @@ public class StudentServices  (
         }
 
 
-        //var token = await _userManager.GeneratePasswordResetTokenAsync(student.User!);
-        //// إعادة تعيين كلمة المرور باستخدام Token
-        //var result = await _userManager.ResetPasswordAsync(student.User!, token, request.Password);
-        //if (!result.Succeeded)
-        //    return Result.Failure<bool>(StudentErrors.StudentNotSavedError);
-        // Update password if provided
+
             
         if (!string.IsNullOrEmpty(request.Password))
         {
@@ -273,7 +545,7 @@ public class StudentServices  (
     public async Task<Result<bool>> DeleteStudentAsync(int StudentId ,int parentId , CancellationToken cancellationToken = default)
     {
         var student = await dbContext.Students.Include(s => s.User)
-            .SingleOrDefaultAsync(s => s.Id == StudentId, cancellationToken);
+            .SingleOrDefaultAsync(s => s.Id == StudentId && !s.User.EmailConfirmed, cancellationToken);
         if (student == null)
         {
             return Result.Failure<bool>(StudentErrors.StudentNotFound);
@@ -334,6 +606,95 @@ public class StudentServices  (
             return Result.Failure<bool>(StudentErrors.StudentDeleteError);
         }
     }
+    // student profile
+    public async Task<Result<StudentProfile>> GetStudentProfileAsync(int studentId, CancellationToken cancellationToken = default)
+    {
+        var student = await dbContext.Students
+            .Include(s => s.User)
+            .Include(s => s.Parent)
+            .Include(s => s.Plan)
+            .Include(s => s.StudyLevel)
+            .Include(s => s.Stage)
+            .Include(s => s.school_Class)
+            .Include(s => s.studentExams)
+                .ThenInclude(se => se.Exam)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == studentId, cancellationToken);
+
+        if (student == null)
+            return Result.Failure<StudentProfile>(StudentErrors.StudentNotFound);
+
+        var profile = new StudentProfile
+        {
+            Last_educational_qualification = string.IsNullOrEmpty(student.Last_educational_qualification) ? null
+                : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/files/{student.Last_educational_qualification}",
+            Medical_reports = string.IsNullOrEmpty(student.Medical_reports) ? null
+                : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/files/{student.Medical_reports}",
+            Photo = string.IsNullOrEmpty(student.User.Photo) ? null
+                : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/images/{student.User.Photo}",
+            Phone_Number = student.Phone_Number,
+            IsDisabled = student.IsDisabled,
+            Email = student.User.Email,
+            Password = student.User.Password,
+            FullName = $"{student.User.FirstName} {student.User.SecondName} {(student.User.ThirdName ?? string.Empty)}".Trim(),
+            BirthDate = student.User.BirthDate ?? default,
+            SSN = student.User.SSN,
+            Country = student.User.Country,
+            Governorate = student.User.Governorate,
+            Gender = student.User.Gender,
+            ParentId = student.ParentId,
+            ParentName = student.Parent != null ? $"{student.Parent.User?.FirstName} {student.Parent.User?.SecondName}" : null,
+            Plan = student.Plan?.Name,
+            StudyLevel = student.StudyLevel?.Level,
+            Stage = student.Stage?.Name,
+            School_ClassId = student.School_ClassId,
+            school_Class = student.school_Class?.Name,
+            allStudentExams = student.studentExams.Select(se => new AllStudentExam
+            {
+                Grade = se.Grade,
+                Id = se.ExamId,
+                Title = se.Exam?.Title,
+                Max_Grade = se.Exam?.Max_Grade ?? 0,
+                Min_Grade = se.Exam?.Min_Grade ?? 0,
+                Date = se.Exam?.Date ?? default,
+                StudyLevel = se.Exam?.StudyLevel?.Level,
+                Semester = se.Exam?.Semester?.Name
+            }).ToList()
+        };
+
+        return Result.Success(profile);
+    }
+
+
+    //public async Task<Result<StudentProfile>> GetStudentProfileAsync(int studentId, CancellationToken cancellationToken = default)
+    //{
+    //    var student = await dbContext.Students.Include(s => s.User)
+    //        .SingleOrDefaultAsync(s => s.Id == studentId, cancellationToken);
+    //    if (student == null)
+    //    {
+    //        return Result.Failure<StudentProfile>(StudentErrors.StudentNotFound);
+    //    }
+    //    var profile = new StudentProfile
+    //    {
+    //        Id = student.Id,
+    //        FullName = $"{student.User.FirstName} {student.User.SecondName} {(student.User.ThirdName != null ? student.User.ThirdName : string.Empty)}".Trim(),
+    //        Email = student.User.Email,
+    //        Password = student.User.Password,
+    //        BirthDate = student.User.BirthDate,
+    //        SSN = student.User.SSN,
+    //        Country = student.User.Country,
+    //        Governorate = student.User.Governorate,
+    //        Phone_Number = student.User.Phone_Number,
+    //        Last_educational_qualification = string.IsNullOrEmpty(student.Last_educational_qualification) ? null
+    //            : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/files/{student.Last_educational_qualification}",
+    //        Medical_reports = string.IsNullOrEmpty(student.Medical_reports) ? null
+    //            : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/files/{student.Medical_reports}",
+    //        Photo = string.IsNullOrEmpty(student.User.Photo) ? null
+    //            : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/images/{student.User.Photo}",
+    //        IsDisabled = student.IsDisabled
+    //    };
+    //    return Result.Success(profile);
+    //}
 
     // enroll student in course
     //public async Task<Result<bool>> EnrollStudentInCourseAsync(int studentId, int courseId, CancellationToken cancellationToken = default)
@@ -397,6 +758,6 @@ public class StudentServices  (
     //    }
     //    return Result.Success(student.studentSchedules.ToList());
     //}
-    
+
 
 }

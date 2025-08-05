@@ -153,19 +153,10 @@ public class SharedServices(
             ImageUrl = $"{requests!.Scheme}://{requests.Host}/GetStaticFiles/images/{t.User.Photo}"
         }).ToList();
     }
-    // display All courses in study level by studyLevelId
-    public async Task<List<Display_Course>> GetCoursesByStudyLevelAsync(int studyLevelId, CancellationToken cancellationToken = default)
-    {
-        var courses = await _dbcontext.Courses
-            .Where(c => c.StudyLevelId == studyLevelId)
-            .AsNoTracking()
-            .ToListAsync(cancellationToken);
-        return courses.Select(c => new Display_Course
-        {
-            Id = c.Id,
-            Name = c.Name,
-        }).ToList();
-    }
+
+
+
+
     // display student by name
     public async Task<List<Display_Teacher>> GetStudentsByNameAsync(string name, CancellationToken cancellationToken = default)
     {

@@ -18,9 +18,6 @@ public interface ISharedServices
     Task<List<Display_Teacher>> GetTeachersByStudyLevelAsync(int studyLevelId, CancellationToken cancellationToken = default);
 
     Task<List<Display_Teacher>> GetTeachersByCourseIdAsync(int courseId, CancellationToken cancellationToken = default);
-
-    Task<List<Display_Course>> GetCoursesByStudyLevelAsync(int studyLevelId, CancellationToken cancellationToken = default);
-
     Task<List<Display_Teacher>> GetStudentsByNameAsync(string name, CancellationToken cancellationToken = default);
     Task<List<Display_Teacher>> GetStudentsBySchoolClassIdAsync(int schoolClassId, CancellationToken cancellationToken = default);
 

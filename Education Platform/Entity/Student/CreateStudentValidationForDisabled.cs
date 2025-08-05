@@ -54,9 +54,8 @@ public class CreateStudentValidationForDisabled : AbstractValidator<CreateStuden
         RuleFor(x => x.Medical_reports)
             .SetValidator(new FileSizeValidator())
             .SetValidator(new BlockedSignaturesValidator())
-
             .WithMessage("Medical_reports is required.")
-            .When(x => x.Last_educational_qualifications is not null);
+            .When(x => x.Medical_reports is not null);
 
 
     }

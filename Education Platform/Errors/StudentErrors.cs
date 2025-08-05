@@ -28,7 +28,17 @@ public static class StudentErrors
    
     public static readonly Error NoStudentsFoundInSchoolClass =
         new("student.NoStudentsFoundInSchoolClass", "No students found in the specified school class", StatusCodes.Status404NotFound);
+    // add InvalidStage error
 
+    public static readonly Error InvalidStage =
+    new("student.InvalidStage", "The specified stage is invalid or not available", StatusCodes.Status400BadRequest);
 
+    // add InvalidStudyLevel
+
+    public static readonly Error InvalidStudyLevel =
+    new("student.InvalidStudyLevel", "The specified study level is invalid or not available", StatusCodes.Status400BadRequest);
+
+    public static readonly Error InvalidGrade =
+    new("student.InvalidGrade", "The specified grade is invalid", StatusCodes.Status400BadRequest);
 
 }

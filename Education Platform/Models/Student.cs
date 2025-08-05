@@ -48,3 +48,75 @@ public class Student
 
 
 }
+
+
+public class StudentProfile
+{
+ //   public int Id { get; set; }
+
+    public string? Last_educational_qualification { get; set; }
+    public string? Medical_reports { get; set; }
+    public string? Photo { get; set; }
+    public string? Phone_Number { get; set; }
+    public bool? IsDisabled { get; set; }
+
+    // Navigation properties
+    public string Email { get; set; }
+    public string Password { get; set; }
+    public string FullName { get; set; }
+
+    public DateOnly BirthDate { get; set; }
+    public string SSN { get; set; } // Social Security Number
+    public string? Country { get; set; }
+    public string? Governorate { get; set; }
+    public string? Gender { get; set; }
+
+    public int? ParentId { get; set; }
+    public string? ParentName { get; set; }
+
+    public string? Plan { get; set; }
+
+    public string? StudyLevel { get; set; }
+
+    public string? Stage { get; set; }
+
+    // add School_Class
+    public int? School_ClassId { get; set; }
+    public string? school_Class { get; set; }
+    public ICollection<AllStudentExam> allStudentExams { get; set; } = [];
+
+
+    
+    // public ICollection<StudentCourse> StudentCourses { get; set; } = new List<StudentCourse>();
+    // public ICollection<StudentAttendance> studentAttendances { get; set; } = new List<StudentAttendance>();
+
+
+}
+
+public class  AllStudentExam
+{
+    public double Grade { get; set; }
+    public int Id { get; set; }
+    public string Title { get; set; }
+    public double Max_Grade { get; set; }  // 100
+    public double Min_Grade { get; set; }  // 50 to success
+    public DateOnly Date { get; set; } // Date of the exam
+    public string StudyLevel { get; set; }
+
+    public string Semester { get; set; }
+
+
+}
+
+//public class Student_Schedule
+//{
+//    public string TeacherName { get; set; }
+//    public string Course { get; set; }
+//    public TimeOnly StartTime { get; set; }
+//    public TimeOnly EndTime { get; set; }
+//    public TimeSpan Duration { get; set; }  // 01:30:00
+//    public DateOnly Date { get; set; }
+
+//    // Navigation properties
+//    public AcademicSchedule Schedule { get; set; }
+//}

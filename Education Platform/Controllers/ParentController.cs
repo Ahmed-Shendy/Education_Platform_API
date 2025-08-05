@@ -1,4 +1,5 @@
 ﻿using Education_Platform.Entity.Parent;
+using Education_Platform.Entity.Student;
 using Education_Platform.Services.IServices;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -9,9 +10,10 @@ namespace Education_Platform.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 
-public class ParentController ( IParentServices parentServices): ControllerBase
+public class ParentController ( IParentServices parentServices , IstudentServices istudentServices) : ControllerBase
 {
     private readonly IParentServices parentServices = parentServices;
+    private readonly IstudentServices istudentServices = istudentServices;
 
     [HttpPost("create-parent")]
     public async Task<IActionResult> CreateParentAsync([FromBody] CreateParent request, CancellationToken cancellationToken = default)
@@ -48,4 +50,72 @@ public class ParentController ( IParentServices parentServices): ControllerBase
         var result = await parentServices.GetParentInfoAsync(userId! , cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
+
+
+
+    [HttpPost("Create-student")]
+    [Authorize(Roles = $"{DefaultRoles.Admin},{DefaultRoles.Parent}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> CreateStudent([FromForm] CreateStudent student)
+    {
+        var result = await istudentServices.CreateStudentAsync(student);
+
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+
+    [HttpPost("Create-student-for-disabled")]
+    [Authorize(Roles = $"{DefaultRoles.Admin},{DefaultRoles.Parent}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> CreateStudentForDisabled([FromForm] CreateStudentForDisabled student)
+    {
+        var result = await istudentServices.CreateStudentForDisabledAsync(student);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+
+    [HttpDelete("Delete-student-application/{studentId:int}/{parentId:int}")]
+    [Authorize(Roles = $"{DefaultRoles.Admin},{DefaultRoles.Parent}" , AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> DeleteStudent(int studentId, int parentId, CancellationToken cancellationToken = default)
+    {
+
+        // var parentId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value; // Extracts ID 
+        var result = await istudentServices.DeleteStudentAsync(studentId, parentId!, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+
+
+    // add GetStudentApplicationFormAsync
+    [HttpGet("student-applications/{parentId}")]
+    [Authorize(Roles = DefaultRoles.Parent, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> GetStudentApplicationFormAsync(int parentId  , CancellationToken cancellationToken = default)
+    {
+       
+        var result = await istudentServices.GetStudentApplicationAsync(parentId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+
+    [HttpGet("student-application-info/{studentId}/{parentId}")]
+    [Authorize(Roles = DefaultRoles.Parent, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> GetStudentApplicationFormByIdAsync(int studentId, int parentId, CancellationToken cancellationToken = default)
+    {
+        var result = await istudentServices.GetStudentApplicationFormByIdAsync(studentId, parentId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    // add update_student_application
+    [HttpPut("Update-student-application")]
+    [Authorize(Roles = DefaultRoles.Parent, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> UpdateStudentApplication([FromForm] updateStudentApplicationForm request, CancellationToken cancellationToken = default)
+    {
+        var result = await istudentServices.UpdateStudentApplicationAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    // ParentProfileAsync enpint
+    [HttpGet("profile/{parentId}")]
+    [Authorize(Roles = $"{DefaultRoles.Admin},{DefaultRoles.Parent}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> ParentProfileAsync(int parentId, CancellationToken cancellationToken = default)
+    {
+       // var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value; // Extracts ID
+
+        var result = await parentServices.ParentProfileAsync(parentId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+
+
 }

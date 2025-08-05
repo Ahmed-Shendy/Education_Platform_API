@@ -48,3 +48,38 @@ public class AiErrors
 
 }
 
+// add StageErrors
+public class StageErrors
+{
+    public static readonly Error StageNotFoundError =
+        new("stage.NotFound", "No stage was found with the provided ID", StatusCodes.Status404NotFound);
+    public static readonly Error StageDeleteError =
+        new("stage.DeleteError", "Stage could not be deleted", StatusCodes.Status500InternalServerError);
+    public static readonly Error StageUpdateError =
+        new("stage.UpdateError", "Stage could not be updated", StatusCodes.Status500InternalServerError);
+    public static readonly Error StageCreationError =
+        new("stage.CreationError", "Stage could not be created", StatusCodes.Status500InternalServerError);
+}
+// add ParentErrors
+public class ParentErrors
+{
+    public static readonly Error ParentNotFoundError =
+        new("parent.NotFound", "No parent was found with the provided ID", StatusCodes.Status404NotFound);
+    public static readonly Error ParentDeleteError =
+        new("parent.DeleteError", "Parent could not be deleted", StatusCodes.Status500InternalServerError);
+    public static readonly Error ParentUpdateError =
+        new("parent.UpdateError", "Parent could not be updated", StatusCodes.Status500InternalServerError);
+    public static readonly Error ParentCreationError =
+        new("parent.CreationError", "Parent could not be created", StatusCodes.Status500InternalServerError);
+
+    public static readonly Error NoStudentsFoundError =
+        new("parent.NoStudentsFound", "No students found for the given parent", StatusCodes.Status404NotFound);
+
+    public static readonly Error StudentUpdateError =
+        new("student.UpdateError", "Student could not be updated", StatusCodes.Status500InternalServerError);
+    // add StudentNotFoundError
+
+
+    public static readonly Error StudentNotFoundError =
+        new("student.NotFound", "No student was found with the provided ID", StatusCodes.Status404NotFound);
+}

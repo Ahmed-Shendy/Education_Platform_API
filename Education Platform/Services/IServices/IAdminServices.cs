@@ -9,9 +9,12 @@ public interface    IAdminServices
     Task<Result<bool>> UpdateAdminAsync(UpdateAdmin request, CancellationToken cancellationToken = default);
     Task<Result<bool>> DeleteAdminAsync(int id, CancellationToken cancellationToken = default);
     Task<Result<bool>> CreateAcademicYearAsync(CreateAcademicYear request, CancellationToken cancellationToken = default);
+    Task<Result<bool>> DeleteAcademicYearAsync(int id, CancellationToken cancellationToken = default);
     Task<Result<bool>> CreatePlanAsync(CreatePlan createPlan, CancellationToken cancellationToken = default);
 
     Task<Result<UpdateAdmin>> GetAdminAsync(int id, CancellationToken cancellationToken = default);
+    Task<Result<bool>> DeletePlanAsync(int id, CancellationToken cancellationToken = default);
+    Task<Result<bool>> DeleteStudyLevelAsync(int id, CancellationToken cancellationToken = default);
     //****** 1
 
     Task<Result<bool>> CreateStageAsync(CreateStage request, CancellationToken cancellationToken = default);
@@ -22,11 +25,11 @@ public interface    IAdminServices
     Task<Result<bool>> AddExamAsync(CreateExam request, CancellationToken cancellationToken = default);
     Task<Result<bool>> UpdateExamAsync(UpdateExam request, CancellationToken cancellationToken = default);
     Task<Result<bool>> DeleteExamAsync(int id, CancellationToken cancellationToken = default);
+    Task<Result<bool>> DeleteStageAsync(int id, CancellationToken cancellationToken = default);
 
     // ****** 2
     Task<Result<bool>> AddTeacherToStudyLevelAsync(int teacherId, int studyLevelId, CancellationToken cancellationToken = default);
-    //  Task<Result<bool>> RemoveTeacherFromStudyLevelAsync(int teacherId, int studyLevelId, CancellationToken cancellationToken = default);
-    Task<Result<bool>> AddTeacherToSemesterAsync(int teacherId, int semesterId, CancellationToken cancellationToken = default);
+
     Task<Result<bool>> AddTeacherToCourseAsync(int teacherId, int courseId, CancellationToken cancellationToken = default);
     Task<Result<bool>> AddLecToScheduleAsync(AddScheduleLec request, CancellationToken cancellationToken = default);
     Task<Result<bool>> UpdateLecToScheduleAsync(UpdateScheduleLec request, CancellationToken cancellationToken = default);
@@ -50,6 +53,12 @@ public interface    IAdminServices
 
     Task<Result<FileUploadResult>> UploadStudentFiles(List<IFormFile> files);
 
+
+    // ****** 4
+    Task<Result<List<StudentApplication>>> GetAllStudentsApplicationsAsync(CancellationToken cancellationToken = default);
+
+    Task<Result<bool>> RejectionStudentApplicationAsync(int studentId, CancellationToken cancellationToken = default);
+    Task<Result<bool>> AcceptStudentApplicationAsync(int studentId, CancellationToken cancellationToken = default);
 
 
 

@@ -8,3 +8,4 @@ public class ParentJob
 
     public Parent Parent { get; set; }
 }
+

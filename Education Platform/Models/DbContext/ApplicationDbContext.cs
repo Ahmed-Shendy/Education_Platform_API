@@ -21,7 +21,7 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
 
 
     // Main entities
-
+    public DbSet<AcademicYearSemester> academicYearSemesters { get; set; }
     public DbSet<ContactUs> contactUs { get; set; }
     public DbSet<School_Class> school_Classes { get; set; }
     public DbSet<Discount_Code> discount_Codes { get; set; }
@@ -44,6 +44,8 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
 
     // Junction tables
 
+    public DbSet<CourseCartoon_video> courseCartoon_Videos { get; set; }
+
     public DbSet<TeaherAndSchoolClasses> teaherAndSchoolClasses { get; set; }
 
     public DbSet<StudentExam> StudentExams { get; set; }
@@ -52,7 +54,7 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
     public DbSet<TeacherExam> TeacherExams { get; set; }
     public DbSet<ScheduleTeacherCourse> ScheduleTeacherCourses { get; set; }
     public DbSet<TeacherStudyLevel> TeacherStudyLevels { get; set; }
-    public DbSet<TeacherSemester> TeacherSemesters { get; set; }
+  //  public DbSet<TeacherSemester> TeacherSemesters { get; set; }
     public DbSet<TeacherCourse> TeacherCourses { get; set; }
     public DbSet<AcademicYearCourse> AcademicYearCourses { get; set; }
     public DbSet<StudentCourse> StudentCourses { get; set; }

@@ -1,4 +1,5 @@
 ﻿using Education_Platform.Entity.Courses;
+using Education_Platform.Entity.Shared;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Education_Platform.Services.IServices;
@@ -18,4 +19,7 @@ public interface ICourseServices
 
     Task<Result<FileStreamResult>> GetVideoStream(int CourseId, int Lec, CancellationToken cancellationToken = default);
     Task<Result<bool>> UpdateCourseDetailAsync(AddCourseDetail request, CancellationToken cancellationToken = default);
+
+    Task<List<Display_Course>> GetCoursesByStudyLevelAsync(int studyLevelId, CancellationToken cancellationToken = default);
+    Task<List<Display_Courses>> GetCoursesByPlanIdAsync(int planId, int studyLevelId, int semesterId, CancellationToken cancellationToken = default);
 }

@@ -14,11 +14,13 @@ public class ParentServices(
     UserManager<User> userManager,
     IWebHostEnvironment webHostEnvironment,
        IEmailService emailService ,
+         IHttpContextAccessor httpContextAccessor,
     ILogger<ParentServices> logger) : IParentServices
 {
     private readonly ApplicationDbContext _dbContext = applicationDbContext;
     private readonly UserManager<User> _userManager = userManager;
     private readonly IEmailService emailService = emailService;
+    private readonly IHttpContextAccessor httpContextAccessor = httpContextAccessor;
     private readonly ILogger<ParentServices> _logger = logger;
     private readonly string _imagesPath = $"{webHostEnvironment.WebRootPath}/images/parents";
 
@@ -294,47 +296,66 @@ public class ParentServices(
         }
     }
 
+   
     // Add Parent profile 
-    public async Task<Result<bool>> AddParentProfileAsync(int parentId, IFormFile photo, CancellationToken cancellationToken = default)
+    public async Task<Result<ParentProfile>> ParentProfileAsync(int parentId, CancellationToken cancellationToken = default)
     {
-        if (photo == null || photo.Length == 0)
-        {
-            return Result.Failure<bool>(UserErrors.PhotoUploadError);
-        }
+
         var parent = await _dbContext.Parents
             .Include(p => p.User)
-            .FirstOrDefaultAsync(p => p.Id == parentId, cancellationToken);
+            .Include(p => p.Jobs)
+            .Include(p => p.Phones)
+            .Include(p => p.Job_Discount)
+            .SingleOrDefaultAsync(p => p.Id == parentId, cancellationToken);
         if (parent == null)
         {
-            return Result.Failure<bool>(UserErrors.UserNotFoundError);
+            return Result.Failure<ParentProfile>(UserErrors.UserNotFoundError);
         }
-        // Save photo to server
-        var fileName = $"{Guid.NewGuid()}_{photo.FileName}";
-        var filePath = Path.Combine(_imagesPath, fileName);
-        try
+        // get student info by parentId
+        var Children = await _dbContext.Students
+             .Include(s => s.User)
+            .Include(s => s.Stage)
+            .Include(s => s.StudyLevel)
+            .Where(s => s.ParentId == parent.Id ).ToListAsync(cancellationToken);
+        // Create ParentProfile object
+        var result = new ParentProfile();
+
+        // from user 
+        result.FullName = $"{parent.User!.FirstName} {parent.User.SecondName} {(parent.User.ThirdName != null ? parent.User.ThirdName : string.Empty)}".Trim();
+        result = parent.User.Adapt(result);
+
+        // jobs
+        result.Jobs = parent.Jobs!.Select(i => new ParentJobProfile
         {
-            using (var stream = new FileStream(filePath, FileMode.Create))
-            {
-                await photo.CopyToAsync(stream, cancellationToken);
-            }
-        }
-        catch (Exception ex)
+            Job = i.Job,
+            Gender = i.Gender
+        }).ToList();
+
+        // Phones
+        result.Phones = parent.Phones.Select(i => i.Phone).ToList();
+        // Children
+        result.Children = Children.Select(s => new StudentApplication
         {
-            _logger.LogError(ex, "Error uploading photo");
-            return Result.Failure<bool>(UserErrors.PhotoUploadError);
-        }
-        // Update parent photo
-        parent.User!.Photo = fileName;
-        try
+            Id = s.Id,
+            Name = $"{s.User!.FirstName} {s.User.SecondName} {(s.User.ThirdName != null ? s.User.ThirdName : string.Empty)}".Trim(),
+            Stage = s.Stage!.Name ?? null!,
+            Study_Level = s.StudyLevel!.Level ?? null,
+            Photo = string.IsNullOrEmpty(s.User.Photo) ? null
+                    : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/images/{s.User.Photo}",
+        }).ToList();
+
+        // job Discount
+        result.Students_Count = result.Children.Count();
+        if (parent.Job_Discount != null)
         {
-            await _dbContext.SaveChangesAsync(cancellationToken);
-            return Result.Success(true);
+            result.Job = parent.Job_Discount.Job;
+            result.Discount = parent.Job_Discount.Discount;
+            result.Mex_Students = parent.Job_Discount.Mex_Students;
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error updating parent photo");
-            return Result.Failure<bool>(UserErrors.PhotoUploadError);
-        }
+
+        return Result.Success(result);
     }
+            
+
 
 }

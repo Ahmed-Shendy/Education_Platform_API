@@ -89,13 +89,7 @@ public class SharedController(ISharedServices services) : ControllerBase
         var result = await services.GetTeachersByCourseIdAsync(courseId, cancellationToken);
         return Ok(result);
     }
-    // add GetCoursesByStudyLevelAsync
-    [HttpGet("Courses-StudyLevel/{studyLevelId}")]
-    public async Task<IActionResult> GetCoursesByStudyLevel(int studyLevelId, CancellationToken cancellationToken = default)
-    {
-        var result = await services.GetCoursesByStudyLevelAsync(studyLevelId, cancellationToken);
-        return Ok(result);
-    }
+   
     // add GetStudentsByNameAsync
     [Authorize(Roles = DefaultRoles.Admin, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [HttpGet("Students/{name}")]

@@ -11,4 +11,10 @@ public interface IstudentServices
 
     Task<Result<bool>> DeleteStudentAsync(int StudentId, int parentId, CancellationToken cancellationToken = default);
     Task<Result<StudentInfo>> StudentInfoAsync(int studnetId, CancellationToken cancellationToken = default);
+
+    Task<Result<bool>> UpdateStudentApplicationAsync(updateStudentApplicationForm request, CancellationToken cancellationToken = default);
+    Task<Result<List<StudentApplication>>> GetStudentApplicationAsync(int parentId, CancellationToken cancellationToken = default);
+    Task<Result<StudentApplicationForm>> GetStudentApplicationFormByIdAsync(int studentId, int parentId, CancellationToken cancellationToken = default);
+    Task<Result<StudentProfile>> GetStudentProfileAsync(int studentId, CancellationToken cancellationToken = default);
+
 }

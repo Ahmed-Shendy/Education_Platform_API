@@ -1,4 +1,5 @@
 ﻿using Education_Platform.Entity.Courses;
+using Education_Platform.Entity.Shared;
 using Education_Platform.Models;
 using Education_Platform.Services.IServices;
 using Microsoft.AspNetCore.Hosting;
@@ -27,7 +28,7 @@ public class CourseServices(
     public IWebHostEnvironment WebHostEnvironment  = webHostEnvironment;
     private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
     private readonly ILogger<AdminServices> _logger = logger;
-
+ 
 
     //public CourseServices(IWebHostEnvironment env , ApplicationDbContext applicationDbContext , IWebHostEnvironment webHostEnvironment)
     //{
@@ -144,6 +145,44 @@ public class CourseServices(
             return Result.Failure<bool>(CourseErrors.CourseDeleteError);
         }
     }
+    // display All courses in study level by studyLevelId
+    public async Task<List<Display_Course>> GetCoursesByStudyLevelAsync(int studyLevelId, CancellationToken cancellationToken = default)
+    {
+        var courses = await _dbContext.Courses
+            .Where(c => c.StudyLevelId == studyLevelId)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+        return courses.Select(c => new Display_Course
+        {
+            Id = c.Id,
+            Name = c.Name,
+        }).ToList();
+    }
+
+    // display all courses by planId , studyLevelId , semesterId
+    public async Task<List<Display_Courses>> GetCoursesByPlanIdAsync(int planId, int studyLevelId, int semesterId, CancellationToken cancellationToken = default)
+    {
+        var courses = await _dbContext.Courses
+            .Include(c => c.TeacherCourses).ThenInclude(j => j.Teacher).ThenInclude(t => t.User)
+            .Where(c => c.PlanId == planId && c.StudyLevelId == studyLevelId && c.SemesterId == semesterId)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+        return courses.Select(c => new Display_Courses
+        {
+            Id = c.Id,
+            Name = c.Name,
+            Description = c.Description ?? string.Empty,
+            Teachers = c.TeacherCourses.Select(ct => new CourseTeacher
+            {
+                Id = ct.TeacherId,
+                Name = $"{ct.Teacher.User.FirstName} {ct.Teacher.User.SecondName} {(ct.Teacher.User.ThirdName != null ? ct.Teacher.User.ThirdName : string.Empty)}".Trim(),
+                photo = string.IsNullOrEmpty(ct.Teacher.User.Photo) ? null
+                    : $"{_httpContextAccessor.HttpContext?.Request.Scheme}://{_httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/images/{ct.Teacher.User.Photo}"
+            }).ToList(),
+
+        }).ToList();
+    }
+
 
     // Add Course Detail
     public async Task<Result<bool>> CreateCourseDetailAsync(AddCourseDetail request, CancellationToken cancellationToken = default)

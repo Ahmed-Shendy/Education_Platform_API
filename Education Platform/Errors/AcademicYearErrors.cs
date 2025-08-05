@@ -19,5 +19,8 @@ public static class AcademicYearErrors
     
     public static readonly Error CourseNotFoundError =
     new Error("CourseNotFoundError", "Course not found", StatusCodes.Status404NotFound);
+    // add AcademicYearDeleteError
+    public static readonly Error AcademicYearDeleteError =
+        new Error("AcademicYearDeleteError", "Academic year could not be deleted", StatusCodes.Status500InternalServerError);
 
 }

@@ -6,6 +6,7 @@ using Education_Platform.Entity.Teacher;
 using Education_Platform.Models;
 using Education_Platform.Services.IServices;
 using Education_Platform.Settings;
+using Hangfire;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +24,7 @@ public class AdminServices(
     IValidator<CreateStudentFromExcel> validato,
      IFileValidator fileValidator,
      IHttpContextAccessor httpContextAccessor,
+      IEmailService emailService,
     ILogger<AdminServices> logger) : IAdminServices
 {
     private readonly ApplicationDbContext _dbContext = applicationDbContext;
@@ -30,6 +32,7 @@ public class AdminServices(
     private readonly IValidator<CreateStudentFromExcel> validato = validato;
     private readonly IFileValidator fileValidator = fileValidator;
     private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
+    private readonly IEmailService emailService = emailService;
     private readonly ILogger<AdminServices> _logger = logger;
     private readonly string _imagesPath = $"{webHostEnvironment.WebRootPath}/images";
     private readonly string _filesPath = $"{webHostEnvironment.WebRootPath}/files";
@@ -205,19 +208,48 @@ public class AdminServices(
             return Result.Failure<bool>(AcademicYearErrors.StartDateGreaterThanEndDate);
         }
         // add semesters
-        var semesters = new List<Semester>();
-        for (int i = 1; i <= 2; i++)
+         var Addsemesters = new List<AcademicYearSemester>();
+        List<int> semesters = await _dbContext.Semesters.Select(i => i.Id).Take(2).ToListAsync(cancellationToken);
+
+        Addsemesters.Add(new AcademicYearSemester
         {
-            semesters.Add(new Semester
-            {
-                Name = $"Semester {i}",
-                AcademicYear = academicYear,
-            });
-        }
+            academicYearId = academicYear.Id,
+            SemesterId = semesters[0],
+        });
+        Addsemesters.Add(new AcademicYearSemester
+        {
+            academicYearId = academicYear.Id,
+            SemesterId = semesters[1],
+        });
+
         await _dbContext.AcademicYears.AddAsync(academicYear, cancellationToken);
-        await _dbContext.Semesters.AddRangeAsync(semesters, cancellationToken);
+        await _dbContext.academicYearSemesters.AddRangeAsync(Addsemesters, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success(true);
+    }
+
+    // delete AcademicYear
+    public async Task<Result<bool>> DeleteAcademicYearAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var academicYear = await _dbContext.AcademicYears
+            .Include(ay => ay.academicYearSemesters)
+            .FirstOrDefaultAsync(ay => ay.Id == id, cancellationToken);
+        if (academicYear == null)
+        {
+            return Result.Failure<bool>(AcademicYearErrors.AcademicYearNotFoundError);
+        }
+        try
+        {
+            _dbContext.AcademicYears.Remove(academicYear);
+            _dbContext.academicYearSemesters.RemoveRange(academicYear.academicYearSemesters);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return Result.Success(true);
+        }
+        catch (Exception ex)
+        {
+          //  _logger.LogError(ex, "Error deleting academic year");
+            return Result.Failure<bool>(AcademicYearErrors.AcademicYearDeleteError);
+        }
     }
     // add Plan
     public async Task<Result<bool>> CreatePlanAsync(CreatePlan request, CancellationToken cancellationToken = default)
@@ -230,6 +262,7 @@ public class AdminServices(
         await _dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success(true);
     }
+
     // add Stage
     public async Task<Result<bool>> CreateStageAsync(CreateStage request, CancellationToken cancellationToken = default)
     {
@@ -240,6 +273,75 @@ public class AdminServices(
         await _dbContext.Stages.AddAsync(stage, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success(true);
+    }
+    // delete Stage
+    public async Task<Result<bool>> DeleteStageAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var stage = await _dbContext.Stages
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+        if (stage == null)
+        {
+            return Result.Failure<bool>(StageErrors.StageNotFoundError);
+        }
+        try
+        {
+            _dbContext.Stages.Remove(stage);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return Result.Success(true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error deleting stage");
+            return Result.Failure<bool>(StageErrors.StageDeleteError);
+        }
+    }
+
+    // delete Plan
+    public async Task<Result<bool>> DeletePlanAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var plan = await _dbContext.Plans
+            .FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+        if (plan == null)
+        {
+            return Result.Failure<bool>(PlanErrors.PlanNotFoundError);
+        }
+        try
+        {
+            //if (plan.Courses.Any() || plan.Students.Any() || plan.Plans_Levels.Any())
+            //{
+            //     return Result.Failure<bool>(PlanErrors.PlanDeleteError);
+            //}
+            _dbContext.Plans.Remove(plan);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return Result.Success(true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error deleting plan");
+            return Result.Failure<bool>(PlanErrors.PlanDeleteError);
+        }
+    }
+
+    // delete studyLevel
+    public async Task<Result<bool>> DeleteStudyLevelAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var studyLevel = await _dbContext.StudyLevels
+            .FirstOrDefaultAsync(sl => sl.Id == id, cancellationToken);
+        if (studyLevel == null)
+        {
+            return Result.Failure<bool>(StudyLevelErrors.StudyLevelNotFoundError);
+        }
+        try
+        {
+            _dbContext.StudyLevels.Remove(studyLevel);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return Result.Success(true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error deleting study level");
+            return Result.Failure<bool>(StudyLevelErrors.StudyLevelDeleteError);
+        }
     }
 
 
@@ -258,6 +360,13 @@ public class AdminServices(
     // add Plan_Levels
     public async Task<Result<bool>> CreatePlan_LevelsAsync(CreatePlan_Levels request, CancellationToken cancellationToken = default)
     {
+        var planExists = await _dbContext.plans_Levels
+            .AnyAsync(p => p.PlanId == request.PlanId && p.StudylevelId == request.StudyLevelId, cancellationToken);
+        if (planExists)
+        {
+            return Result.Failure<bool>(PlanLevelsErrors.PlanLevelsAlreadyExistsError);
+        }
+
         var planLevels = new Plans_Levels
         {
             PlanId = request.PlanId,
@@ -436,29 +545,29 @@ public class AdminServices(
         return Result.Success(true);
     }
     //add Teacher to Semester
-    public async Task<Result<bool>> AddTeacherToSemesterAsync(int teacherId, int semesterId, CancellationToken cancellationToken = default)
-    {
-        var teacher = await _dbContext.Teachers
-            .AnyAsync(t => t.Id == teacherId, cancellationToken);
-        if (!teacher)
-        {
-            return Result.Failure<bool>(TeacherErrors.TeacherNotFoundError);
-        }
-        var semester = await _dbContext.Semesters
-            .AnyAsync(s => s.Id == semesterId, cancellationToken);
-        if (!semester)
-        {
-            return Result.Failure<bool>(SemesterErrors.SemesterNotFoundError);
-        }
-        var teacherSemester = new TeacherSemester
-        {
-            TeacherId = teacherId,
-            SemesterId = semesterId
-        };
-        await _dbContext.TeacherSemesters.AddAsync(teacherSemester, cancellationToken);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        return Result.Success(true);
-    }
+    //public async Task<Result<bool>> AddTeacherToSemesterAsync(int teacherId, int semesterId, CancellationToken cancellationToken = default)
+    //{
+    //    var teacher = await _dbContext.Teachers
+    //        .AnyAsync(t => t.Id == teacherId, cancellationToken);
+    //    if (!teacher)
+    //    {
+    //        return Result.Failure<bool>(TeacherErrors.TeacherNotFoundError);
+    //    }
+    //    var semester = await _dbContext.Semesters
+    //        .AnyAsync(s => s.Id == semesterId, cancellationToken);
+    //    if (!semester)
+    //    {
+    //        return Result.Failure<bool>(SemesterErrors.SemesterNotFoundError);
+    //    }
+    //    var teacherSemester = new TeacherSemester
+    //    {
+    //        TeacherId = teacherId,
+    //        SemesterId = semesterId
+    //    };
+    //    await _dbContext.TeacherSemesters.AddAsync(teacherSemester, cancellationToken);
+    //    await _dbContext.SaveChangesAsync(cancellationToken);
+    //    return Result.Success(true);
+    //}
     //add Teacher to Course
     public async Task<Result<bool>> AddTeacherToCourseAsync(int teacherId, int courseId, CancellationToken cancellationToken = default)
     {
@@ -906,6 +1015,130 @@ public class AdminServices(
             return Result.Failure<bool>(UserErrors.UserUpdateError);
         }
     }
+    // display all students applications
+    public async Task<Result<List<StudentApplication>>> GetAllStudentsApplicationsAsync(CancellationToken cancellationToken = default)
+    {
+        var students = await _dbContext.Students
+            .Include(i => i.Stage)
+            .Include(s => s.User)
+            .Include(s => s.StudyLevel)
+            .Where(s => !s.User.EmailConfirmed).ToListAsync(cancellationToken);
+        //if (students == null || !students.Any())
+        //{
+        //    return Result.Failure<List<StudentApplication>>(ParentErrors.NoStudentsFoundError);
+        //}
+        ////var requests = httpContextAccessor.HttpContext?.Request;
+        //  ImageUrl = $"{requests!.Scheme}://{requests.Host}/GetStaticFiles/images/{t.User.Photo}"
+        var result = students
+            .Select(s => new StudentApplication
+            {
+                Id = s.Id,
+                Name = $"{s.User.FirstName} {s.User.SecondName} {(s.User.ThirdName != null ? s.User.ThirdName : string.Empty)}".Trim(),
+                Photo = string.IsNullOrEmpty(s.User.Photo) ? null
+                    : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/images/{s.User.Photo}",
+                Stage = s.Stage!.Name,
+                Study_Level = s.StudyLevel!.Level,
+            }).ToList();
+
+        return Result.Success(result);
+    }
+    // delete Student Application
+    public async Task<Result<bool>> RejectionStudentApplicationAsync(int studentId, CancellationToken cancellationToken = default)
+    {
+        var student = await _dbContext.Students
+            .Include(s => s.User)
+            .Include(i => i.Parent)
+            .SingleOrDefaultAsync(s => s.Id == studentId, cancellationToken);
+        if (student == null)
+        {
+            return Result.Failure<bool>(StudentErrors.StudentNotFoundError);
+        }
+        try
+        {
+            // Delete the photo if it exists
+            if (!string.IsNullOrEmpty(student.User.Photo))
+            {
+                var photoPath = Path.Combine(_imagesPath, student.User.Photo);
+                if (File.Exists(photoPath))
+                {
+                    File.Delete(photoPath);
+                }
+            }
+            // Delete the last educational qualification file if it exists
+            if (!string.IsNullOrEmpty(student.Last_educational_qualification))
+            {
+                var lastEduPath = Path.Combine(_filesPath, student.Last_educational_qualification);
+                if (File.Exists(lastEduPath))
+                {
+                    File.Delete(lastEduPath);
+                }
+            }
+            // Delete the medical reports file if it exists
+            if (!string.IsNullOrEmpty(student.Medical_reports))
+            {
+                var medicalPath = Path.Combine(_filesPath, student.Medical_reports);
+                if (File.Exists(medicalPath))
+                {
+                    File.Delete(medicalPath);
+                }
+            }
+            // Delete user account
+            if (student.User != null)
+            {
+                _dbContext.Users.Remove(student.User);
+            }
+            // Delete student record
+            _dbContext.Students.Remove(student);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+            // sent reject email to student
+            var Email = student.Parent?.User?.Email ?? student.User!.Email;
+            var name = $"{student.User!.FirstName} {student.User.SecondName} {(student.User.ThirdName != null ? student.User.ThirdName : string.Empty)}".Trim();
+            var emailContent = $"Dear{student.User.SecondName}, \r\n\r\nThank you for submitting {student.User.FirstName} {student.User.SecondName}'s application to Edu-Smart. After careful review, we regret to inform you that we cannot approve the application at this time.";
+            var Subject = $" Application Decision {name}";
+            BackgroundJob.Enqueue(() => emailService.SendEmailAsync(Email, Subject, emailContent));
+
+
+            return Result.Success(true);
+        }
+        catch (Exception ex)
+        {
+            //_logger.LogError(ex, "Error deleting student application");
+            return Result.Failure<bool>(UserErrors.UserDeleteError);
+        }
+    }
+    // accept Student Application
+    public async Task<Result<bool>> AcceptStudentApplicationAsync(int studentId, CancellationToken cancellationToken = default)
+    {
+        var student = await _dbContext.Students
+            .Include(s => s.User)
+            .SingleOrDefaultAsync(s => s.Id == studentId, cancellationToken);
+        if (student == null)
+        {
+            return Result.Failure<bool>(StudentErrors.StudentNotFoundError);
+        }
+        // Confirm user email
+        student.User.EmailConfirmed = true;
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+
+            // send email to student or parent
+            var Email = student.Parent?.User?.Email ?? student.User!.Email;
+            var name = $"{student.User!.FirstName} {student.User.SecondName} {(student.User.ThirdName != null ? student.User.ThirdName : string.Empty)}".Trim();
+            var emailContent = $"Welcome {student.User.SecondName}, \r\n\r\nWe are pleased to inform you that {student.User.FirstName} {student.User.SecondName}'s application to Edu-Smart has been approved.";
+            var Subject = $" Application Approved {name} -  at Edu-Smart";
+            BackgroundJob.Enqueue(() => emailService.SendEmailAsync(Email, Subject, emailContent));
+            return Result.Success(true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error accepting student application");
+            return Result.Failure<bool>(UserErrors.UserUpdateError);
+        }
+    }
+
 
     // Get all School_Classes
     //public async Task<Result<List<>>> GetAllSchoolClassesAsync(CancellationToken cancellationToken = default)

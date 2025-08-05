@@ -30,18 +30,15 @@ public class ParentInfo
 {
 
 
-    [Required]
     public string FirstName { get; set; }
-    [Required]
+ 
     public string SecondName { get; set; }
     public string? ThirdName { get; set; }
-    [Required]
+ 
     public string Country { get; set; }
-    [Required]
+
     public string Governorate { get; set; }
 
-    [Required]
-    [EmailAddress]
     public string Email { get; set; }
 
     public string Password { get; set; }

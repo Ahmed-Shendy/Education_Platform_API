@@ -21,7 +21,7 @@ public class Teacher
     public ICollection<TeacherExam> TeacherExams { get; set; } = new List<TeacherExam>();
     public ICollection<ScheduleTeacherCourse> ScheduleTeacherCourses { get; set; } = new List<ScheduleTeacherCourse>();
     public ICollection<TeacherStudyLevel> TeacherStudyLevels { get; set; } = new List<TeacherStudyLevel>();
-    public ICollection<TeacherSemester> TeacherSemesters { get; set; } = new List<TeacherSemester>();
+   // public ICollection<TeacherSemester> TeacherSemesters { get; set; } = new List<TeacherSemester>();
     public ICollection<TeacherCourse> TeacherCourses { get; set; } = new List<TeacherCourse>();
     public ICollection<TeacherPhone> TeacherPhones { get; set; } = new List<TeacherPhone>();
     public ICollection<StudentAndTeacher> StudentTeachers { get; set; } = new List<StudentAndTeacher>();

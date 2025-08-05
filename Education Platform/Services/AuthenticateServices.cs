@@ -239,39 +239,6 @@ public class AuthenticateServices(
 
 
 
-
-
-
-
-    //public async Task<Result> ResetPassword(string Email, string code, string newPassword, CancellationToken cancellationToken)
-    //{
-    //    var user = await dbContext.Users.SingleOrDefaultAsync(i => i.Email == Email , cancellationToken);
-    //    if (user != null)
-    //    {
-    //        if (user.ConfirmCode == code)
-    //        {
-    //            var passwordHasher = new PasswordHasher<User>();
-    //            user.PasswordHash = passwordHasher.HashPassword(user, newPassword);
-    //            user.ConfirmCode = null; // Clear the confirmation code after successful reset
-    //            await dbContext.SaveChangesAsync(cancellationToken);
-    //            return Result.Success();
-    //        }
-    //    }
-    //    return Result.Failure(new Error("InvalidCode", "The provided code is not valid.", 400));
-    //}
-
-
-
-
-
-
-
-
-
-
-
-
-
     private static string GenerateRefreshToken()
     {
         return Convert.ToBase64String(RandomNumberGenerator.GetBytes(count: 64));

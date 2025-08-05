@@ -1,4 +1,5 @@
-﻿using System.Data;
+﻿using Education_Platform.Entity.Student;
+using System.Data;
 
 namespace Education_Platform.Models;
 
@@ -7,8 +8,8 @@ public class Parent
     public int Id { get; set; }
 
 
-    public string? UserId { get; set; }
-    public User? User { get; set; }
+    public string UserId { get; set; }
+    public User User { get; set; }
 
     public int? RoleId { get; set; }
     public Roles? Role { get; set; }
@@ -19,4 +20,32 @@ public class Parent
     public ICollection<ParentPhone>? Phones { get; set; } = new List<ParentPhone>();
     public ICollection<ParentJob>? Jobs { get; set; } = new List<ParentJob>();
     public ICollection<Student>? Students { get; set; } = [];
+}
+
+public class ParentProfile
+{
+    public string FullName { get; set; }
+    public string Email { get; set; }
+    public string Password { get; set; }
+    public DateOnly? BirthDate { get; set; }
+    public string SSN { get; set; } // Social Security Number
+    public string? Country { get; set; }
+    public string? Governorate { get; set; }
+
+    public decimal? Discount { get; set; }
+    public string? Job { get; set; } 
+    public int? Mex_Students { get; set; } 
+
+    public int Students_Count { get; set; } = 0;
+
+    public List<string> Phones { get; set; } = [];
+
+    public ICollection<ParentJobProfile>? Jobs { get; set; } = [];
+    public List<StudentApplication> Children { get; set; } = [] ;
+
+}
+public class ParentJobProfile
+{
+    public string Job { get; set; }
+    public string Gender { get; set; }
 }
