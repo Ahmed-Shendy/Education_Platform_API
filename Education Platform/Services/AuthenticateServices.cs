@@ -156,7 +156,7 @@ public class AuthenticateServices(
         }
         else if (userRoles.Any(i => i == DefaultRoles.Student))
         {
-            result.Id = user.Student!.Id;
+            result.Id = user.Student.Id;
         }
         else
         {
@@ -174,7 +174,7 @@ public class AuthenticateServices(
             return Result.Failure(new Error("InvalidEmail", "The provided email address is not valid.", 400));
         }
 
-        var user = await dbContext.Users.SingleOrDefaultAsync(i => i.Email == Email, cancellationToken);
+        var user = await dbContext.Users.SingleOrDefaultAsync(i => i.Email == Email && i.EmailConfirmed, cancellationToken);
         if (user != null)
         {
             Random random = new Random();

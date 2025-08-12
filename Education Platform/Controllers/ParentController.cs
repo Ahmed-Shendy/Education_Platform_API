@@ -92,7 +92,7 @@ public class ParentController ( IParentServices parentServices , IstudentService
     }
 
     [HttpGet("student-application-info/{studentId}/{parentId}")]
-    [Authorize(Roles = DefaultRoles.Parent, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [Authorize(Roles = $"{DefaultRoles.Parent},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public async Task<IActionResult> GetStudentApplicationFormByIdAsync(int studentId, int parentId, CancellationToken cancellationToken = default)
     {
         var result = await istudentServices.GetStudentApplicationFormByIdAsync(studentId, parentId, cancellationToken);
@@ -116,6 +116,21 @@ public class ParentController ( IParentServices parentServices , IstudentService
         var result = await parentServices.ParentProfileAsync(parentId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
-
+    // use UploadParentProofEmploymentAsync
+    [HttpPost("upload-proof-employment")]
+    [Authorize(Roles = DefaultRoles.Parent, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> UploadParentProofEmploymentAsync([FromForm] uploadParentFile request, CancellationToken cancellationToken = default)
+    {
+        var result = await parentServices.UploadParentProofEmploymentAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok() : result.ToProblem();
+    }
+    // use GetParentChildrenAsync
+    [HttpGet("children/{parentId}")]
+    [Authorize(Roles = DefaultRoles.Parent, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> GetParentChildrenAsync(int parentId, CancellationToken cancellationToken = default)
+    {
+        var result = await parentServices.GetParentChildrenAsync(parentId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
 
 }

@@ -21,6 +21,8 @@ public interface ISharedServices
     Task<List<Display_Teacher>> GetStudentsByNameAsync(string name, CancellationToken cancellationToken = default);
     Task<List<Display_Teacher>> GetStudentsBySchoolClassIdAsync(int schoolClassId, CancellationToken cancellationToken = default);
 
+    Task<List<Job_DiscountNames>> GetAllJobDiscountsName(CancellationToken cancellationToken = default);
+
 
 
 }

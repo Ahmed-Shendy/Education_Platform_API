@@ -41,4 +41,22 @@ public static class StudentErrors
     public static readonly Error InvalidGrade =
     new("student.InvalidGrade", "The specified grade is invalid", StatusCodes.Status400BadRequest);
 
+    // Add StudentNotPayed
+    public static readonly Error StudentNotpayed =
+        new("student.NotPayed", "Student has not paid the required fees", StatusCodes.Status403Forbidden);
+    // add StudentNotEnrolledInOnlinePlan
+
+    public static readonly Error StudentNotEnrolledInOnlinePlan =
+    new("student.NotEnrolledInOnlinePlan", "Student is not enrolled in the required online plan", StatusCodes.Status403Forbidden);
+
+    public static readonly Error StudentAlreadyEnrolledInThisCourse =
+        new("student.AlreadyEnrolledInThisCourse", "Student is already enrolled in this course", StatusCodes.Status400BadRequest);
+    // add nostudentsend
+    public static readonly Error NoStudentsFoundInSchoolEnd =
+        new("student.NoStudentsFoundInSchoolEnd", "No students found in the specified school end", StatusCodes.Status404NotFound);
+
+
+
+
+
 }

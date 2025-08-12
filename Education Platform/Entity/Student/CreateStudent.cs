@@ -36,3 +36,35 @@ public class CreateStudent
     public string Email { get; set; }
     public string Password { get; set; }  
 }
+
+
+
+public class StudyLevelStudentsDto
+{
+    public int Id { get; set; }
+    public string Level { get; set; } = null!;
+    public List<StudentInLevelDto> Students { get; set; } = new();
+}
+
+public class StudentInLevelDto
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = null!;
+    public string? Photo { get; set; }
+
+}
+
+public class CoursesAndStudentsEnroole
+{
+    public string CourseName { get; set; }
+    public int CourseId { get; set; }
+    public List<StudentInLevelDto> Students { get; set; } = new();
+
+}
+public class StudyLevelStudentsToCoursesDto
+{
+    public int Id { get; set; }
+    public string Level { get; set; } = null!;
+    public List<CoursesAndStudentsEnroole> coursesAndStudents { get; set; } = new();
+
+}

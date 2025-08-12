@@ -1,5 +1,5 @@
-﻿using Education_Platform.Entity.Common;
-using Education_Platform.Entity.Student;
+﻿using Education_Platform.Entity.Student;
+using Education_Platform.Entity.Teacher;
 using Education_Platform.Settings;
 using System.ComponentModel.DataAnnotations;
 
@@ -31,5 +31,3 @@ public class CreateParent
     public List<string> AllPhones { get; set; } = [];
     public List<ParentJobDto>? Jobs { get; set; } = [];
 }
-
-

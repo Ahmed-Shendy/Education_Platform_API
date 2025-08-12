@@ -12,4 +12,11 @@ public static class SchoolClassErrors
    
     public static readonly Error NoSchoolClassesFoundError =
         new("school_class.NoClassesFound", "No school classes were found", StatusCodes.Status404NotFound);
+
+    // New error for when the school class capacity is full
+    public static readonly Error SchoolClassCapacityWasFullError =
+        new("school_class.CapacityFull", "The school class capacity is full", StatusCodes.Status400BadRequest);
+
+
+
 }

@@ -1,4 +1,5 @@
 ﻿using Education_Platform.Entity.Courses;
+using Education_Platform.Entity.Plans;
 using Education_Platform.Entity.Shared;
 using Education_Platform.Models;
 using Education_Platform.Services.IServices;
@@ -7,6 +8,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System.Collections.Generic;
 using System.Threading;
 
 namespace Education_Platform.Services;
@@ -188,17 +190,18 @@ public class CourseServices(
     public async Task<Result<bool>> CreateCourseDetailAsync(AddCourseDetail request, CancellationToken cancellationToken = default)
     {
 
-        var checkCourseDetail = await _dbContext.Courses.AnyAsync(i => i.Id == request.CourseId, cancellationToken);
-        if (!checkCourseDetail)
+        var checkCourse = await _dbContext.Courses.AnyAsync(i => i.Id == request.CourseId, cancellationToken);
+        if (!checkCourse)
             return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
         var checkLectureExists = await _dbContext.CourseDetails
-            .AnyAsync(i => i.CourseId == request.CourseId && i.Lecture == request.Lecture, cancellationToken);
+            .AnyAsync(i => i.CourseId == request.CourseId && i.Lecture == request.Lecture && i.School_ClassId == request.School_ClassId, cancellationToken);
         if (checkLectureExists)
             return Result.Failure<bool>(CourseErrors.LectureAlreadyExistsError);
 
         var newCourseDetail = new CourseDetail();
         newCourseDetail.CourseId = request.CourseId;
         newCourseDetail.Lecture = request.Lecture;
+        newCourseDetail.School_ClassId = request.School_ClassId;
 
         // save summary file
         if (request.SummaryFile != null && request.SummaryFile.Length > 0)
@@ -237,8 +240,13 @@ public class CourseServices(
     public async Task<Result<bool>> UpdateCourseDetailAsync(AddCourseDetail request, CancellationToken cancellationToken = default)
     {
         var CheckCourseDetail = await _dbContext.CourseDetails
-            .SingleOrDefaultAsync(i => i.CourseId == request.CourseId && i.Lecture == request.Lecture, cancellationToken);
+            .SingleOrDefaultAsync(i => i.CourseId == request.CourseId && i.Lecture == request.Lecture && i.School_ClassId == request.School_ClassId, cancellationToken);
         if (CheckCourseDetail == null)
+            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
+
+        var course = await _dbContext.Courses
+            .AnyAsync(i => i.Id == request.CourseId, cancellationToken);
+        if (!course)
             return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
         // Update summary file if provided
         if (request.SummaryFile != null && request.SummaryFile.Length > 0)
@@ -252,6 +260,7 @@ public class CourseServices(
                     File.Delete(SummaryPath);
                 }
             }
+            // save new summary file
             var cvPath = Path.Combine(_filesPath, request.SummaryFile.FileName);
             using var cvStream = File.Create(cvPath);
             await request.SummaryFile.CopyToAsync(cvStream, cancellationToken);
@@ -269,6 +278,7 @@ public class CourseServices(
                     File.Delete(VideoPath);
                 }
             }
+            // save new video file
             var fileExtension = Path.GetExtension(request.videoFile!.FileName).ToLowerInvariant();
             if (!_allowedExtensions.Contains(fileExtension))
                 return Result.Failure<bool>(UploadErrors.InvalidFileTypeError);
@@ -283,8 +293,145 @@ public class CourseServices(
         await _dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success(true);
     }
+    // upload course carton video
+    public async Task<Result<bool>> AddCourseCartonVideoAsync(AddCartoVideo request, CancellationToken cancellationToken = default)
+    {
+        var CheckCourseDetail = await _dbContext.courseCartoon_Videos
+            .SingleOrDefaultAsync(i => i.CourseId == request.CourseId && i.Lecture == request.Lecture , cancellationToken);
+        if (CheckCourseDetail == null)
+            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
+        var course = await _dbContext.Courses
+            .AnyAsync(i => i.Id == request.CourseId, cancellationToken);
+        if (!course)
+            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
+
+        var newCartoonVideo = new CourseCartoon_video
+        {
+            CourseId = request.CourseId,
+            Lecture = request.Lecture
+        };
+
+        // Update video file if provided
+        if (request.videoFile != null)
+        {
+       
+            var fileExtension = Path.GetExtension(request.videoFile!.FileName).ToLowerInvariant();
+            if (!_allowedExtensions.Contains(fileExtension))
+                return Result.Failure<bool>(UploadErrors.InvalidFileTypeError);
+            var fileName = $"{Guid.NewGuid()}{fileExtension}";
+            var filePath = Path.Combine(_videosFolder, fileName);
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                await request.videoFile.CopyToAsync(stream);
+            }
+            newCartoonVideo.Cartoon_video = fileName;
+        }
+        await _dbContext.courseCartoon_Videos.AddAsync(newCartoonVideo, cancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return Result.Success(true);
+    }
+    // Update course cartoon video
+    public async Task<Result<bool>> UpdateCourseCartonVideoAsync(AddCartoVideo request, CancellationToken cancellationToken = default)
+    {
+        var CheckCourseDetail = await _dbContext.courseCartoon_Videos
+            .SingleOrDefaultAsync(i => i.CourseId == request.CourseId && i.Lecture == request.Lecture , cancellationToken);
+        if (CheckCourseDetail == null)
+            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
+
+        var course = await _dbContext.Courses
+               .AnyAsync(i => i.Id == request.CourseId, cancellationToken);
+        if (!course)
+            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
 
 
+        // Update video file if provided
+        if (request.videoFile != null)
+        {
+            // Delete old video file if exists
+            if (!string.IsNullOrEmpty(CheckCourseDetail.Cartoon_video))
+            {
+                var VideoPath = Path.Combine(_videosFolder, CheckCourseDetail.Cartoon_video);
+                if (File.Exists(VideoPath))
+                {
+                    File.Delete(VideoPath);
+                }
+            }
+            // save new video file
+            var fileExtension = Path.GetExtension(request.videoFile!.FileName).ToLowerInvariant();
+            if (!_allowedExtensions.Contains(fileExtension))
+                return Result.Failure<bool>(UploadErrors.InvalidFileTypeError);
+            var fileName = $"{Guid.NewGuid()}{fileExtension}";
+            var filePath = Path.Combine(_videosFolder, fileName);
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                await request.videoFile.CopyToAsync(stream);
+            }
+            CheckCourseDetail.Cartoon_video = fileName;
+        }
+  
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return Result.Success(true);
+    }
+    // delete course cartoon video
+    public async Task<Result<bool>> DeleteCourseCartonVideoAsync(int CourseId, int Lec, CancellationToken cancellationToken = default)
+    {
+        var CheckCourseDetail = await _dbContext.courseCartoon_Videos
+             .SingleOrDefaultAsync(i => i.CourseId == CourseId && i.Lecture == Lec, cancellationToken);
+        if (CheckCourseDetail == null)
+            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
+        // Delete cartoon video if exists 
+        if (!string.IsNullOrEmpty(CheckCourseDetail.Cartoon_video))
+        {
+            var VideoPath = Path.Combine(_videosFolder, CheckCourseDetail.Cartoon_video);
+            if (File.Exists(VideoPath))
+            {
+                File.Delete(VideoPath);
+            }
+        }
+        _dbContext.courseCartoon_Videos.Remove(CheckCourseDetail);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return Result.Success(true);
+    }
+
+    // get course Lectures by courseId and class_id
+    public async Task<List<Display_CourseLecture>> GetCourseLecersAsync(int courseId, int classId, CancellationToken cancellationToken = default)
+    {
+        // Get teacher's course
+        var teacher = await _dbContext.Teachers
+            .Include(tc => tc.User)
+            .Include(i => i.TeacherCourses)
+            .Include(i => i.teaherAndSchoolClasses).AsNoTracking()
+            .SingleOrDefaultAsync(t => t.teaherAndSchoolClasses.Any(j => j.School_ClassId == classId) &&
+                                       t.TeacherCourses.Any(c => c.CourseId == courseId));
+
+        var request = _httpContextAccessor.HttpContext?.Request;
+
+        var courseDetails = await _dbContext.CourseDetails
+            .AsNoTracking()
+            .Where(i => i.CourseId == courseId && i.School_ClassId == classId)
+            .Select(i => new Display_CourseLecture
+            {
+                CourseName = i.Course.Name,
+                Lecture = i.Lecture,
+                CourseId = i.CourseId,
+                SummaryFile = i.Summary != null ? $"{request!.Scheme}://{request.Host}/GetStaticFiles/files/{i.Summary}" : null,
+                TeacherName = teacher != null ? $"{teacher.User.FirstName} {teacher.User.SecondName} {(teacher.User.ThirdName != null ? teacher.User.ThirdName : string.Empty)}".Trim() : "No Teacher Assigned"
+            })
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+        if (courseDetails.Count == 0)
+            return new List<Display_CourseLecture>();
+        // Add base URL to SummaryFile if it exists
+       
+        //foreach (var detail in courseDetails)
+        //{
+        //    if (detail.SummaryFile != null)
+        //    {
+        //        detail.SummaryFile = $"{request!.Scheme}://{request.Host}/GetStaticFiles/files/{detail.SummaryFile}";
+        //    }
+        //}
+        return courseDetails;
+    }
     // Dislay course Detail
     public async Task<Result<displayCourseDetail>> GetCourseDetail(int courseId, int lec, CancellationToken cancellationToken = default)
     {
@@ -338,7 +485,29 @@ public class CourseServices(
         });
 
     }
-  
+    // Get carton vedio by courseId and lecture 
+    public async Task<Result<FileStreamResult>> GetCartoonVideoStream(int CourseId, int Lec, CancellationToken cancellationToken = default)
+    {
+        var courseDetail = await _dbContext.courseCartoon_Videos
+            .AsNoTracking()
+            .SingleOrDefaultAsync(i => i.CourseId == CourseId && i.Lecture == Lec, cancellationToken);
+        if (courseDetail == null)
+            return Result.Failure<FileStreamResult>(CourseErrors.CourseNotFoundError);
+        if (string.IsNullOrEmpty(courseDetail.Cartoon_video))
+            return Result.Failure<FileStreamResult>(UploadErrors.FileNotFoundError);
+        
+        var videoName = courseDetail.Cartoon_video;
+        var filePath = Path.Combine(_videosFolder, videoName);
+        if (!File.Exists(filePath))
+            return Result.Failure<FileStreamResult>(UploadErrors.FileNotFoundError);
+        var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read);
+        var contentType = GetContentType(videoName);
+        return Result.Success(new FileStreamResult(stream, contentType)
+        {
+            EnableRangeProcessing = true
+        });
+    }
+
     // Delete courseDetail
     public async Task<Result<bool>> DeleteCourseDetailAsync(int CourseId, int Lec, CancellationToken cancellationToken = default)
     {
@@ -409,6 +578,337 @@ public class CourseServices(
 
 
 
+    // Get courses price to student enroll in plan online course
+    public async Task<Result<List<Display_CourseForPlan>>> GetCoursesDetailsToEnrollAsync(EnrollStudentInPlanCourse request, CancellationToken cancellationToken = default)
+    {
+       // var returnPrice = new List<Display_CourseForPlan>(); // Initialize the returnPrice object
+
+        var student = await _dbContext.Students
+            .Include(i => i.User)
+            .SingleOrDefaultAsync(s => s.Id == request.studentId && s.ParentId == request.parentId, cancellationToken);
+        if (student == null)
+            return Result.Failure< List<Display_CourseForPlan> > (StudentErrors.StudentNotFound);
+
+        var plan = await _dbContext.Plans
+            .Include(p => p.Plans_Levels)
+            .ThenInclude(pl => pl.StudyLevel)
+            .SingleOrDefaultAsync(p => p.Id == request.PlanId, cancellationToken);
+
+        if (plan == null)
+            return Result.Failure<List<Display_CourseForPlan>>(PlanErrors.PlanNotFoundError);
+
+        var planLevel = plan.Plans_Levels
+           .SingleOrDefault(pl => pl.StudylevelId == student.StudyLevelId);
+        if (planLevel == null)
+            return Result.Failure<List<Display_CourseForPlan>>(PlanErrors.StudyLevelNotFoundError);
+
+        // returnPrice.OldPrice = price; // Set the old price to the final price of the plan level
+
+        // Check if the student is enrolled in the plan
+        //if (student.PlanId != request.PlanId)
+        //    return Result.Failure<ReturnPrice>(PlanErrors.StudentNotEnrolledInPlanError);
+
+        // Get the courses for the plan and study level
+        var returnPrice = await _dbContext.Courses
+            .Include(c => c.StudyLevel)
+            .Where(c => c.PlanId == request.PlanId && c.StudyLevelId == student.StudyLevelId && c.SemesterId == request.semesterId)
+            .Select(i => new Display_CourseForPlan
+            {
+                Id = i.Id,
+                Name = i.Name,
+                Description = i.Description ?? string.Empty,
+                OldPrice = i.Price  , // Assuming Course has a Price property
+                StudyLevel = i.StudyLevel!.Level, // Assuming StudyLevel is a navigation property in Course
+                FinalPrice = i.Price - (i.Price * i.DiscountPercentage ) // Initialize FinalPrice to OldPrice
+            })
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+
+        // check if parent have job discount
+        var parent = await _dbContext.Parents
+            .Include(p => p.Job_Discount)
+            .SingleOrDefaultAsync(p => p.Id == request.parentId, cancellationToken);
+
+        if (parent == null)
+            return Result.Failure<List<Display_CourseForPlan>>(ParentErrors.ParentNotFoundError);
+
+        // Check if a discount code is provided
+        if (!string.IsNullOrEmpty(request.DiscountCode))
+        {
+            var discountCode = await _dbContext.discount_Codes
+                .SingleOrDefaultAsync(dc => dc.Code == request.DiscountCode && dc.IsActive, cancellationToken);
+            if (discountCode == null)
+                return Result.Failure<List<Display_CourseForPlan>>(PlanErrors.InvalidJobDiscountError);
+
+            if (discountCode.ExpirationDate < DateTime.Now)
+            {
+                // DisActivate the discount code if it has expired
+                discountCode.IsActive = false;
+                _dbContext.discount_Codes.Update(discountCode);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                return Result.Failure<List<Display_CourseForPlan>>(PlanErrors.InvalidJobDiscountError);
+            }
+
+            if (discountCode.Max_Uses.HasValue && discountCode.Current_Uses >= discountCode.Max_Uses)
+            {
+                // DisActivate the discount code if it has expired
+                discountCode.IsActive = false;
+                _dbContext.discount_Codes.Update(discountCode);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                return Result.Failure<List<Display_CourseForPlan>>(PlanErrors.DiscountCodeMaxUsesReachedError);
+            }
+            discountCode.Current_Uses += 1; // Increment the usage count
+            _dbContext.discount_Codes.Update(discountCode);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+
+            // Apply the discount code to the price of each course
+            foreach (var course in returnPrice)
+            {
+                var discountAmount = course.OldPrice * discountCode.Discount;
+                course.FinalPrice = course.FinalPrice - discountAmount; // Set the final price after discount
+            }
+            return Result.Success(returnPrice);
+
+        }
+
+
+
+        // If the parent has a job discount, apply it to the price
+        if (parent.IsJobDiscountAccepted && parent.Job_Discount != null)
+        {
+            var discount = parent.Job_Discount.Discount;
+            if (discount <= 0 || discount > 1)
+                return Result.Failure<List<Display_CourseForPlan>>(PlanErrors.InvalidJobDiscountError);
+            // Calculate the discounted price
+            foreach (var course in returnPrice)
+            {
+                var discountedPrice = course.FinalPrice - ( course.OldPrice * discount );
+                course.FinalPrice = discountedPrice; // Set the final price after discount
+            }
+            
+            return Result.Success(returnPrice);
+        }
+
+        // Assuming the Plan has a Price property
+        return Result.Success(returnPrice);
+    }
+
+
+
+    // Get courses to student enroll in
+    public async Task<List<Display_Course>> GetCoursesNameToEnrollAsync(int studentId ,int semesterId , CancellationToken cancellationToken = default)
+    {
+        var student = await _dbContext.Students
+            .FirstOrDefaultAsync(s => s.Id == studentId, cancellationToken);
+        if (student == null)
+        {
+            return new List<Display_Course>();
+        }
+        // Get courses that match the student's plan and study level
+        var courses = await _dbContext.Courses
+            .Where(c => c.PlanId == student.PlanId && c.StudyLevelId == student.StudyLevelId && c.SemesterId == semesterId)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        return courses.Select(c => new Display_Course
+        {
+            Id = c.Id,
+            Name = c.Name
+        }).ToList();
+    }
+
+    // display courses for a student now by studentId
+    public async Task<List<Display_CourseForStudent>> StudentCoursesNowAsync(int studentId, CancellationToken cancellationToken = default)
+    {
+        //var student = await _dbContext.Students
+        //    .Include(s => s.StudentCourses).ThenInclude(sc => sc.Course).ThenInclude(s => s.StudyLevel)
+        //    .Include(s => s.StudentCourses).ThenInclude(sc => sc.Course).ThenInclude(s => s.Semester)
+        //    .FirstOrDefaultAsync(s => s.Id == studentId , cancellationToken);
+
+        var student = await _dbContext.StudentCourses
+            .Include(i => i.Course)
+            .ThenInclude(c => c.StudyLevel)
+            .Include(i => i.Course.Semester)
+            .Include(i => i.Student)
+            .Where(sc => sc.StudentId == studentId && sc.Student.StudyLevelId == sc.Course.StudyLevelId)
+            .AsNoTracking().ToListAsync(cancellationToken);
+
+        if (student == null)
+        {
+            return new List<Display_CourseForStudent>();
+        }
+        return student.Select(sc => new Display_CourseForStudent
+        {
+            Id = sc.CourseId,
+            Name = sc.Course.Name,
+            StudyLevel = sc.Course.StudyLevel!.Level, // Assuming StudyLevel is a navigation property in Course
+            semsterName = sc.Course.Semester!.Name, // Assuming Semester is a navigation property in Course
+           
+        }).ToList();
+    }
+    // Enroll student in course after payment in onlin plan only
+    public async Task<Result<bool>> EnrollStudentInCourseAsync(int studentId, int courseId, CancellationToken cancellationToken = default)
+    {
+        var student = await _dbContext.Students
+            .Include(s => s.StudentCourses)
+            .FirstOrDefaultAsync(s => s.Id == studentId, cancellationToken);
+        if (student == null)
+        {
+            return Result.Failure<bool>(StudentErrors.StudentNotFoundError);
+        }
+        //if (student.IsPayed == false)
+        //{
+        //    return Result.Failure<bool>(StudentErrors.StudentNotpayed);
+        //}
+        if (student.PlanId == null)
+        {
+            return Result.Failure<bool>(StudentErrors.StudentNotEnrolledInOnlinePlan);
+        }
+        // Check if the student is already enrolled in the course
+        if (student.StudentCourses.Any(sc => sc.CourseId == courseId))
+        {
+            return Result.Failure<bool>(CourseErrors.StudentAlreadyEnrolledInCourse);
+        }
+
+        var course = await _dbContext.Courses
+            .FirstOrDefaultAsync(c => c.Id == courseId, cancellationToken);
+        if (course == null)
+        {
+            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
+        }
+        if (course.PlanId != student.PlanId)
+        {
+            return Result.Failure<bool>(CourseErrors.CourseNotInStudentPlan);
+        }
+        if (course.StudyLevelId == student.StudyLevelId)
+        {
+            return Result.Failure<bool>(CourseErrors.CourseNotInStudentStudyLevel);
+        }
+
+       
+
+        var studentCourse = new StudentCourse
+        {
+            StudentId = studentId,
+            CourseId = courseId
+        };
+        await _dbContext.StudentCourses.AddAsync(studentCourse, cancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return Result.Success(true);
+    }
+
+
+    // Enroll student in course onlin courses plan only
+    public async Task<Result<bool>> EnrollStudentInCourseOnlineAsync(EnrollStudentInCourse request , CancellationToken cancellationToken = default)
+    {
+
+        if (request.PlanId != 3)
+            return Result.Failure<bool>(PlanErrors.PlanMustBeOnlineCourseNotAnotherTypeError);
+
+        var student = await _dbContext.Students
+            .Include(s => s.StudentCourses)
+            .FirstOrDefaultAsync(s => s.Id == request.studentId, cancellationToken);
+        if (student == null)
+        {
+            return Result.Failure<bool>(StudentErrors.StudentNotFoundError);
+        }
+        // check if payed the course price or not
+        var ispayed = student.StudentCourses.SingleOrDefault(c => c.CourseId == request.courseId);
+        //if (!student.IsPayed)
+         //    return Result.Failure<bool>(CourseErrors.StudentNotPayed);
+
+        //if (!ispayed!.IsPayed)
+        //    return Result.Failure<bool>(CourseErrors.StudentNotPayed);
+       
+        //if (student.PlanId == null)
+        //{
+        //    return Result.Failure<bool>(StudentErrors.StudentNotEnrolledInOnlinePlan);
+        //}
+        // Check if the student is already enrolled in the course
+        if (ispayed != null)
+        {
+            return Result.Failure<bool>(CourseErrors.StudentAlreadyEnrolledInCourse);
+        }
+
+        if (student.PlanId == null)
+            student.PlanId = request.PlanId;
+        student.StudentCourses.SingleOrDefault(i=> i.CourseId == request.courseId)!.IsPayed = true;
+
+        var course = await _dbContext.Courses
+            .FirstOrDefaultAsync(c => c.Id == request.courseId, cancellationToken);
+        if (course == null)
+        {
+            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
+        }
+        if (course.PlanId != student.PlanId)
+        {
+            return Result.Failure<bool>(CourseErrors.CourseNotInStudentPlan);
+        }
+        if (course.StudyLevelId != student.StudyLevelId)
+        {
+            return Result.Failure<bool>(CourseErrors.CourseNotInStudentStudyLevel);
+        }
+
+
+        var studentCourse = new StudentCourse
+        {
+            StudentId = request.studentId,
+            CourseId = request.courseId
+        };
+        await _dbContext.StudentCourses.AddAsync(studentCourse, cancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return Result.Success(true);
+    }
+
+    // Get all courses for a student by studentId
+    public async Task<StudentInfoDto> GetAllCoursestByStudentIdAsync(int studentId, CancellationToken cancellationToken = default)
+    {
+        var student = await _dbContext.Students
+            .Include(s => s.StudentCourses)
+                .ThenInclude(sc => sc.Course)
+                    .ThenInclude(c => c.Semester)
+                        .ThenInclude(s => s.Courses)
+            .Include(s => s.StudentCourses)
+                .ThenInclude(sc => sc.Course)
+                    .ThenInclude(c => c.StudyLevel)
+            .FirstOrDefaultAsync(s => s.Id == studentId, cancellationToken);
+
+        if (student == null)
+        {
+            return null; // or throw an exception
+        }
+
+        var studyLevels = student.StudentCourses
+            .Select(sc => new StudyLevelDto
+            {
+                Id = sc.Course.StudyLevel.Id,
+                Level = sc.Course.StudyLevel.Level,
+                Semesters = new List<SemesterDto>
+                {
+                    new SemesterDto
+                    {
+                        Id = sc.Course.Semester!.Id,
+                        Name = sc.Course.Semester.Name,
+                        Courses = new List<CourseDto>
+                        {
+                            new CourseDto
+                            {
+                                Id = sc.Course.Id,
+                                Name = sc.Course.Name
+                            }
+                        }
+                    }
+                }.OrderBy(s => s.Id).ToList()
+            }).Distinct().ToList();
+
+        return new StudentInfoDto
+        {
+            StudentId = studentId,
+            StudyLevels = studyLevels
+        };
+    }
 
     private string GetContentType(string fileName)
     {

@@ -39,5 +39,11 @@ public class StudentConfiguration : IEntityTypeConfiguration<Student>
             .WithMany(s => s.Students)
             .HasForeignKey(s => s.StageId)
             .OnDelete(DeleteBehavior.Restrict);
+
+         builder.Property(s => s.IsPayed)
+        .HasDefaultValue(false);
+
+        builder.Property(s => s.IsDisabled)
+       .HasDefaultValue(false);
     }
 }

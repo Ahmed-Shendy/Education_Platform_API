@@ -11,4 +11,11 @@ public class JobDiscountErrors
         new("job_discount.UpdateError", "Job discount could not be updated", StatusCodes.Status500InternalServerError);
     public static readonly Error JobDiscountCreationError =
         new("job_discount.CreationError", "Job discount could not be created", StatusCodes.Status500InternalServerError);
+
+    public static readonly Error JobDiscountAlreadyExistsError =
+        new("job_discount.AlreadyExists", "A job discount with the same name already exists", StatusCodes.Status409Conflict);
+    // Add Job_DiscountDisplay
+    public static readonly Error JobDiscountDisplayNotFoundError =
+        new("job_discount_display.NotFound", "No job discount display was found with the provided ID", StatusCodes.Status404NotFound);
+
 }

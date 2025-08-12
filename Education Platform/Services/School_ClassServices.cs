@@ -1,6 +1,7 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Education_Platform.Services.IServices;
+using Microsoft.EntityFrameworkCore;
 
-namespace Education_Platform.Services.IServices;
+namespace Education_Platform.Services;
 
 public class School_ClassServices(ApplicationDbContext applicationDbContext) : ISchool_ClassServices
 {

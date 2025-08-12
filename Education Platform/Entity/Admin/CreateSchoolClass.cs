@@ -9,6 +9,8 @@ public class CreateSchoolClass
     public int Capacity { get; set; } // Maximum number of students allowed in the class
     [Required]
     public int StudyLevelId { get; set; }
+
+
 }
 
 

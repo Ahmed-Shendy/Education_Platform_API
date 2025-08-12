@@ -257,22 +257,24 @@ public class StudentServices  (
             .Include(i => i.Stage)
             .Include(s => s.User)
             .Include(s => s.StudyLevel)
-            .Where(s => s.ParentId == parentId).ToListAsync(cancellationToken);
-        if (students == null || !students.Any())
-        {
-            return Result.Failure<List<StudentApplication>>(ParentErrors.NoStudentsFoundError);
-        }
+            .Where(s => s.ParentId == parentId && !s.User.EmailConfirmed).ToListAsync(cancellationToken);
+        //if (students == null || !students.Any())
+        //{
+        //    return Result.Failure<List<StudentApplication>>(ParentErrors.NoStudentsFoundError);
+        //}
         ////var requests = httpContextAccessor.HttpContext?.Request;
         //  ImageUrl = $"{requests!.Scheme}://{requests.Host}/GetStaticFiles/images/{t.User.Photo}"
         var result = students
             .Select(s => new StudentApplication
             {
                 Id = s.Id,
+                ParentId = s.ParentId,
                 Name = $"{s.User.FirstName} {s.User.SecondName} {(s.User.ThirdName != null ? s.User.ThirdName : string.Empty)}".Trim(),
                 Photo = string.IsNullOrEmpty(s.User.Photo) ? null
                     : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/images/{s.User.Photo}",
                 Stage = s.Stage!.Name,
                 Study_Level = s.StudyLevel!.Level,
+
             }).ToList();
 
         return Result.Success(result);
@@ -284,7 +286,7 @@ public class StudentServices  (
             .Include(s => s.User)
             .Include(s => s.Stage)
             .Include(s => s.StudyLevel)
-            .FirstOrDefaultAsync(s => s.Id == studentId && s.ParentId == parentId, cancellationToken);
+            .FirstOrDefaultAsync(s => s.Id == studentId && s.ParentId == parentId && !s.User.EmailConfirmed, cancellationToken);
         if (student == null)
         {
             return Result.Failure<StudentApplicationForm>(ParentErrors.StudentNotFoundError);
@@ -300,6 +302,8 @@ public class StudentServices  (
                   : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/files/{student.Medical_reports}";
 
         result.StageId = student.StageId;
+        result.StageName = student.Stage!.Name;
+        result.StudyLevelName = student.StudyLevel!.Level;
         result.StudyLevelId = student.StudyLevelId;
         result = student.Adapt(result);
         return Result.Success(result);
@@ -612,6 +616,7 @@ public class StudentServices  (
         var student = await dbContext.Students
             .Include(s => s.User)
             .Include(s => s.Parent)
+               .ThenInclude(p => p!.User)
             .Include(s => s.Plan)
             .Include(s => s.StudyLevel)
             .Include(s => s.Stage)
@@ -645,56 +650,101 @@ public class StudentServices  (
             ParentId = student.ParentId,
             ParentName = student.Parent != null ? $"{student.Parent.User?.FirstName} {student.Parent.User?.SecondName}" : null,
             Plan = student.Plan?.Name,
+            planId = student.Plan?.Id,
             StudyLevel = student.StudyLevel?.Level,
             Stage = student.Stage?.Name,
             School_ClassId = student.School_ClassId,
             school_Class = student.school_Class?.Name,
-            allStudentExams = student.studentExams.Select(se => new AllStudentExam
-            {
-                Grade = se.Grade,
-                Id = se.ExamId,
-                Title = se.Exam?.Title,
-                Max_Grade = se.Exam?.Max_Grade ?? 0,
-                Min_Grade = se.Exam?.Min_Grade ?? 0,
-                Date = se.Exam?.Date ?? default,
-                StudyLevel = se.Exam?.StudyLevel?.Level,
-                Semester = se.Exam?.Semester?.Name
-            }).ToList()
+            //allStudentExams = student.studentExams.Select(se => new AllStudentExam
+            //{
+            //    Grade = se.Grade,
+            //    Id = se.ExamId,
+            //    Title = se.Exam?.Title,
+            //    Max_Grade = se.Exam?.Max_Grade ?? 0,
+            //    Min_Grade = se.Exam?.Min_Grade ?? 0,
+            //    Date = se.Exam?.Date ?? default,
+            //    StudyLevel = se.Exam?.StudyLevel?.Level,
+            //    Semester = se.Exam?.Semester?.Name
+            //}).ToList()
         };
 
         return Result.Success(profile);
     }
 
 
-    //public async Task<Result<StudentProfile>> GetStudentProfileAsync(int studentId, CancellationToken cancellationToken = default)
-    //{
-    //    var student = await dbContext.Students.Include(s => s.User)
-    //        .SingleOrDefaultAsync(s => s.Id == studentId, cancellationToken);
-    //    if (student == null)
-    //    {
-    //        return Result.Failure<StudentProfile>(StudentErrors.StudentNotFound);
-    //    }
-    //    var profile = new StudentProfile
-    //    {
-    //        Id = student.Id,
-    //        FullName = $"{student.User.FirstName} {student.User.SecondName} {(student.User.ThirdName != null ? student.User.ThirdName : string.Empty)}".Trim(),
-    //        Email = student.User.Email,
-    //        Password = student.User.Password,
-    //        BirthDate = student.User.BirthDate,
-    //        SSN = student.User.SSN,
-    //        Country = student.User.Country,
-    //        Governorate = student.User.Governorate,
-    //        Phone_Number = student.User.Phone_Number,
-    //        Last_educational_qualification = string.IsNullOrEmpty(student.Last_educational_qualification) ? null
-    //            : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/files/{student.Last_educational_qualification}",
-    //        Medical_reports = string.IsNullOrEmpty(student.Medical_reports) ? null
-    //            : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/files/{student.Medical_reports}",
-    //        Photo = string.IsNullOrEmpty(student.User.Photo) ? null
-    //            : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/images/{student.User.Photo}",
-    //        IsDisabled = student.IsDisabled
-    //    };
-    //    return Result.Success(profile);
-    //}
+    public async Task<List<StudentScheduleDto>> GetStudentSchedule(int studentId, DateOnly? date = null)
+    {
+
+     
+        // Use current date if not provided
+        var queryDate = date ?? DateOnly.FromDateTime(DateTime.Now);
+
+        // Get all courses the student is registered in with their teachers
+        var studentCourses = await dbContext.StudentCourses
+            .Include(sc => sc.Course)
+            .Include(sc => sc.Teacher)
+            .ThenInclude(t => t.User)
+            .Where(sc => sc.StudentId == studentId &&
+                        sc.IsPayed &&
+                        sc.TeacherId != null)
+            .Select(sc => new
+            {
+                CourseId = sc.CourseId,
+                TeacherId = sc.TeacherId.Value,
+                CourseName = sc.Course.Name,
+                TeacherName = sc.Teacher.User.FirstName + " " + sc.Teacher.User.SecondName,
+            })
+            .ToListAsync();
+
+
+        if (studentCourses == null || !studentCourses.Any())
+        {
+            return new List<StudentScheduleDto>();
+        }
+        // Get unique course-teacher pairs
+        var courseTeacherPairs = studentCourses
+            .Select(sc => new { sc.CourseId, sc.TeacherId })
+            .Distinct()
+            .ToList();
+
+        var schedule = new List<StudentScheduleDto>();
+
+        foreach (var pair in courseTeacherPairs)
+        {
+            // Get the earliest schedule for this course-teacher pair on the query date
+            var courseSchedule = await dbContext.ScheduleTeacherCourses
+                .Include(stc => stc.Schedule)
+                 .ThenInclude(i => i.School_Class)
+                .Include(stc => stc.Course)
+                .Include(stc => stc.Teacher)
+                .ThenInclude(t => t.User)
+                .Where(stc => stc.CourseId == pair.CourseId &&
+                            stc.TeacherId == pair.TeacherId &&
+                            stc.Schedule.Date == queryDate)
+                .OrderBy(stc => stc.StartTime)
+                .FirstOrDefaultAsync();
+
+            if (courseSchedule != null)
+            {
+                var studentCourseInfo = studentCourses.FirstOrDefault(sc =>
+                    sc.CourseId == pair.CourseId && sc.TeacherId == pair.TeacherId);
+
+                schedule.Add(new StudentScheduleDto
+                {
+                    Date = courseSchedule.Schedule.Date,
+                    CourseName = studentCourseInfo?.CourseName ?? courseSchedule.Course.Name,
+                    TeacherName = studentCourseInfo?.TeacherName ??
+                                   courseSchedule.Teacher.User.FirstName + " " + courseSchedule.Teacher.User.SecondName,
+                    StartTime = courseSchedule.StartTime,
+                    EndTime = courseSchedule.EndTime,
+                    Class = courseSchedule.Schedule.School_Class.Name
+
+                });
+            }
+        }
+
+        return schedule.OrderBy(dto => dto.StartTime).ToList();
+    }
 
     // enroll student in course
     //public async Task<Result<bool>> EnrollStudentInCourseAsync(int studentId, int courseId, CancellationToken cancellationToken = default)
@@ -759,5 +809,112 @@ public class StudentServices  (
     //    return Result.Success(student.studentSchedules.ToList());
     //}
 
+    //public async Task<ScheduleResponseDto> GetStudentCoursesSchedule(int studentId, DateOnly? date = null , CancellationToken cancellationToken = default)
+    //{
+    //    // Use current date if not provided
+    //    var queryDate = date ?? DateOnly.FromDateTime(DateTime.Now);
 
+    //    // Get all courses the student is registered in with their teachers
+    //    var studentCourses = await dbContext.StudentCourses
+    //        .Include(sc => sc.Course)
+    //        .Include(sc => sc.Teacher)
+    //        .ThenInclude(t => t.User)
+    //        .Where(sc => sc.StudentId == studentId &&
+    //                    sc.IsPayed &&
+    //                    sc.TeacherId != null)
+    //        .Select(sc => new
+    //        {
+    //            CourseId = sc.CourseId,
+    //            TeacherId = sc.TeacherId.Value,
+    //            CourseName = sc.Course.Name,
+    //            TeacherName = sc.Teacher.User.FirstName + " " + sc.Teacher.User.SecondName,
+    //        })
+    //        .ToListAsync(cancellationToken);
+    //    if (studentCourses == null || !studentCourses.Any())
+    //    {
+    //        return new ScheduleResponseDto
+    //        {
+    //            Name = "No Courses",
+    //            Date = queryDate.ToString("yyyy-MM-dd"),
+    //            Lectures = new List<LectureDto>()
+    //        };
+    //    }
+
+    //    var schedule = new ScheduleResponseDto() ;
+
+    //    foreach (var pair in studentCourses)
+    //    {
+
+            
+    //        // Get the earliest schedule for this course-teacher pair on the query date
+    //        var courseSchedule = await dbContext.ScheduleTeacherCourses
+    //            .Include(stc => stc.Schedule)
+    //             .ThenInclude(i => i.School_Class)
+    //            .Include(stc => stc.Course)
+    //               .ThenInclude(c => c.CourseDetails)
+    //            .Include(stc => stc.Teacher)
+    //            .ThenInclude(t => t.User)
+    //            .Where(stc => stc.CourseId == pair.CourseId &&
+    //                        stc.TeacherId == pair.TeacherId &&
+    //                        stc.Schedule.Date == queryDate)
+    //            .OrderBy(stc => stc.StartTime)
+    //            .Select(s => new LectureDto
+    //            {
+    //                Id = s.Id,
+    //                TeacherName = s.Teacher.User.FirstName + " " + s.Teacher.User.SecondName,
+    //                CourseName = s.Course.Name,
+    //                StartTime = s.StartTime.ToString(@"hh\:mm"),
+    //                EndTime = s.EndTime.ToString(@"hh\:mm"),
+    //                Duration = (s.EndTime - s.StartTime).ToString(@"hh\:mm")
+    //            }).ToListAsync(cancellationToken);
+
+    //        if (courseSchedule != null)
+    //        {
+    //            var studentCourseInfo = studentCourses.FirstOrDefault(sc =>
+    //                sc.CourseId == pair.CourseId && sc.TeacherId == pair.TeacherId);
+
+    //            schedule.Add(new StudentScheduleDto
+    //            {
+    //                Date = courseSchedule.Schedule.Date,
+    //                CourseName = studentCourseInfo?.CourseName ?? courseSchedule.Course.Name,
+    //                TeacherName = studentCourseInfo?.TeacherName ??
+    //                               courseSchedule.Teacher.User.FirstName + " " + courseSchedule.Teacher.User.SecondName,
+    //                StartTime = courseSchedule.StartTime,
+    //                EndTime = courseSchedule.EndTime,
+    //                Class = courseSchedule.Schedule.School_Class.Name
+
+    //            });
+    //        }
+    //    }
+
+
+
+    //}
+
+
+}
+public class ScheduleResponseDto
+{
+    public string Name { get; set; }
+    public string Date { get; set; } // تاريخ الجدول
+    public List<LectureDto> Lectures { get; set; } = new List<LectureDto>();
+}
+
+public class LectureDto
+{
+    public int Id { get; set; }
+    public string TeacherName { get; set; }
+    public string CourseName { get; set; }
+    public string StartTime { get; set; }
+    public string EndTime { get; set; }
+    public string Duration { get; set; }
+}
+public class StudentScheduleDto
+{
+    public DateOnly Date { get; set; }
+    public string CourseName { get; set; }
+    public string TeacherName { get; set; }
+    public TimeOnly StartTime { get; set; }
+    public TimeOnly EndTime { get; set; }
+    public string Class { get; set; }
 }

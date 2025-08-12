@@ -9,4 +9,9 @@ public class StudyLevelErrors
         new("study_level.DeleteError", "Study level could not be deleted", StatusCodes.Status500InternalServerError);
     public static readonly Error StudyLevelUpdateError =
         new("study_level.UpdateError", "Study level could not be updated", StatusCodes.Status500InternalServerError);
+    public static readonly Error StudyLevelCreateError =
+        new("study_level.CreateError", "Study level could not be created", StatusCodes.Status500InternalServerError);
+    // add NoStudyLevelsFoundError
+    public static readonly Error NoStudyLevelsFoundError =
+        new("study_level.NoStudyLevelsFound", "No study levels were found", StatusCodes.Status404NotFound);
 }

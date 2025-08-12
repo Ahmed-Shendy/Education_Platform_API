@@ -2,7 +2,12 @@
 
 public class All_Plans
 {
+    [Required]
     public int Id { get; set; }
-    public string Name { get; set; }
+    [Required]
 
+    public string Name { get; set; }
+    [Required]
+
+    public string Description { get; set; }
 }

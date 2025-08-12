@@ -2,6 +2,7 @@
 using Education_Platform.Entity.Student;
 using Education_Platform.Entity.User;
 using Education_Platform.Errors;
+using Education_Platform.Models;
 using Education_Platform.Services.IServices;
 using Hangfire;
 using Microsoft.AspNetCore.Identity;
@@ -22,7 +23,9 @@ public class ParentServices(
     private readonly IEmailService emailService = emailService;
     private readonly IHttpContextAccessor httpContextAccessor = httpContextAccessor;
     private readonly ILogger<ParentServices> _logger = logger;
-    private readonly string _imagesPath = $"{webHostEnvironment.WebRootPath}/images/parents";
+   // private readonly string _imagesPath = $"{webHostEnvironment.WebRootPath}/images";
+    private readonly string _filesPath = $"{webHostEnvironment.WebRootPath}/files";
+
 
     public async Task<Result<bool>> CreateParentAsync(CreateParent request, CancellationToken cancellationToken = default)
     {
@@ -316,7 +319,7 @@ public class ParentServices(
              .Include(s => s.User)
             .Include(s => s.Stage)
             .Include(s => s.StudyLevel)
-            .Where(s => s.ParentId == parent.Id ).ToListAsync(cancellationToken);
+            .Where(s => s.ParentId == parent.Id && s.User.EmailConfirmed ).ToListAsync(cancellationToken);
         // Create ParentProfile object
         var result = new ParentProfile();
 
@@ -352,10 +355,58 @@ public class ParentServices(
             result.Discount = parent.Job_Discount.Discount;
             result.Mex_Students = parent.Job_Discount.Mex_Students;
         }
+        // all job Discount
+        result.allJob_Discount = await _dbContext.job_Discounts
+            .Select(j => new AllJob_Discount
+            {
+                //id = j.Id,
+                Job = j.Job,
+                Discount = j.Discount,
+                Mex_Students = j.Mex_Students
+            }).ToListAsync(cancellationToken);
 
         return Result.Success(result);
     }
-            
+    // upload parent ProofEmployment file
+    public async Task<Result> UploadParentProofEmploymentAsync(uploadParentFile uploadParentFile , CancellationToken cancellationToken = default)
+    {
+        var parent = await _dbContext.Parents.SingleOrDefaultAsync(p => p.Id == uploadParentFile.id, cancellationToken);
+        if (parent == null)
+            return Result.Failure(ParentErrors.ParentNotFoundError);
+
+        // Ensure the images directory exists
+        try
+        {
+            var filePath = Path.Combine(_filesPath, uploadParentFile.ProofEmploymentFile.FileName);
+            using var FileStream = File.Create(filePath);
+            await uploadParentFile.ProofEmploymentFile.CopyToAsync(FileStream, cancellationToken);
+            parent.ProofEmployment = uploadParentFile.ProofEmploymentFile.FileName;
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return Result.Success();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error uploading parent proof of employment file");
+            return Result.Failure(UserErrors.FileUploadError);
+        }
+    }
+    // display parent children
+    public async Task<Result<List<ParentStudent>>> GetParentChildrenAsync(int parentId, CancellationToken cancellationToken = default)
+    {
+        var students = await _dbContext.Students
+            .Include(s => s.User)
+            .Where(s => s.ParentId == parentId && s.User!.EmailConfirmed).Select(s => new ParentStudent
+            {
+                Id = s.Id,
+                Name = $"{s.User!.FirstName} {s.User.SecondName} {(s.User.ThirdName != null ? s.User.ThirdName : string.Empty)}".Trim(),
+            })
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+    
+       // var requests = httpContextAccessor.HttpContext?.Request;
+        return Result.Success(students);
+    }
+
 
 
 }

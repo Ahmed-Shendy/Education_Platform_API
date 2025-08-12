@@ -100,6 +100,7 @@ public class ContactUsServices(
     {
         var request = _httpContextAccessor.HttpContext?.Request;
         var allProblems = await _dbcontext.contactUs.Include(List => List.User )
+            .Where(List => List.IsResolved == false)
             .Select(List => new GetUserProblemByAdmin
             {
                 Id = List.Id,
@@ -147,19 +148,16 @@ public class ContactUsServices(
     // resolve problem by admin
     public async Task<Result<bool>> ResolveProblemAsync(UserProblemResponse request , CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(request.Response) || request.Response.Length < 10)
-        {
-            return Result.Failure<bool>(ContactUsErrors.ContactUsNotFoundError);
-        }
+       
         var contactUsEntry = await _dbcontext.contactUs.SingleOrDefaultAsync(i => i.Id ==  request.Id , cancellationToken);
         if (contactUsEntry == null)
         {
             return Result.Failure<bool>(ContactUsErrors.ContactUsNotFoundError);
         }
-        if (contactUsEntry.IsResolved)
-        {
-            return Result.Failure<bool>(ContactUsErrors.ContactUsAlreadySolvedError);
-        }
+        //if (contactUsEntry.IsResolved)
+        //{
+        //    return Result.Failure<bool>(ContactUsErrors.ContactUsAlreadySolvedError);
+        //}
         // send email to user
         // إرسال الرد على الإيميل
         

@@ -50,7 +50,6 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
 
     public DbSet<StudentExam> StudentExams { get; set; }
     public DbSet<StudentAttendance> studentAttendances { get; set; }
-    public DbSet<StudentAndTeacher> StudentAndTeachers { get; set; }
     public DbSet<TeacherExam> TeacherExams { get; set; }
     public DbSet<ScheduleTeacherCourse> ScheduleTeacherCourses { get; set; }
     public DbSet<TeacherStudyLevel> TeacherStudyLevels { get; set; }

@@ -10,6 +10,10 @@ public interface IParentServices
     Task<Result<bool>> DeleteParentAsync(int id, CancellationToken cancellationToken = default);
     Task<Result<ParentInfo>> GetParentInfoAsync(string userId, CancellationToken cancellationToken = default);
     Task<Result<ParentProfile>> ParentProfileAsync(int parentId, CancellationToken cancellationToken = default);
+    Task<Result> UploadParentProofEmploymentAsync(uploadParentFile uploadParentFile, CancellationToken cancellationToken = default);
+
+    Task<Result<List<ParentStudent>>> GetParentChildrenAsync(int parentId, CancellationToken cancellationToken = default);
+
 
 
 }

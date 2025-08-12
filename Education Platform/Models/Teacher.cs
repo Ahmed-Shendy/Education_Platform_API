@@ -10,8 +10,8 @@ public class Teacher
     public string Employer { get; set; }
 
     // Navigation properties
-    public string? UserId { get; set; }
-    public User? User { get; set; }
+    public string UserId { get; set; }
+    public User User { get; set; }
     public int? StageId { get; set; }
     public Stage? Stage { get; set; }
     public int? RoleId { get; set; }
@@ -24,7 +24,8 @@ public class Teacher
    // public ICollection<TeacherSemester> TeacherSemesters { get; set; } = new List<TeacherSemester>();
     public ICollection<TeacherCourse> TeacherCourses { get; set; } = new List<TeacherCourse>();
     public ICollection<TeacherPhone> TeacherPhones { get; set; } = new List<TeacherPhone>();
-    public ICollection<StudentAndTeacher> StudentTeachers { get; set; } = new List<StudentAndTeacher>();
+    public ICollection<StudentCourse> StudentCourses { get; set; } = new List<StudentCourse>();
+
     public ICollection<TeaherAndSchoolClasses> teaherAndSchoolClasses  { get; set; } = new List<TeaherAndSchoolClasses>();
 
 

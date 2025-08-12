@@ -1,5 +1,4 @@
-﻿using Education_Platform.Entity.Common;
-using Education_Platform.Entity.Parent;
+﻿using Education_Platform.Entity.Parent;
 
 namespace Education_Platform.Entity.Courses;
 
@@ -9,29 +8,47 @@ public class AddCourseDetail
     public int CourseId { get; set; }
     [Required]
     public int Lecture { get; set; }
+    [Required]
+    public int School_ClassId { get; set; }
     public IFormFile? videoFile { get; set; }
     public IFormFile? SummaryFile { get; set; }
 
 }
-// display Course
-public class displayCourseDetail
+
+public class AddCartoVideo
 {
-    public string CourseName { get; set; }
+    [Required]
+    public int CourseId { get; set; }
+    [Required]
     public int Lecture { get; set; }
-    public string? SummaryFile { get; set; }
+    [Required]
+    public IFormFile videoFile { get; set; }
 
 }
 
-public class AddCourseDetailValidation : AbstractValidator<AddCourseDetail>
+
+
+public class StudyLevelDto
 {
+    public int Id { get; set; }
+    public string Level { get; set; }
+    public List<SemesterDto> Semesters { get; set; } = new List<SemesterDto>();
+}
 
-    public AddCourseDetailValidation()
-    {
-        RuleFor(x => x.SummaryFile  )
-          .NotEmpty()
-        .SetValidator(new FileSizeValidator())
-        .SetValidator(new BlockedSignaturesValidator())
-        .When(x => x.SummaryFile is not null);
+public class SemesterDto
+{
+    public int Id { get; set; }
+    public string Name { get; set; }
+    public List<CourseDto> Courses { get; set; } = new List<CourseDto>();
+}
 
-    }
+public class CourseDto
+{
+    public int Id { get; set; }
+    public string Name { get; set; }
+}
+public class StudentInfoDto
+{
+    public int StudentId { get; set; }
+    public List<StudyLevelDto> StudyLevels { get; set; } = new List<StudyLevelDto>();
 }

@@ -56,6 +56,9 @@ public static class DependencyInjection
         services.AddHttpClient<ITranslationService, ApyHubTranslationService>();
         services.AddScoped<ISharedServices , SharedServices>();
         services.AddScoped<ISchool_ClassServices, School_ClassServices>();
+        services.AddScoped<ISubscriptionServices, SubscriptionServices>();
+        services.AddScoped<IPlanServices, PlanServices>();
+
 
 
         // use global exception handler
@@ -97,10 +100,11 @@ public static class DependencyInjection
             options.AddPolicy("AllowLocalhost", policy =>
             {
                      policy
-                      //.WithOrigins("http://localhost:5173")
-                      .AllowAnyOrigin()
+                      .WithOrigins("http://localhost:5173")
+                    //  .AllowAnyOrigin()
                       .AllowAnyHeader()
-                      .AllowAnyMethod();
+                      .AllowAnyMethod()
+                      .AllowCredentials();
             });
         });
 

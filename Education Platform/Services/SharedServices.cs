@@ -1,4 +1,5 @@
 ﻿using Education_Platform.Abstractions;
+using Education_Platform.Entity.Plans;
 using Education_Platform.Entity.Shared;
 using Education_Platform.Models;
 using Education_Platform.Services.IServices;
@@ -161,9 +162,9 @@ public class SharedServices(
     public async Task<List<Display_Teacher>> GetStudentsByNameAsync(string name, CancellationToken cancellationToken = default)
     {
         var students = await _dbcontext.Students.Include(s => s.User)
-            .Where(s => s.User.FirstName.Contains(name) ||
+            .Where(s => ( s.User.FirstName.Contains(name) ||
                         s.User.SecondName.Contains(name) ||
-                        (s.User.ThirdName != null && s.User.ThirdName.Contains(name)))
+                        (s.User.ThirdName != null && s.User.ThirdName.Contains(name))) && s.User.EmailConfirmed ) 
             .AsNoTracking()
             .ToListAsync(cancellationToken);
         var requests = _httpContextAccessor.HttpContext?.Request;
@@ -179,7 +180,7 @@ public class SharedServices(
     public async Task<List<Display_Teacher>> GetStudentsBySchoolClassIdAsync(int schoolClassId, CancellationToken cancellationToken = default)
     {
         var students = await _dbcontext.Students.Include(s => s.User)
-            .Where(s => s.School_ClassId == schoolClassId)
+            .Where(s => s.School_ClassId == schoolClassId && s.User.EmailConfirmed)
             .AsNoTracking()
             .ToListAsync(cancellationToken);
         var requests = _httpContextAccessor.HttpContext?.Request;
@@ -191,4 +192,18 @@ public class SharedServices(
         }).ToList();
     }
 
+    // display all Job Discounts
+    public async Task<List<Job_DiscountNames>> GetAllJobDiscountsName(CancellationToken cancellationToken = default)
+    {
+        return await _dbcontext.job_Discounts.AsNoTracking().Select(jd => new Job_DiscountNames
+        {
+            Id = jd.Id,
+            Job = jd.Job,
+        }).ToListAsync(cancellationToken);
+    }
+
+
+
+
 }
+

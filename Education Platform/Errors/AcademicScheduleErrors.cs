@@ -77,7 +77,9 @@ public class ParentErrors
 
     public static readonly Error StudentUpdateError =
         new("student.UpdateError", "Student could not be updated", StatusCodes.Status500InternalServerError);
-    // add StudentNotFoundError
+    // add NoChildrenFoundError
+    public static readonly Error NoChildrenFoundError =
+        new("parent.NoChildrenFound", "No children found for the given parent", StatusCodes.Status404NotFound);
 
 
     public static readonly Error StudentNotFoundError =

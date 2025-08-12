@@ -16,5 +16,7 @@ public interface IstudentServices
     Task<Result<List<StudentApplication>>> GetStudentApplicationAsync(int parentId, CancellationToken cancellationToken = default);
     Task<Result<StudentApplicationForm>> GetStudentApplicationFormByIdAsync(int studentId, int parentId, CancellationToken cancellationToken = default);
     Task<Result<StudentProfile>> GetStudentProfileAsync(int studentId, CancellationToken cancellationToken = default);
+    Task<List<StudentScheduleDto>> GetStudentSchedule(int studentId, DateOnly? date = null);
+
 
 }

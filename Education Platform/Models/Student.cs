@@ -1,4 +1,5 @@
-﻿using System.Data;
+﻿using System.ComponentModel;
+using System.Data;
 using System.Numerics;
 
 namespace Education_Platform.Models;
@@ -9,8 +10,12 @@ public class Student
 
     public string? Last_educational_qualification { get; set; }
     public string? Medical_reports { get; set; }
-    public string? Phone_Number { get; set; }  
+    public string? Phone_Number { get; set; }
+    [DefaultValue(false)]
     public bool? IsDisabled { get; set; } = false ; // Indicates if the student has a disability
+
+    [DefaultValue(false)]
+    public bool IsPayed { get; set; } = false; // Indicates if the student has paid their fees
 
     // Navigation properties
     public string UserId { get; set; }
@@ -28,8 +33,8 @@ public class Student
     public int? AcademicYearId { get; set; }
     public AcademicYear? AcademicYear { get; set; }
 
-    public int? StudyLevelId { get; set; }
-    public StudyLevel? StudyLevel { get; set; }
+    public int StudyLevelId { get; set; }
+    public StudyLevel StudyLevel { get; set; }
 
     public int? SemesterId { get; set; }
     public Semester? Semester { get; set; }
@@ -41,7 +46,6 @@ public class Student
     public int? School_ClassId { get; set; }
     public School_Class? school_Class { get; set; }
     public ICollection<StudentExam> studentExams { get; set; } = new List<StudentExam>();
-    public ICollection<StudentAndTeacher> StudentTeachers { get; set; } = new List<StudentAndTeacher>();
     public ICollection<StudentCourse> StudentCourses { get; set; } = new List<StudentCourse>();
     public ICollection<StudentAttendance> studentAttendances { get; set; } = new List<StudentAttendance>();
 
@@ -76,6 +80,8 @@ public class StudentProfile
 
     public string? Plan { get; set; }
 
+    public int? planId { get; set; }
+
     public string? StudyLevel { get; set; }
 
     public string? Stage { get; set; }
@@ -83,10 +89,10 @@ public class StudentProfile
     // add School_Class
     public int? School_ClassId { get; set; }
     public string? school_Class { get; set; }
-    public ICollection<AllStudentExam> allStudentExams { get; set; } = [];
 
 
     
+    //public ICollection<AllStudentExam> allStudentExams { get; set; } = [];
     // public ICollection<StudentCourse> StudentCourses { get; set; } = new List<StudentCourse>();
     // public ICollection<StudentAttendance> studentAttendances { get; set; } = new List<StudentAttendance>();
 
@@ -108,15 +114,3 @@ public class  AllStudentExam
 
 }
 
-//public class Student_Schedule
-//{
-//    public string TeacherName { get; set; }
-//    public string Course { get; set; }
-//    public TimeOnly StartTime { get; set; }
-//    public TimeOnly EndTime { get; set; }
-//    public TimeSpan Duration { get; set; }  // 01:30:00
-//    public DateOnly Date { get; set; }
-
-//    // Navigation properties
-//    public AcademicSchedule Schedule { get; set; }
-//}

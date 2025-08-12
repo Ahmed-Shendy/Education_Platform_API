@@ -105,4 +105,11 @@ public class SharedController(ISharedServices services) : ControllerBase
         var result = await services.GetStudentsBySchoolClassIdAsync(schoolClassId, cancellationToken);
         return Ok(result);
     }
+    // add GetAllJobDiscountsName
+    [HttpGet("Job-Discounts")]
+    public async Task<IActionResult> GetAllJobDiscounts(CancellationToken cancellationToken = default)
+    {
+        var result = await services.GetAllJobDiscountsName(cancellationToken);
+        return Ok(result);
+    }
 }

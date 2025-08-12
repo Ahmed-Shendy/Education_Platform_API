@@ -4,10 +4,13 @@ public class Course
 {
     public int Id { get; set; }
     public string Name { get; set; }
-    public string? Description { get; set; }
+    public string Description { get; set; }
     public int? StageId { get; set; }
-    public int? SemesterId { get; set; }
-    public int? StudyLevelId { get; set; }
+    public int SemesterId { get; set; }
+    public int StudyLevelId { get; set; }
+
+    public decimal  Price { get; set; }
+    public decimal  DiscountPercentage { get; set; } = 0;
 
     public int? PlanId { get; set; }
 
@@ -16,7 +19,7 @@ public class Course
     public Plan? Plan { get; set; }
     public Stage? Stage { get; set; }
     public Semester? Semester { get; set; }
-    public StudyLevel? StudyLevel { get; set; }
+    public StudyLevel StudyLevel { get; set; }
     public ICollection<AcademicYearCourse> AcademicYearCourses { get; set; } = new List<AcademicYearCourse>();
     public ICollection<StudentCourse> StudentCourses { get; set; } = new List<StudentCourse>();
     public ICollection<CourseDetail> CourseDetails { get; set; } = new List<CourseDetail>();

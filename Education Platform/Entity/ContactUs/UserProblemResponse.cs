@@ -4,7 +4,12 @@
 
 public class UserProblemResponse
 {
+
+    [Required]
     public int Id { get; set; }
-    public string Response { get; set; } = null!;
-    public string Email { get; set; } = null!;
+    
+    [Required]
+    public string Response { get; set; } 
+    [Required]
+    public string Email { get; set; } 
 }

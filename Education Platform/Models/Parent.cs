@@ -6,7 +6,9 @@ namespace Education_Platform.Models;
 public class Parent
 {
     public int Id { get; set; }
-
+    
+    public bool IsJobDiscountAccepted { get; set; } = false;
+    public string? ProofEmployment { get; set; }
 
     public string UserId { get; set; }
     public User User { get; set; }
@@ -43,9 +45,22 @@ public class ParentProfile
     public ICollection<ParentJobProfile>? Jobs { get; set; } = [];
     public List<StudentApplication> Children { get; set; } = [] ;
 
+    public ICollection<AllJob_Discount>? allJob_Discount { get; set; } = []; // For the current job discount
+
 }
 public class ParentJobProfile
 {
     public string Job { get; set; }
     public string Gender { get; set; }
 }
+
+
+public class AllJob_Discount
+{
+   // public int id { get; set; }
+    public string Job { get; set; } = string.Empty;
+    public decimal Discount { get; set; } = 0.0m;
+    public int Mex_Students { get; set; }
+}
+
+

@@ -1,5 +1,9 @@
 ﻿using Education_Platform.Entity.Admin;
+using Education_Platform.Entity.Parent;
+using Education_Platform.Entity.Plans;
+using Education_Platform.Entity.Shared;
 using Education_Platform.Entity.Student;
+using Education_Platform.Pagnations;
 
 namespace Education_Platform.Services.IServices;
 
@@ -10,10 +14,8 @@ public interface    IAdminServices
     Task<Result<bool>> DeleteAdminAsync(int id, CancellationToken cancellationToken = default);
     Task<Result<bool>> CreateAcademicYearAsync(CreateAcademicYear request, CancellationToken cancellationToken = default);
     Task<Result<bool>> DeleteAcademicYearAsync(int id, CancellationToken cancellationToken = default);
-    Task<Result<bool>> CreatePlanAsync(CreatePlan createPlan, CancellationToken cancellationToken = default);
 
     Task<Result<UpdateAdmin>> GetAdminAsync(int id, CancellationToken cancellationToken = default);
-    Task<Result<bool>> DeletePlanAsync(int id, CancellationToken cancellationToken = default);
     Task<Result<bool>> DeleteStudyLevelAsync(int id, CancellationToken cancellationToken = default);
     //****** 1
 
@@ -55,14 +57,47 @@ public interface    IAdminServices
 
 
     // ****** 4
-    Task<Result<List<StudentApplication>>> GetAllStudentsApplicationsAsync(CancellationToken cancellationToken = default);
+    Task<Result<PaginatedList<StudentApplication>>> GetAllStudentsApplicationsAsync(RequestFilters requestFilters, CancellationToken cancellationToken = default);
 
     Task<Result<bool>> RejectionStudentApplicationAsync(int studentId, CancellationToken cancellationToken = default);
     Task<Result<bool>> AcceptStudentApplicationAsync(int studentId, CancellationToken cancellationToken = default);
 
 
+    Task<Result<List<StudyLevelWithSchoolClasses>>> GetAllStudyLevelsWithSchoolClassesAsync(CancellationToken cancellationToken = default);
+    Task<Result<SchoolClassDetails>> GetSchoolClassDetailsAsync(int schoolClassId, CancellationToken cancellationToken = default);
+    Task<Result<classSchedule>> GetClassScheduleAsync(int schoolClassId, DateOnly? date = null, CancellationToken cancellationToken = default);
+
+    // *****
+    Task<Result<PaginatedList<ParentJobDiscountRequestDto>>> GetAllParentJobDiscountRequestsAsync(RequestFilters filters, CancellationToken cancellationToken = default);
+    Task<Result<bool>> AcceptParentJobDiscountRequestAsync(int parentId, int jobId, CancellationToken cancellationToken = default);
+    Task<Result<bool>> RejectParentJobDiscountRequestAsync(int parentId, CancellationToken cancellationToken = default);
+
+    // ***** 5
+    Task<Result<List<Job_DiscountDisplay>>> GetAllJobDiscountsAsync(CancellationToken cancellationToken = default);
+    Task<Result<List<DiscountCodeDisplay>>> GetAllDiscountCodesAsync(CancellationToken cancellationToken = default);
+    Task<Result<bool>> UpdateDiscountCodeStatus(int DiscountCodeId, CancellationToken cancellationToken = default);
+    Task<Result<List<StudyLevelStudentsDto>>> GetStudentsByStudyLevelsInOnlinPlanAsync(CancellationToken cancellationToken = default);
+    Task<Result<List<StudyLevelStudentsToCoursesDto>>> GetStudentsByStudyLevelsInOnlinCoursesAsync(CancellationToken cancellationToken = default);
 
 
+    // ****** 6
+    Task<Result<AddStudentToSchoolClassInOnlinPlanResponse>> AddStudentToSchoolClassInOnlinPlanAsync(AddStudentToSchoolClass request, CancellationToken cancellationToken = default);
+    Task<Result<AddStudentToTeacherInPlanResponse>> AddStudentToTeacherInPlanAsync(
+    AddStudentToTeacherRequest request,
+    CancellationToken cancellationToken = default);
 
+
+}
+
+
+public interface IPlanServices
+{
+    Task<Result<bool>> CreatePlanAsync(CreatePlan createPlan, CancellationToken cancellationToken = default);
+    Task<Result<bool>> DeletePlanAsync(int id, CancellationToken cancellationToken = default);
+    Task<Result<bool>> UpdatePlanAsync(All_Plans request, CancellationToken cancellationToken = default);
+    Task<Result<bool>> DeletePlanLevelAsync(int planId, int studyLevelId, CancellationToken cancellationToken = default);
+    Task<Result<List<PlanDetails>>> GetPlanDetailsAsync(int planId, CancellationToken cancellationToken = default);
+    Task<Result<List<OnlinCoursePlanDetails>>> GetOnlinCoursesPlanLevelsAsync(int planId, CancellationToken cancellationToken = default);
+    Task<Result<PlanCourseDetails>> GetCoursesInStudyLevelAsync(int planId, int studyLevelId, CancellationToken cancellationToken = default);
 
 }

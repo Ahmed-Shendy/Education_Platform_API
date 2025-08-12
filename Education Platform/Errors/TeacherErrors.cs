@@ -15,7 +15,11 @@ public class TeacherErrors
     public static readonly Error TeacherAlreadyAssignedToClassError =
         new("teacher.AlreadyAssignedToClass", "Teacher is already assigned to this class", StatusCodes.Status400BadRequest);
 
+    public static readonly Error TeacherDoesNotTeachCourseError =
+        new("teacher.DoesNotTeachCourse", "Teacher does not teach the specified course", StatusCodes.Status400BadRequest);
 
+    public static readonly Error CourseNotInPlanError =
+        new("course.NotInPlan", "Course is not available in the specified plan", StatusCodes.Status400BadRequest);
 
 
 }

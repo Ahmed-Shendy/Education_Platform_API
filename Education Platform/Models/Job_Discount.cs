@@ -12,3 +12,25 @@ public class Job_Discount
     public ICollection<Parent> Parents { get; set; } = new List<Parent>();
 
 }
+
+public class Job_DiscountDisplay
+{
+    public int Id { get; set; }
+
+    public string Job { get; set; } 
+    public decimal Discount { get; set; } = 0.0m;
+
+    public int Mex_Students { get; set; }
+
+    public int Students_Count { get; set; } = 0;
+
+}
+
+
+public class Job_DiscountNames
+{
+    public int Id { get; set; }
+
+    public string Job { get; set; }
+
+}
