@@ -17,33 +17,31 @@ public class SubscriptionController(ISubscriptionServices subscriptionServices ,
     // use GetPlanDetailsAsync
 
 
-    [HttpGet("plans-Details/{planId:int}")]
+    [HttpGet("Onlin-plan-Details/{planId:int}")]
     public async Task<IActionResult> GetPlanDetails(int planId ,CancellationToken cancellationToken)
     {
-        var result = await subscriptionServices.GetPlanDetailsAsync(planId ,cancellationToken);
+        var result = await subscriptionServices.GetOnlinPlanDetailsAsync(planId ,cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
 
 
-    [HttpGet("student-plan-price")]
+    [HttpPost("onlin-plan-finly-price")]
     [Authorize(Roles = $"{DefaultRoles.Parent},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-
     public async Task<IActionResult> GetStudentPlanPrice([FromBody] GetPlanPrice request, CancellationToken cancellationToken)
     {
         var result = await subscriptionServices.GetStudentPlanPriceAsync(request, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     // use EnrollStudentInPlanAsync
-    [HttpPost("enroll-student-in-plan")]
+    [HttpPost("enroll-student-in-Onlin-plan")]
     [Authorize(Roles = $"{DefaultRoles.Parent},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-
-    public async Task<IActionResult> EnrollStudentInPlanAsync([FromBody] EnrollStudentInPlan request, CancellationToken cancellationToken)
+    public async Task<IActionResult> EnrollStudentInOnlinPlanAsync([FromBody] EnrollStudentInPlan enrollStudentInPlan, CancellationToken cancellationToken)
     {
-        var result = await subscriptionServices.EnrollStudentInPlanAsync(request, cancellationToken);
+        var result = await subscriptionServices.EnrollStudentInOnlinPlanAsync(enrollStudentInPlan, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     // use GetCoursesDetailsToEnrollAsync 
-    [HttpGet("Price-in-planOnlinCourses")]
+    [HttpPost("Price-in-Courses-plans")]
     [Authorize(Roles = $"{DefaultRoles.Parent},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 
     public async Task<IActionResult> CoursesDetailsToEnrollAsync([FromBody] EnrollStudentInPlanCourse request, CancellationToken cancellationToken)

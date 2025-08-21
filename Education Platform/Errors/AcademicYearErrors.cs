@@ -12,7 +12,9 @@ public static class AcademicYearErrors
     public static readonly Error AcademicYearNotFoundError =
     new Error("AcademicYearNotFoundError", "Academic year not found", StatusCodes.Status404NotFound);
 
-
+    // add AcademicYearUpdateError
+    public static readonly Error AcademicYearUpdateError =
+        new Error("AcademicYearUpdateError", "Academic year could not be updated", StatusCodes.Status500InternalServerError);
 
     public static readonly Error CourseAlreadyExistsInAcademicYear =
     new Error("CourseAlreadyExistsInAcademicYear", "Course already exists in the academic year", StatusCodes.Status400BadRequest);

@@ -54,8 +54,16 @@ public static class StudentErrors
     // add nostudentsend
     public static readonly Error NoStudentsFoundInSchoolEnd =
         new("student.NoStudentsFoundInSchoolEnd", "No students found in the specified school end", StatusCodes.Status404NotFound);
+    // add StudentAlreadyEnrolledInPlanError
+    public static readonly Error StudentAlreadyEnrolledInPlanError =
+        new("student.AlreadyEnrolledInPlan", "Student is already enrolled in a plan", StatusCodes.Status400BadRequest);
+    // add StudentStudyLevelNotFoundError
+    public static readonly Error StudentStudyLevelNotFoundError =
+        new("student.StudyLevelNotFound", "Student's study level not found", StatusCodes.Status404NotFound);
 
-
+    // add StudentSemesterNotFoundError
+    public static readonly Error StudentSemesterNotFoundError =
+        new("student.SemesterNotFound", "Student's semester not found", StatusCodes.Status404NotFound);
 
 
 

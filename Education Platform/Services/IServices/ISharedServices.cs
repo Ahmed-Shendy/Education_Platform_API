@@ -22,7 +22,9 @@ public interface ISharedServices
     Task<List<Display_Teacher>> GetStudentsBySchoolClassIdAsync(int schoolClassId, CancellationToken cancellationToken = default);
 
     Task<List<Job_DiscountNames>> GetAllJobDiscountsName(CancellationToken cancellationToken = default);
+    Task<List<Display_Course>> GetCoursesBySchoolClassIdAsync(int schoolClassId, CancellationToken cancellationToken = default);
 
+    Task<List<Display_Course>> GetCoursesByStudyLevelAndSemesterAsync(int studyLevelId, int semesterId, CancellationToken cancellationToken = default);
 
 
 }

@@ -11,11 +11,31 @@ public class displayCourseDetail
 
 public class Display_CourseLecture
 {
-    public string CourseName { get; set; }
-
-    public string TeacherName { get; set; }
+    public int Id { get; set; } // Assuming Id is the primary key for CourseDetail
     public int CourseId { get; set; }
+    public string CourseName { get; set; }
+    public string? TeacherName { get; set; }
+    public int Lecture { get; set; }
+    public string? SummaryFile { get; set; } = null;
+
+    //public List<Display_CourseLectureDetail> Lectures { get; set; } = new List<Display_CourseLectureDetail>();
+
+
+}
+
+public class Display_OfflineCourseLecture
+{
+    public int CourseId { get; set; }
+    public string CourseName { get; set; }
+    public string? TeacherName { get; set; }
+    public List<Display_CourseLectureDetail> Lectures { get; set; } = new List<Display_CourseLectureDetail>();
+
+}
+public class Display_CourseLectureDetail
+{
+    public int Id { get; set; } // Assuming Id is the primary key for CourseDetail
     public int Lecture { get; set; }
     public string? SummaryFile { get; set; } = null;
 
 }
+

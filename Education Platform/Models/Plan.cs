@@ -8,7 +8,7 @@ public class Plan
 
     public ICollection<Plans_Levels> Plans_Levels { get; set; } = [];
     public ICollection<Student> Students { get; set; } = [];
-    public ICollection<Course> Courses { get; set; } = [];
+    public ICollection<CoursesPlan> CoursesPlans { get; set; } = new List<CoursesPlan>();
 }
 
 

@@ -12,8 +12,10 @@ public class SubscriptionServices(ApplicationDbContext applicationDbContext) : I
 
     // add plan Details (all study level in each plan and final price)
     // Add this method to SharedServices class
-    public async Task<Result<List<PlanDetails>>> GetPlanDetailsAsync(int planId ,CancellationToken cancellationToken = default)
+    public async Task<Result<List<PlanDetails>>> GetOnlinPlanDetailsAsync(int planId ,CancellationToken cancellationToken = default)
     {
+        if (planId != 2)
+            return Result.Failure<List<PlanDetails>>(PlanErrors.PlanNotFoundError);
         var plans = await _dbcontext.Plans
             .Include(p => p.Plans_Levels)
                 .ThenInclude(pl => pl.StudyLevel)
@@ -46,9 +48,14 @@ public class SubscriptionServices(ApplicationDbContext applicationDbContext) : I
 
         var student = await _dbcontext.Students
             .Include(i => i.User)
-            .SingleOrDefaultAsync(s => s.Id == request.studentId && s.ParentId == request.parentId, cancellationToken);
+            .Include(i => i.Parent)
+               .ThenInclude(Parent => Parent.Job_Discount)
+            .SingleOrDefaultAsync(s => s.Id == request.studentId && s.ParentId == request.parentId && s.User.EmailConfirmed, cancellationToken);
         if (student == null)
             return Result.Failure<ReturnPrice>(StudentErrors.StudentNotFound);
+       
+        if (student.IsPayed == true)
+            return Result.Failure<ReturnPrice>(StudentErrors.StudentAlreadyEnrolledInPlanError);
 
         var plan = await _dbcontext.Plans
             .Include(p => p.Plans_Levels)
@@ -65,20 +72,22 @@ public class SubscriptionServices(ApplicationDbContext applicationDbContext) : I
 
         returnPrice.OldPrice = planPrice.Price; // Set the old price to the final price of the plan level
         returnPrice.FinalPrice = planPrice.Price - (planPrice.Price * planPrice.Discount) ?? 0.0m ;
-      //  var price = returnPrice.FinalPrice;
+        //  var price = returnPrice.FinalPrice;
 
         // Check if the student is enrolled in the plan
         //if (student.PlanId != request.PlanId)
         //    return Result.Failure<ReturnPrice>(PlanErrors.StudentNotEnrolledInPlanError);
 
         // check if parent have job discount
-        var parent = await _dbcontext.Parents
-            .Include(p => p.Job_Discount)
-            .SingleOrDefaultAsync(p => p.Id == request.parentId, cancellationToken);
+        //var parent = await _dbcontext.Parents
+        //    .Include(p => p.Job_Discount)
+        //    .SingleOrDefaultAsync(p => p.Id == request.parentId, cancellationToken);
+
+
+        var parent = student.Parent; // Assuming Parent is a navigation property in Student
 
         if (parent == null)
             return Result.Failure<ReturnPrice>(ParentErrors.ParentNotFoundError);
-
 
         // Check if a discount code is provided
         if (!string.IsNullOrEmpty(request.DiscountCode))
@@ -106,14 +115,17 @@ public class SubscriptionServices(ApplicationDbContext applicationDbContext) : I
                 return Result.Failure<ReturnPrice>(PlanErrors.DiscountCodeMaxUsesReachedError);
             }
             discountCode.Current_Uses += 1; // Increment the usage count
+            
+            
+            //discountCode.total_Profit += returnPrice.FinalPrice * discountCode.Profit_Percentage ; 
+            
+            
             _dbcontext.discount_Codes.Update(discountCode);
             await _dbcontext.SaveChangesAsync(cancellationToken);
 
             // Apply the discount code to the price
-          //  var discountAmount = price * discountCode.Discount;
+         
             returnPrice.FinalPrice = returnPrice.FinalPrice - (returnPrice.OldPrice * discountCode.Discount);
-            //price -= discountAmount;
-            //returnPrice.FinalPrice = price;
             return Result.Success(returnPrice);
 
         }
@@ -137,27 +149,26 @@ public class SubscriptionServices(ApplicationDbContext applicationDbContext) : I
         return Result.Success(returnPrice);
 
     }
-    // Add this method to enrol student in onlin plan
-    public async Task<Result<bool>> EnrollStudentInPlanAsync(EnrollStudentInPlan request, CancellationToken cancellationToken = default)
+    // Add this method to enrol student in onlin plan  
+    public async Task<Result<bool>> EnrollStudentInOnlinPlanAsync(EnrollStudentInPlan request , CancellationToken cancellationToken = default)
     {
+
+        if (request.PlanId != 2)
+            return Result.Failure<bool>(PlanErrors.PlanNotFoundError);
+
         var student = await _dbcontext.Students
+            .Include(i => i.StudentCourses)
             .Include(i => i.User)
-            .SingleOrDefaultAsync(s => s.Id == request.studentId && s.ParentId == request.parentId, cancellationToken);
+            .SingleOrDefaultAsync(s => s.Id == request.studentId && s.ParentId == request.parentId && s.User.EmailConfirmed, cancellationToken);
 
 
         if (student == null)
             return Result.Failure<bool>(StudentErrors.StudentNotFound);
 
         // Check if student is payed for the plan
-        //if (student.IsPayed == false)
-        //    return Result.Failure<bool>(StudentErrors.StudentNotpayed);
+        if (student.IsPayed == true)
+            return Result.Failure<bool>(StudentErrors.StudentAlreadyEnrolledInPlanError);
 
-        
-
-
-        //// Check if the student is already enrolled in a plan
-        //if (student.PlanId != null && student.PlanId != 0)
-        //    return Result.Failure<bool>(PlanErrors.StudentAlreadyEnrolledInPlanError);
 
         var plan = await _dbcontext.Plans
             .Include(p => p.Plans_Levels)
@@ -175,10 +186,38 @@ public class SubscriptionServices(ApplicationDbContext applicationDbContext) : I
         student.PlanId = request.PlanId;
         student.IsPayed = true;
 
+        // Enroll the student in the courses associated with the plan
+   
+        // Enroll in the online plan
+        var courses = await _dbcontext.Courses
+            .Include(i => i.CoursesPlans)//.ThenInclude(c => c.Plan)
+            .Include(c => c.AcademicYear)
+            .Where(c => c.CoursesPlans.Any(cp => cp.PlanId == 2) && c.StudyLevelId == student.StudyLevelId
+            && c.SemesterId == student.SemesterId &&  c.AcademicYear!.IsCurrent == true)
+            .AsNoTracking()
+            .Select(i => i.Id)
+            .ToListAsync(cancellationToken);
+        if (courses.Count == 0)
+            return Result.Failure<bool>(PlanErrors.NoCoursesFoundForPlanError);
+
+        var enrollments = new List<StudentCourse>();
+        foreach (var course in courses)
+        {
+            // Check if the student is already enrolled in the course
+            if (student.StudentCourses.Any(sc => sc.CourseId == course))
+                continue; // Skip if already enrolled
+            var enrollment = new StudentCourse
+            {
+                StudentId = student.Id,
+                CourseId = course,
+                IsPayed = true, // Assuming the student has paid for the course
+            };
+            enrollments.Add(enrollment);
+        }
         _dbcontext.Students.Update(student);
+        await _dbcontext.StudentCourses.AddRangeAsync(enrollments , cancellationToken);
         await _dbcontext.SaveChangesAsync(cancellationToken);
 
         return Result.Success(true);
     }
-
 }

@@ -156,7 +156,7 @@ public class AuthenticateServices(
         }
         else if (userRoles.Any(i => i == DefaultRoles.Student))
         {
-            result.Id = user.Student.Id;
+            result.Id = user.Student!.Id;
         }
         else
         {

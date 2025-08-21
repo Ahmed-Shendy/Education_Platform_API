@@ -20,6 +20,17 @@ public class TeacherErrors
 
     public static readonly Error CourseNotInPlanError =
         new("course.NotInPlan", "Course is not available in the specified plan", StatusCodes.Status400BadRequest);
+    // add TeacherNotTeachingInThiscalssError
+    public static readonly Error TeacherNotTeachingInThisClassError =
+        new("teacher.NotTeachingInThisClass", "Teacher is not teaching in this class", StatusCodes.Status403Forbidden);
+    // Add TeacherAlreadyAssignedThisCourseToClassError
+    public static readonly Error TeacherAlreadyAssignedThisCourseToClassError =
+        new("teacher.AlreadyAssignedThisCourseToClass", "Teacher is already assigned this course to this class", StatusCodes.Status400BadRequest);
+    // add TeacherAlreadyAssignedToCourseError
+    public static readonly Error TeacherAlreadyAssignedToCourseError =
+        new("teacher.AlreadyAssignedToCourse", "Teacher is already assigned to this course", StatusCodes.Status400BadRequest);
+
+
 
 
 }

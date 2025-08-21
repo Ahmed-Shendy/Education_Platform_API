@@ -24,7 +24,7 @@ public class CourseController(ICourseServices courseServices) : ControllerBase
     }
     [HttpPut("Update-CourseDetail")]
     [Authorize(Roles = $"{DefaultRoles.Admin},{DefaultRoles.Teacher}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> UpdateCourseDetailAsync([FromForm] AddCourseDetail request, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> UpdateCourseDetailAsync([FromForm] UpdateCourseDetail request, CancellationToken cancellationToken = default)
     {
         var result = await courseServices.UpdateCourseDetailAsync(request, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
@@ -32,41 +32,49 @@ public class CourseController(ICourseServices courseServices) : ControllerBase
 
 
 
-    [HttpDelete("Delete-CourseDetail")]
+    [HttpDelete("Delete-CourseDetail/{CourseDetailId:int}")]
     [Authorize(Roles = $"{DefaultRoles.Admin},{DefaultRoles.Teacher}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 
-    public async Task<IActionResult> DeleteCourseDetailAsync(int CourseId, int Lec, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> DeleteCourseDetailAsync(int CourseDetailId , CancellationToken cancellationToken = default)
     {
-        var result = await courseServices.DeleteCourseDetailAsync(CourseId, Lec, cancellationToken);
+        var result = await courseServices.DeleteCourseDetailAsync(CourseDetailId , cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
-    // use GetCourseLecersAsync
-    [HttpGet("course-Lec/{courseId:int}/{classId:int}")]
+    // use GetCourseLecturesAsync
+    [HttpGet("course-Lec-OnlinPlan/{courseId:int}")]
     [Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Admin},{DefaultRoles.Teacher}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> GetCourseDetailsLecAsync(int courseId, int classId, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetCourseDetailsLecAsync(int courseId, CancellationToken cancellationToken = default)
     {
-        var result = await courseServices.GetCourseLecersAsync(courseId, classId ,cancellationToken);
+        var result = await courseServices.GetCourseLecturesAsync(courseId ,cancellationToken);
         return Ok(result);
     }
 
-    [HttpGet("Get-CourseDetail")]
+    //[HttpGet("Get-CourseDetail/{courseId}/{lec}")]
+    //[Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Admin},{DefaultRoles.Teacher}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+
+    //public async Task<IActionResult> GetCourseDetailAsync(int courseId, int lec, CancellationToken cancellationToken = default)
+    //{
+    //    var result = await courseServices.GetCourseDetail(courseId, lec, cancellationToken);
+    //    return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    //}
+
+
+    [HttpGet("Get-CourseVideo/{CourseDetailId:int}")]
     [Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Admin},{DefaultRoles.Teacher}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 
-    public async Task<IActionResult> GetCourseDetailAsync(int courseId, int lec, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetVideoStreamAsync(int CourseDetailId , CancellationToken cancellationToken = default)
     {
-        var result = await courseServices.GetCourseDetail(courseId, lec, cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
-    }
-
-
-    [HttpGet("Get-CourseVideo")]
-    [Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Admin},{DefaultRoles.Teacher}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-
-    public async Task<IActionResult> GetVideoStreamAsync(int CourseId, int Lec, CancellationToken cancellationToken = default)
-    {
-        var result = await courseServices.GetVideoStream(CourseId, Lec, cancellationToken);
+        var result = await courseServices.GetVideoStream(CourseDetailId, cancellationToken);
         return result.IsSuccess ? File(result.Value.FileStream, result.Value.ContentType)
             : result.ToProblem();
+    }
+    // use GetOfflineCourseVideoStream
+    [HttpGet("OfflineCourse-VideoStream/{CourseDetailId}/{studentId:int}")]
+    [Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Parent},{DefaultRoles.Teacher}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> GetOfflineCourseVideoStream(int CourseDetailId, int studentId, CancellationToken cancellationToken = default)
+    {
+        var result = await courseServices.GetOfflineCourseVideoStream(CourseDetailId, studentId, cancellationToken);
+        return result.IsSuccess ? File(result.Value.FileStream, result.Value.ContentType) : result.ToProblem();
     }
     // add GetCartoonVideoStream
     [HttpGet("cartoon-video-stream/{CourseId:int}/{Lec:int}")]
@@ -79,21 +87,21 @@ public class CourseController(ICourseServices courseServices) : ControllerBase
     }
     // add GetCoursesByStudyLevelAsync
 
-    [HttpGet("Courses-StudyLevel/{studyLevelId}")]
-    [Authorize(Roles = $"{DefaultRoles.Admin},{DefaultRoles.Teacher}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    //[HttpGet("Courses-StudyLevel/{studyLevelId}")]
+    //[Authorize(Roles = $"{DefaultRoles.Admin},{DefaultRoles.Teacher}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 
-    public async Task<IActionResult> GetCoursesByStudyLevel(int studyLevelId, CancellationToken cancellationToken = default)
-    {
-        var result = await courseServices.GetCoursesByStudyLevelAsync(studyLevelId, cancellationToken);
-        return Ok(result);
-    }
+    //public async Task<IActionResult> GetCoursesByStudyLevel(int studyLevelId, CancellationToken cancellationToken = default)
+    //{
+    //    var result = await courseServices.GetCoursesByStudyLevelAsync(studyLevelId, cancellationToken);
+    //    return Ok(result);
+    //}
     // add GetCoursesByPlanId
-    [HttpGet("Courses-Plan/{planId}/{studyLevelId}/{semesterId}")]
+    [HttpGet("AnyCourses-name/{planId}/{studyLevelId}/{semesterId}")]
     [Authorize(Roles = $"{DefaultRoles.Admin},{DefaultRoles.Teacher}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 
     public async Task<IActionResult> GetCoursesByPlanId(int planId, int studyLevelId, int semesterId, CancellationToken cancellationToken = default)
     {
-        var result = await courseServices.GetCoursesByPlanIdAsync(planId, studyLevelId, semesterId, cancellationToken);
+        var result = await courseServices.GetAnyCoursesNameAsync(planId, studyLevelId, semesterId, cancellationToken);
         return Ok(result);
     }
     // add AddCourseCartonVideoAsync
@@ -121,12 +129,12 @@ public class CourseController(ICourseServices courseServices) : ControllerBase
         var result = await courseServices.UpdateCourseCartonVideoAsync(request, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
-    // use GetCoursesNameToEnrollAsync
-    [HttpGet("courses-name-to-enroll/{studentId:int}/{semesterId:int}")]
-    [Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> GetCoursesNameToEnrollAsync(int studentId, int semesterId,  CancellationToken cancellationToken = default)
+
+    [HttpGet("OnlinOrOffline-courses-name-to-enroll/{studentId:int}/{planId:int}")]
+    [Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Parent},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> GetCoursesNameToEnrollAsync(int studentId, int planId, CancellationToken cancellationToken = default)
     {
-        var result = await courseServices.GetCoursesNameToEnrollAsync(studentId, semesterId , cancellationToken);
+        var result = await courseServices.GetCoursesNameToEnrollAsync(studentId , planId , cancellationToken);
         return Ok(result);
     }
     // use GetCoursesByStudentIdAsync
@@ -137,7 +145,31 @@ public class CourseController(ICourseServices courseServices) : ControllerBase
     //    var result = await courseServices.StudentCoursesNowAsync(studentId, cancellationToken);
     //    return Ok(result);
     //}
+    // use GetCoursesByTeacherIdAsync
+    [HttpGet("OfflineCourses-teachersName/{courseid:int}")]
+    [Authorize(Roles = $"{DefaultRoles.Teacher},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> GetCoursesByTeacherIdAsync(int courseid, CancellationToken cancellationToken = default)
+    {
+        var result = await courseServices.GetCoursesByTeacherIdAsync(courseid, cancellationToken);
+        return Ok(result);
+    }
+    // use GetCourseOfflineLecturesAsync
+    [HttpGet("OfflineCourse-Lec/{courseId:int}/{teacherId:int}")]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> GetCourseOfflineLecturesAsync(int courseId, int teacherId, CancellationToken cancellationToken = default)
+    {
+        var result = await courseServices.GetCourseOfflineLecturesAsync(courseId, teacherId, cancellationToken);
+        return Ok(result);
 
+    }
+    // use GetAllLecturesAndCartoonVideosByCourseIdAsync
+    [HttpGet("course-lectures-and-cartoon-videos/{courseId:int}")]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> GetAllLecturesAndCartoonVideosByCourseIdAsync(int courseId, CancellationToken cancellationToken = default)
+    {
+        var result = await courseServices.GetAllLecturesAndCartoonVideosByCourseIdAsync(courseId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
 
 }
 

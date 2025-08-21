@@ -40,8 +40,15 @@ public class PlanErrors
     // add PlanLevelDeleteError
     public static readonly Error PlanLevelDeleteError =
         new("plan.PlanLevelDeleteError", "Plan level could not be deleted", StatusCodes.Status500InternalServerError);
-
-
+    // add NoCoursesFoundForPlanError
+    public static readonly Error NoCoursesFoundForPlanError =
+        new("plan.NoCoursesFound", "No courses were found for the specified plan", StatusCodes.Status404NotFound);
+    // add PlanMustBeOfflineNotAnotherTypeError
+    public static readonly Error PlanMustBeOfflineNotAnotherTypeError =
+        new("plan.MustBeOfflineCourse", "Plan must be an offline course and not another type", StatusCodes.Status400BadRequest);
+    // add CourseAlreadyExistsInPlanError
+    public static readonly Error CourseAlreadyExistsInPlanError =
+        new("plan.CourseAlreadyExists", "The course already exists in the specified plan", StatusCodes.Status409Conflict);
 
 
 }

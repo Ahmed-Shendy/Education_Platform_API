@@ -12,7 +12,6 @@ public class StudyLevel
     public ICollection<Course> Courses { get; set; } = [];
     public ICollection<TeacherStudyLevel> TeacherStudyLevels { get; set; } = [];
     public ICollection<Student> Students { get; set; } = [];
-    public ICollection<Exam> Exams { get; set; } = [];
     public ICollection<School_Class> School_Classes { get; set; } = [];
 
 }

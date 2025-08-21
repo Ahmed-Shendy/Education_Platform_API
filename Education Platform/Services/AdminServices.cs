@@ -1,6 +1,7 @@
 ﻿
 using Azure.Core;
 using Education_Platform.Abstractions;
+using Education_Platform.Entity.Courses;
 using Education_Platform.Entity.Parent;
 using Education_Platform.Entity.Shared;
 using Education_Platform.Entity.Student;
@@ -213,6 +214,13 @@ public class AdminServices(
         {
             return Result.Failure<bool>(AcademicYearErrors.StartDateGreaterThanEndDate);
         }
+        // Check if the academic year already exists
+        var existingAcademicYear = await _dbContext.AcademicYears
+            .AnyAsync(ay => ay.StartDate.Year == academicYear.StartDate.Year && ay.EndDate.Year == academicYear.EndDate.Year, cancellationToken);
+        if (existingAcademicYear)
+        {
+            return Result.Failure<bool>(AcademicYearErrors.AcademicYearAlreadyExists);
+        }
         // add semesters
         var Addsemesters = new List<AcademicYearSemester>();
         List<int> semesters = await _dbContext.Semesters.Select(i => i.Id).Take(2).ToListAsync(cancellationToken);
@@ -227,6 +235,14 @@ public class AdminServices(
             academicYear = academicYear,
             SemesterId = semesters[1],
         });
+        // Disactivate other academic years
+        var otherAcademicYears = await _dbContext.AcademicYears
+            .ToListAsync(cancellationToken);
+        foreach (var otherYear in otherAcademicYears)
+        {
+            otherYear.IsCurrent = false;
+        }
+        academicYear.IsCurrent = true; // Set the new academic year as current
 
         await _dbContext.AcademicYears.AddAsync(academicYear, cancellationToken);
         await _dbContext.academicYearSemesters.AddRangeAsync(Addsemesters, cancellationToken);
@@ -257,7 +273,7 @@ public class AdminServices(
             return Result.Failure<bool>(AcademicYearErrors.AcademicYearDeleteError);
         }
     }
-  
+
 
     // add Stage
     public async Task<Result<bool>> CreateStageAsync(CreateStage request, CancellationToken cancellationToken = default)
@@ -292,7 +308,7 @@ public class AdminServices(
         }
     }
 
- 
+
 
     // delete studyLevel
     public async Task<Result<bool>> DeleteStudyLevelAsync(int id, CancellationToken cancellationToken = default)
@@ -311,7 +327,7 @@ public class AdminServices(
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error deleting study level");
+          //  _logger.LogError(ex, "Error deleting study level");
             return Result.Failure<bool>(StudyLevelErrors.StudyLevelDeleteError);
         }
     }
@@ -328,6 +344,28 @@ public class AdminServices(
         await _dbContext.StudyLevels.AddAsync(studyLevel, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success(true);
+    }
+    // Update StudyLevel
+    public async Task<Result<bool>> UpdateStudyLevelAsync(UpdateStudyLevel request, CancellationToken cancellationToken = default)
+    {
+        var studyLevel = await _dbContext.StudyLevels
+            .FirstOrDefaultAsync(sl => sl.Id == request.Id, cancellationToken);
+        if (studyLevel == null)
+        {
+            return Result.Failure<bool>(StudyLevelErrors.StudyLevelNotFoundError);
+        }
+        // Update properties
+        studyLevel.Level = request.Name;
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return Result.Success(true);
+        }
+        catch (Exception ex)
+        {
+            // _logger.LogError(ex, "Error updating study level");
+            return Result.Failure<bool>(StudyLevelErrors.StudyLevelUpdateError);
+        }
     }
     // add Plan_Levels
     public async Task<Result<bool>> CreatePlan_LevelsAsync(CreatePlan_Levels request, CancellationToken cancellationToken = default)
@@ -377,119 +415,119 @@ public class AdminServices(
 
 
     // add Exam 
-    public async Task<Result<bool>> AddExamAsync(CreateExam request, CancellationToken cancellationToken = default)
-    {
-        var exam = request.Adapt<Exam>();
-        exam.Duration = request.EndTime - request.StartTime; // Calculate duration
-        // save Content if provided
-        if (request.Content != null && request.Content.Length > 0)
-        {
-            try
-            {
-                var birthCertPath = Path.Combine(_filesPath, request.Content.FileName);
-                using var birthCertStream = File.Create(birthCertPath);
-                await request.Content.CopyToAsync(birthCertStream, cancellationToken);
-                exam.Content = request.Content.FileName;
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Error uploading Exam");
-                return Result.Failure<bool>(ExamErrors.ExamNotSave);
-            }
-        }
-        else
-        {
-            exam.Content = string.Empty; // Handle case where no content is provided
-        }
-        await _dbContext.Exams.AddAsync(exam, cancellationToken);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        return Result.Success(true);
-    }
+    //public async Task<Result<bool>> AddExamAsync(CreateExam request, CancellationToken cancellationToken = default)
+    //{
+    //    var exam = request.Adapt<Exam>();
+    //    exam.Duration = request.EndTime - request.StartTime; // Calculate duration
+    //    // save Content if provided
+    //    if (request.Content != null && request.Content.Length > 0)
+    //    {
+    //        try
+    //        {
+    //            var birthCertPath = Path.Combine(_filesPath, request.Content.FileName);
+    //            using var birthCertStream = File.Create(birthCertPath);
+    //            await request.Content.CopyToAsync(birthCertStream, cancellationToken);
+    //            exam.Content = request.Content.FileName;
+    //        }
+    //        catch (Exception ex)
+    //        {
+    //            logger.LogError(ex, "Error uploading Exam");
+    //            return Result.Failure<bool>(ExamErrors.ExamNotSave);
+    //        }
+    //    }
+    //    else
+    //    {
+    //        exam.Content = string.Empty; // Handle case where no content is provided
+    //    }
+    //    await _dbContext.Exams.AddAsync(exam, cancellationToken);
+    //    await _dbContext.SaveChangesAsync(cancellationToken);
+    //    return Result.Success(true);
+    //}
 
-    // Update Exam
-    public async Task<Result<bool>> UpdateExamAsync(UpdateExam request, CancellationToken cancellationToken = default)
-    {
-        var exam = await _dbContext.Exams
-            .FirstOrDefaultAsync(e => e.Id == request.Id, cancellationToken);
-        if (exam == null)
-        {
-            return Result.Failure<bool>(ExamErrors.ExamNotFoundError);
-        }
-        // Update properties
-        var content = exam.Content;
-        exam = request.Adapt(exam);
-        exam.Duration = request.EndTime - request.StartTime; // Calculate duration
-        // save Content if provided
-        if (request.Content != null && request.Content.Length > 0)
-        {
-            try
-            {
-                // Delete old file if exists
-                if (!string.IsNullOrEmpty(exam.Content))
-                {
-                    var oldFilePath = Path.Combine(_filesPath, exam.Content);
-                    if (File.Exists(oldFilePath))
-                    {
-                        File.Delete(oldFilePath);
-                    }
-                }
-                // Save new file
-                var birthCertPath = Path.Combine(_filesPath, request.Content.FileName);
-                using var birthCertStream = File.Create(birthCertPath);
-                await request.Content.CopyToAsync(birthCertStream, cancellationToken);
-                exam.Content = request.Content.FileName;
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Error uploading Exam");
-                return Result.Failure<bool>(ExamErrors.ExamNotSave);
-            }
-        }
-        else
-        {
-            exam.Content = content; // Keep old content if no new file is provided
-        }
-        try
-        {
-            await _dbContext.SaveChangesAsync(cancellationToken);
-            return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error updating exam");
-            return Result.Failure<bool>(ExamErrors.ExamUpdateError);
-        }
-    }
-    // delete Exam
-    public async Task<Result<bool>> DeleteExamAsync(int id, CancellationToken cancellationToken = default)
-    {
-        var exam = await _dbContext.Exams
-            .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
-        if (exam == null)
-        {
-            return Result.Failure<bool>(ExamErrors.ExamNotFoundError);
-        }
-        try
-        {
-            // Delete file if exists
-            if (!string.IsNullOrEmpty(exam.Content))
-            {
-                var filePath = Path.Combine(_filesPath, exam.Content);
-                if (File.Exists(filePath))
-                {
-                    File.Delete(filePath);
-                }
-            }
-            _dbContext.Exams.Remove(exam);
-            await _dbContext.SaveChangesAsync(cancellationToken);
-            return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error deleting exam");
-            return Result.Failure<bool>(ExamErrors.ExamDeleteError);
-        }
-    }
+    //// Update Exam
+    //public async Task<Result<bool>> UpdateExamAsync(UpdateExam request, CancellationToken cancellationToken = default)
+    //{
+    //    var exam = await _dbContext.Exams
+    //        .FirstOrDefaultAsync(e => e.Id == request.Id, cancellationToken);
+    //    if (exam == null)
+    //    {
+    //        return Result.Failure<bool>(ExamErrors.ExamNotFoundError);
+    //    }
+    //    // Update properties
+    //    var content = exam.Content;
+    //    exam = request.Adapt(exam);
+    //    exam.Duration = request.EndTime - request.StartTime; // Calculate duration
+    //    // save Content if provided
+    //    if (request.Content != null && request.Content.Length > 0)
+    //    {
+    //        try
+    //        {
+    //            // Delete old file if exists
+    //            if (!string.IsNullOrEmpty(exam.Content))
+    //            {
+    //                var oldFilePath = Path.Combine(_filesPath, exam.Content);
+    //                if (File.Exists(oldFilePath))
+    //                {
+    //                    File.Delete(oldFilePath);
+    //                }
+    //            }
+    //            // Save new file
+    //            var birthCertPath = Path.Combine(_filesPath, request.Content.FileName);
+    //            using var birthCertStream = File.Create(birthCertPath);
+    //            await request.Content.CopyToAsync(birthCertStream, cancellationToken);
+    //            exam.Content = request.Content.FileName;
+    //        }
+    //        catch (Exception ex)
+    //        {
+    //            logger.LogError(ex, "Error uploading Exam");
+    //            return Result.Failure<bool>(ExamErrors.ExamNotSave);
+    //        }
+    //    }
+    //    else
+    //    {
+    //        exam.Content = content; // Keep old content if no new file is provided
+    //    }
+    //    try
+    //    {
+    //        await _dbContext.SaveChangesAsync(cancellationToken);
+    //        return Result.Success(true);
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        _logger.LogError(ex, "Error updating exam");
+    //        return Result.Failure<bool>(ExamErrors.ExamUpdateError);
+    //    }
+    //}
+    //// delete Exam
+    //public async Task<Result<bool>> DeleteExamAsync(int id, CancellationToken cancellationToken = default)
+    //{
+    //    var exam = await _dbContext.Exams
+    //        .FirstOrDefaultAsync(e => e.Id == id, cancellationToken);
+    //    if (exam == null)
+    //    {
+    //        return Result.Failure<bool>(ExamErrors.ExamNotFoundError);
+    //    }
+    //    try
+    //    {
+    //        // Delete file if exists
+    //        if (!string.IsNullOrEmpty(exam.Content))
+    //        {
+    //            var filePath = Path.Combine(_filesPath, exam.Content);
+    //            if (File.Exists(filePath))
+    //            {
+    //                File.Delete(filePath);
+    //            }
+    //        }
+    //        _dbContext.Exams.Remove(exam);
+    //        await _dbContext.SaveChangesAsync(cancellationToken);
+    //        return Result.Success(true);
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        _logger.LogError(ex, "Error deleting exam");
+    //        return Result.Failure<bool>(ExamErrors.ExamDeleteError);
+    //    }
+    //}
 
     //add Teacher to StudyLevel  ==============================
     public async Task<Result<bool>> AddTeacherToStudyLevelAsync(int teacherId, int studyLevelId, CancellationToken cancellationToken = default)
@@ -540,20 +578,22 @@ public class AdminServices(
     //    await _dbContext.SaveChangesAsync(cancellationToken);
     //    return Result.Success(true);
     //}
-    //add Teacher to Course
+
+    //add Teacher to offline Course
     public async Task<Result<bool>> AddTeacherToCourseAsync(int teacherId, int courseId, CancellationToken cancellationToken = default)
     {
-        var teacher = await _dbContext.Teachers
-           .AnyAsync(t => t.Id == teacherId, cancellationToken);
-        if (!teacher)
+        var teacher = await _dbContext.TeacherCourses
+            .FirstOrDefaultAsync(t => t.TeacherId == teacherId && t.CourseId == courseId, cancellationToken);
+        if (teacher != null)
         {
-            return Result.Failure<bool>(TeacherErrors.TeacherNotFoundError);
+            return Result.Failure<bool>(TeacherErrors.TeacherAlreadyAssignedToCourseError);
         }
-        var course = await _dbContext.Courses
-            .AnyAsync(c => c.Id == courseId, cancellationToken);
-        if (!course)
+        // check course exists
+        var courseExists = await _dbContext.coursesPlans
+            .SingleOrDefaultAsync(c => c.CourseId == courseId  && c.PlanId == 1, cancellationToken);
+        if (courseExists == null)
         {
-            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
+            return Result.Failure<bool>(CourseErrors.CourseMustBeInOfflinePlanError);
         }
         var teacherCourse = new TeacherCourse
         {
@@ -947,6 +987,21 @@ public class AdminServices(
         {
             return Result.Failure<bool>(StudentErrors.StudentNotFoundError);
         }
+        if (student.PlanId == null)
+        {
+            return Result.Failure<bool>(StudentErrors.StudentNotEnrolledInOnlinePlan);
+        }
+        if ( (student.PlanId != 2 && student.PlanId != 3 ) || student.IsPayed == false)
+        {
+            return Result.Failure<bool>(StudentErrors.StudentNotEnrolledInOnlinePlan);
+        }
+        
+        //if (student.IsPayed == false)
+        //{
+        //    return Result.Failure<bool>(StudentErrors.StudentNotEnrolledInOnlinePlan);
+        //}
+
+        // Check if the school class exists
         var schoolClassExists = await _dbContext.school_Classes
             .AnyAsync(sc => sc.Id == schoolClassId, cancellationToken);
         if (!schoolClassExists)
@@ -1144,26 +1199,29 @@ public class AdminServices(
 
 
     // get all study levels and their school classes   
-    public async Task<Result<List<StudyLevelWithSchoolClasses>>> GetAllStudyLevelsWithSchoolClassesAsync(CancellationToken cancellationToken = default)
+    public async Task<Result<StudyLevelWithSchoolClasses>> GetAllStudyLevelsWithSchoolClassesAsync(int studyLevelId, CancellationToken cancellationToken = default)
     {
         var studyLevels = await _dbContext.StudyLevels
             .Include(sl => sl.School_Classes)
             .AsNoTracking()
-            .ToListAsync(cancellationToken);
-        if (studyLevels == null || !studyLevels.Any())
+            .SingleOrDefaultAsync(i => i.Id == studyLevelId, cancellationToken);
+
+        if (studyLevels == null)
         {
-            return Result.Failure<List<StudyLevelWithSchoolClasses>>(StudyLevelErrors.NoStudyLevelsFoundError);
+            return Result.Failure<StudyLevelWithSchoolClasses>(StudyLevelErrors.NoStudyLevelsFoundError);
         }
-        var result = studyLevels.Select(sl => new StudyLevelWithSchoolClasses
+
+        var result = new StudyLevelWithSchoolClasses
         {
-            Id = sl.Id,
-            Name = sl.Level,
-            SchoolClasses = sl.School_Classes.Select(sc => new Display_School_Class
+            Id = studyLevels.Id,
+            Name = studyLevels.Level,
+            SchoolClasses = studyLevels.School_Classes.Select(sc => new Display_School_Class
             {
                 Id = sc.Id,
-                Name = sc.Name
+                Name = sc.Name,
+                Capacity = sc.Capacity
             }).ToList()
-        }).ToList();
+        };
         return Result.Success(result);
     }
     // school class detiles
@@ -1172,13 +1230,21 @@ public class AdminServices(
     {
         // Get school class with all related data
         var schoolClass = await _dbContext.school_Classes
+
             .Include(sc => sc.StudyLevel)
                 .ThenInclude(sc => sc.Stage)
             .Include(sc => sc.Students)
                 .ThenInclude(s => s.User)
+            .Include(sc => sc.Students)
+                .ThenInclude(s => s.Plan)
             .Include(sc => sc.teaherAndSchoolClasses)
                 .ThenInclude(tsc => tsc.Teacher)
                     .ThenInclude(t => t.User)
+            .Include(sc => sc.teaherAndSchoolClasses)
+                .ThenInclude(tsc => tsc.Course)
+                    .ThenInclude(t => t.Semester)
+
+
             .AsNoTracking()
             .FirstOrDefaultAsync(sc => sc.Id == schoolClassId, cancellationToken);
 
@@ -1192,6 +1258,7 @@ public class AdminServices(
                     .ThenInclude(t => t.User)
             .Include(s => s.ScheduleTeacherCourses)
                 .ThenInclude(stc => stc.Course)
+                   .ThenInclude(c => c.Semester)
             .Where(s => s.School_ClassId == schoolClassId)
             .AsNoTracking()
             .ToListAsync(cancellationToken);
@@ -1202,27 +1269,41 @@ public class AdminServices(
             Id = schoolClass.Id,
             Name = schoolClass.Name,
             Stage = schoolClass.StudyLevel!.Stage?.Name ?? null!,
-            Capacity = schoolClass.Capacity,
+            Capacity = schoolClass.Capacity ?? null,
 
-            // Map teachers
-            classteachers = schoolClass.teaherAndSchoolClasses
-                .Select(tsc => new classteachers
-                {
-                    Id = tsc.TeacherId,
-                    Name = $"{tsc.Teacher.User.FirstName} {tsc.Teacher.User.SecondName} {(tsc.Teacher.User.ThirdName ?? string.Empty)}".Trim()
-                }).ToList(),
-
-            // Map students
             classStudents = schoolClass.Students
                 .Where(s => s.School_ClassId == schoolClassId && s.User.EmailConfirmed)
                 .Select(s => new classStudents
                 {
                     Id = s.Id,
-                    Name = $"{s.User.FirstName} {s.User.SecondName} {(s.User.ThirdName ?? string.Empty)}".Trim()
+                    Name = $"{s.User.FirstName} {s.User.SecondName} {(s.User.ThirdName ?? string.Empty)}".Trim(),
+                    Plan = s.Plan!.Name ?? null!,
                 }).ToList(),
 
         };
         result.courentStudents = result.classStudents.Count; // Current number of students
+
+        // Map courses
+        if (schoolClass.teaherAndSchoolClasses.Any())
+        {
+            result.semesterCourses = schoolClass.teaherAndSchoolClasses
+                 .GroupBy(tsc => tsc.Course.SemesterId)
+                 .OrderBy(g => g.Key)
+                 .Select(g => new SemesterCourses
+                 {
+                     SemesterId = g.Key,
+                     SemesterName = g.First().Course.Semester.Name,
+                     Courses = g.Select(tsc => new classtCourses
+                     {
+                         CourseId = tsc.CourseId,
+                         CourseNameName = tsc.Course.Name,
+                         TeacherName = $"{tsc.Teacher.User.FirstName} {tsc.Teacher.User.SecondName} {(tsc.Teacher.User.ThirdName ?? string.Empty)}".Trim(),
+                         TeacherId = tsc.TeacherId
+                     }).ToList()
+                 })
+                 .ToList();
+        }
+
 
         return Result.Success(result);
     }
@@ -1244,8 +1325,8 @@ public class AdminServices(
             .AsNoTracking()
             .FirstOrDefaultAsync(cancellationToken);
 
-         if (schedule == null)
-              return Result.Success(new classSchedule());
+        if (schedule == null)
+            return Result.Success(new classSchedule());
 
         var result = new classSchedule
         {
@@ -1261,7 +1342,9 @@ public class AdminServices(
                     CourseName = stc.Course.Name,
                     StartTime = stc.StartTime,
                     EndTime = stc.EndTime,
-                    Duration = stc.Duration
+                    Duration = stc.Duration,
+                    IsActive = stc.IsActive,
+                    LectureLink = stc.LectureLink
                 }).ToList()
         };
 
@@ -1306,16 +1389,18 @@ public class AdminServices(
                             // add first and scecend name and country and governorate
                             FirstName = worksheet.Cells[row, 1].Text.Trim(),
                             SecondName = worksheet.Cells[row, 2].Text.Trim(), // Assuming the second name is in the same cell as the first name
-                            Country = worksheet.Cells[row, 3].Text.Trim(),
-                            Governorate = worksheet.Cells[row, 4].Text.Trim(),
-
-                            BirthDate = DateOnly.FromDateTime(DateTime.Parse(worksheet.Cells[row, 5].Text)),
-                            // BirthDate = DateOnly.FromDateTime(DateTime.Parse(worksheet.Cells[row, 2].Text, CultureInfo.InvariantCulture)),
-                            Gender = worksheet.Cells[row, 6].Text.Trim(),
-                            Phone_Number = worksheet.Cells[row, 7].Text.Trim(),
-                            SSN = worksheet.Cells[row, 8].Text.Trim(),
-                            Email = worksheet.Cells[row, 9].Text.Trim(),
-                            Password = worksheet.Cells[row, 10].Text.Trim()
+                            ThirdName = worksheet.Cells[row, 3].Text.Trim(),
+                            Country = worksheet.Cells[row, 4].Text.Trim(),
+                            Governorate = worksheet.Cells[row, 5].Text.Trim(),
+                            BirthDate = DateOnly.FromDateTime(DateTime.Parse(worksheet.Cells[row, 6].Text)),
+                            Gender = worksheet.Cells[row, 7].Text.Trim(),
+                            Phone_Number = worksheet.Cells[row, 8].Text.Trim(),
+                            SSN = worksheet.Cells[row, 9].Text.Trim(),
+                            Email = worksheet.Cells[row, 10].Text.Trim(),
+                            Password = worksheet.Cells[row, 11].Text.Trim(),
+                            StageId = int.Parse(worksheet.Cells[row, 12].Text.Trim()),
+                            StudyLevelId = int.Parse(worksheet.Cells[row, 13].Text.Trim()),
+                            SemesterId = int.Parse(worksheet.Cells[row, 14].Text.Trim())
                         };
 
                         var validationResult = await validato.ValidateAsync(studentDto);
@@ -1335,6 +1420,21 @@ public class AdminServices(
                         if (await _dbContext.Users.AnyAsync(s => s.Email == studentDto.Email))
                         {
                             errors.Add($"Row {row}: Email {studentDto.Email} already exists");
+                            continue;
+                        }
+                        if (await _dbContext.Stages.AnyAsync(s => s.Id == studentDto.StageId))
+                        {
+                            errors.Add($"Row {row}: Stage {studentDto.StageId} Not exists");
+                            continue;
+                        }
+                        if (await _dbContext.StudyLevels.AnyAsync(s => s.Id == studentDto.StudyLevelId))
+                        {
+                            errors.Add($"Row {row}: Study Level {studentDto.StudyLevelId} Not exists");
+                            continue;
+                        }
+                        if (await _dbContext.Semesters.AnyAsync(s => s.Id == studentDto.SemesterId))
+                        {
+                            errors.Add($"Row {row}: Semester {studentDto.SemesterId} Not exists");
                             continue;
                         }
 
@@ -1492,14 +1592,17 @@ public class AdminServices(
     {
         var request = _httpContextAccessor.HttpContext?.Request;
 
+
         var query = _dbContext.Parents
             .Include(p => p.User)
-            .Where(p => p.ProofEmployment != null)
+            .Where(p => p.ProofEmployment != null && p.Job_DiscountIdApply != null && p.Job_DiscountNameApply != null)
             .Select(p => new ParentJobDiscountRequestDto
             {
                 ParentId = p.Id,
                 ParentName = $"{p.User.FirstName} {p.User.SecondName} {(p.User.ThirdName ?? string.Empty)}".Trim(),
-                ProofFile = $"{request!.Scheme}://{request.Host}/GetStaticFiles/files/{p.ProofEmployment}"
+                ProofFile = $"{request!.Scheme}://{request.Host}/GetStaticFiles/files/{p.ProofEmployment}",
+                JobDiscountId = p.Job_DiscountIdApply,
+                JobDiscountName = p.Job_DiscountNameApply ?? null,
             });
 
         var result = await PaginatedList<ParentJobDiscountRequestDto>.CreateAsync(query, filters.PageNumber, filters.PageSize, cancellationToken);
@@ -1524,15 +1627,30 @@ public class AdminServices(
 
         try
         {
+            // delete it from job discount request table
+            parent.Job_DiscountIdApply = null;
+            parent.Job_DiscountNameApply = null;
+            // delete the proof file if it exists
+            //if (!string.IsNullOrEmpty(parent.ProofEmployment))
+            //{
+            //    var proofPath = Path.Combine(_filesPath, parent.ProofEmployment);
+            //    if (File.Exists(proofPath))
+            //    {
+            //        File.Delete(proofPath);
+            //    }
+            //}
+            //parent.ProofEmployment = null; // Clear the proof file
+
             // Mark as accepted (add a property like IsJobDiscountAccepted if not present)
             parent.IsJobDiscountAccepted = true;
             parent.Job_DiscountId = jobId;
+
             await _dbContext.SaveChangesAsync(cancellationToken);
 
             // Send notification email
             var email = parent.User.Email;
             var subject = "Job Discount Request Approved";
-            var content = $"Dear {parent.User.FirstName},\n\nYour job discount request has been approved.";
+            var content = $"Dear {parent.User.FirstName},\n\nYour job discount request has been approved in{parent.Job_Discount!.Job} job.";
             BackgroundJob.Enqueue(() => emailService.SendEmailAsync(email, subject, content));
 
             return Result.Success(true);
@@ -1558,9 +1676,23 @@ public class AdminServices(
 
         try
         {
+            // delete it from job discount request table
+            parent.Job_DiscountIdApply = null;
+            parent.Job_DiscountNameApply = null;
+            // delete the proof file if it exists
+            if (!string.IsNullOrEmpty(parent.ProofEmployment))
+            {
+                var proofPath = Path.Combine(_filesPath, parent.ProofEmployment);
+                if (File.Exists(proofPath))
+                {
+                    File.Delete(proofPath);
+                }
+            }
+            parent.ProofEmployment = null; // Clear the proof file
             // Mark as rejected (add a property like IsJobDiscountAccepted if not present)
             parent.IsJobDiscountAccepted = false;
             parent.Job_DiscountId = null;
+
             await _dbContext.SaveChangesAsync(cancellationToken);
 
             // Send notification email
@@ -1655,7 +1787,7 @@ public class AdminServices(
             .Include(i => i.StudyLevel)
                .ThenInclude(sl => sl.Students)
                  .ThenInclude(s => s.User)
-            .Where ( i => i.PlanId == 2)
+            .Where(i => i.PlanId == 2)
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
@@ -1676,10 +1808,10 @@ public class AdminServices(
                     Name = $"{s.User.FirstName} {s.User.SecondName} {(s.User.ThirdName ?? string.Empty)}".Trim(),
                     Photo = string.IsNullOrEmpty(s.User.Photo) ? null :
                         $"{_httpContextAccessor.HttpContext!.Request.Scheme}://{_httpContextAccessor.HttpContext.Request.Host}/GetStaticFiles/images/{s.User.Photo}",
-                 
+
                 }).ToList()
         }).ToList();
-        var stude = 5;  
+        var stude = 5;
         return Result.Success(result);
     }
     // display student in each study level in onlin Courses
@@ -1687,11 +1819,11 @@ public class AdminServices(
     {
         // Assuming you have a DbContext named 'context'
         var studentsInOnlineCourses = await _dbContext.Students
-            .Where(s => s.PlanId == 3) // Filter by PlanId
             .Include(s => s.StudyLevel)
             .Include(s => s.User)
             .Include(s => s.StudentCourses)
                 .ThenInclude(sc => sc.Course)
+            .Where(s => s.PlanId == 3 && s.School_ClassId == null && s.StudentCourses.Any()) // Filter by PlanId
             .ToListAsync(cancellationToken);
 
         // Grouping by StudyLevel and then by Course
@@ -1699,7 +1831,7 @@ public class AdminServices(
             .GroupBy(s => s.StudyLevel)
             .Select(levelGroup => new StudyLevelStudentsToCoursesDto
             {
-                Id = levelGroup.Key.Id,
+                // Id = levelGroup.Key.Id,
                 Level = levelGroup.Key.Level,
                 coursesAndStudents = levelGroup
                     .SelectMany(s => s.StudentCourses)
@@ -1725,25 +1857,28 @@ public class AdminServices(
     public async Task<Result<AddStudentToSchoolClassInOnlinPlanResponse>> AddStudentToSchoolClassInOnlinPlanAsync
         (AddStudentToSchoolClass request, CancellationToken cancellationToken = default)
     {
-        
 
-        if (request.studentDatas == null || !request.studentDatas.Any() )
+
+        if (request.studentDatas == null || !request.studentDatas.Any())
         {
             return Result.Failure<AddStudentToSchoolClassInOnlinPlanResponse>(StudentErrors.NoStudentsFoundInSchoolEnd);
         }
         var schoolClass = await _dbContext.school_Classes
             .Include(i => i.Students)
-            .SingleOrDefaultAsync(sc => sc.Id == request.SchoolClassId , cancellationToken);
+            .SingleOrDefaultAsync(sc => sc.Id == request.SchoolClassId, cancellationToken);
         if (schoolClass == null)
         {
             return Result.Failure<AddStudentToSchoolClassInOnlinPlanResponse>(SchoolClassErrors.SchoolClassNotFoundError);
         }
-        // Use null-coalescing operator to ensure Students is not null
-        int currentStudentCount = schoolClass.Students?.Count() ?? 0;
-        if ((schoolClass.Capacity - currentStudentCount) < request.studentDatas.Count())
+        // check  class Capacity Before adding students
+        if (schoolClass.Capacity > 0 && schoolClass.Capacity != null)
         {
-            return Result.Failure<AddStudentToSchoolClassInOnlinPlanResponse>(SchoolClassErrors.SchoolClassCapacityWasFullError);
+            int currentStudentCount = schoolClass.Students?.Count() ?? 0;
+            if ((schoolClass.Capacity - currentStudentCount) < request.studentDatas.Count())
+            {
+                return Result.Failure<AddStudentToSchoolClassInOnlinPlanResponse>(SchoolClassErrors.SchoolClassCapacityWasFullError);
 
+            }
         }
         // Loop through each student ID and add them to the class
         var response = new AddStudentToSchoolClassInOnlinPlanResponse();
@@ -1758,19 +1893,19 @@ public class AdminServices(
                 continue;
             }
             // Check if the student is already in a class or if the class is full
-             if (student.School_ClassId != null)
+            if (student.School_ClassId != null)
             {
                 response.countFailed++;
                 response.Errors!.Add($"Student name {item.Name} is already in a class.");
                 continue;
             }
-             if (student.PlanId != 2)
+            if (student.PlanId != 2 && student.PlanId != 3)
             {
                 response.countFailed++;
-                response.Errors!.Add($"Student name {item.Name} not in onlin plan .");
+                response.Errors!.Add($"Student name {item.Name} is not enrolled in either onlin Plan or Plan onlin courses .");
                 continue;
             }
-             if (schoolClass.StudyLevelId != student.StudyLevelId)
+            if (schoolClass.StudyLevelId != student.StudyLevelId)
             {
                 response.countFailed++;
                 response.Errors!.Add($"Student {item.Name} is in a different Study level than the Study level for this Class.");
@@ -1782,6 +1917,15 @@ public class AdminServices(
                 response.Errors!.Add($"Student {item.Name} is not payed this plan price .");
                 continue;
             }
+            if (student.PlanId == 3)
+            {
+                if (student.StudentCourses.Any(sc => sc.IsPayed != true))
+                {
+                    response.countFailed++;
+                    response.Errors!.Add($"Student {item.Name} is not payed course price .");
+                    continue;
+                }
+            }
             else
             {
                 response.countSuccess++;
@@ -1790,7 +1934,7 @@ public class AdminServices(
         }
         try
         {
-           
+
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(response);
         }
@@ -1821,11 +1965,12 @@ public class AdminServices(
         {
             return Result.Failure<AddStudentToTeacherInPlanResponse>(TeacherErrors.TeacherNotFoundError);
         }
-        
+
 
         // 3. Check if course exists and is in Plan 3
         var course = await _dbContext.Courses
-            .Include(c => c.Plan)  // Include the plan details
+            .Include(i => i.CoursesPlans)
+             .ThenInclude(c => c.Plan)  // Include the plan details
             .SingleOrDefaultAsync(c => c.Id == request.courseId, cancellationToken);
 
         if (course == null)
@@ -1833,7 +1978,7 @@ public class AdminServices(
             return Result.Failure<AddStudentToTeacherInPlanResponse>(CourseErrors.CourseNotFoundError);
         }
 
-        if (course.PlanId != 3)
+        if (!course.CoursesPlans.Any(cp => cp.PlanId == 3))
         {
             return Result.Failure<AddStudentToTeacherInPlanResponse>(TeacherErrors.CourseNotInPlanError);
         }
@@ -1879,7 +2024,7 @@ public class AdminServices(
                 response.Errors!.Add($"Student {item.Name} is already enrolled in this course.");
                 continue;
             }
-            if (student.StudentCourses.Any(sc => sc.CourseId == request.courseId && !sc.IsPayed))
+            if (student.StudentCourses.Any(sc => sc.CourseId == request.courseId && sc.IsPayed != true))
             {
                 response.countFailed++;
                 response.Errors!.Add($"Student {item.Name} is not payed this course price .");
@@ -1889,14 +2034,6 @@ public class AdminServices(
             // 6. Create student-course relationship
 
             student.StudentCourses.SingleOrDefault(i => i.CourseId == request.courseId)!.TeacherId = teacher.Id;
-
-            //var studentCourse = new StudentCourse
-            //{
-            //    StudentId = student.Id,
-            //    TeacherId = teacher.Id,
-            //    CourseId = request.courseId,
-            //    IsPayed = student.IsPayed
-            //};
 
             response.countSuccess++;
         }
@@ -1910,36 +2047,97 @@ public class AdminServices(
             _logger.LogError(ex, "Error adding student to teacher's course");
             return Result.Failure<AddStudentToTeacherInPlanResponse>(StudentErrors.StudentNotSavedError);
         }
+
     }
-}
 
 
-public class AddStudentToSchoolClassInOnlinPlanResponse
-{
-    public int countSuccess { get; set; } = 0;
-    public int countFailed { get; set; } = 0;
-    public List<string>? Errors { get; set; } = new List<string>();
+
+    // display all level and semester by ( planid , academicYearId)
+    public async Task<Result<AllPlansLevelsSemestersDto>> GetAllPlansLevelsSemesters(int planId, int academicYearId, CancellationToken cancellationToken)
+    {
+        // Get plan with study levels
+        var plan = await _dbContext.Plans
+            .Include(p => p.Plans_Levels)
+                .ThenInclude(pl => pl.StudyLevel)
+            .FirstOrDefaultAsync(p => p.Id == planId, cancellationToken);
+
+        if (plan == null)
+            return Result.Failure<AllPlansLevelsSemestersDto>(PlanErrors.PlanNotFoundError);
+
+        // Get academic year
+        var academicYear = await _dbContext.AcademicYears
+            //.Include(ay => ay.academicYearSemesters)
+            //    .ThenInclude(ays => ays.Semester)
+            .FirstOrDefaultAsync(ay => ay.Id == academicYearId, cancellationToken);
+        if (academicYear == null)
+            return Result.Failure<AllPlansLevelsSemestersDto>(AcademicYearErrors.AcademicYearNotFoundError);
+
+        var semesters = await _dbContext.Semesters.Select(i => new AllCoursesDto_StudyLevel_Semester
+        {
+            Id = i.Id,
+            Name = i.Name
+        }).ToListAsync(cancellationToken);
+
+        var result = new AllPlansLevelsSemestersDto
+        {
+            planId = plan.Id,
+            planName = plan.Name,
+            academicYearId = academicYear.Id,
+            academicYearName = $"{academicYear.StartDate.Year} - {academicYear.EndDate.Year}",
+            Levels = plan.Plans_Levels
+                .Select(pl => new AllCoursesDto_StudyLevel
+                {
+                    Id = pl.StudylevelId,
+                    Name = pl.StudyLevel.Level,
+                    semesters = semesters
+                        .Select(ays => new AllCoursesDto_StudyLevel_Semester
+                        {
+                            Id = ays.Id,
+                            Name = ays.Name,
+                        })
+                        .OrderBy(s => s.Id)
+                        .ToList()
+                })
+                .OrderBy(l => l.Name)
+                .ToList()
+        };
+
+        return Result.Success(result);
+    }
+    // Active or Deactivate Academic Year
+    public async Task<Result<bool>> UpdateAcademicYearStatus(int academicYearId, CancellationToken cancellationToken = default)
+    {
+        var academicYear = await _dbContext.AcademicYears
+            .SingleOrDefaultAsync(ay => ay.Id == academicYearId, cancellationToken);
+        if (academicYear == null)
+        {
+            return Result.Failure<bool>(AcademicYearErrors.AcademicYearNotFoundError);
+        }
+        // Activate or Deactivate Academic Year
+        academicYear.IsCurrent = !academicYear.IsCurrent;
+        // If activating, deactivate all other academic years
+
+        var otherAcademicYears = await _dbContext.AcademicYears
+            .Where(ay => ay.Id != academicYearId)
+            .ToListAsync(cancellationToken);
+        foreach (var otherYear in otherAcademicYears)
+        {
+            otherYear.IsCurrent = false;
+        }
+
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return Result.Success(true);
+        }
+        catch (Exception ex)
+        {
+           // _logger.LogError(ex, "Error updating academic year status");
+            return Result.Failure<bool>(AcademicYearErrors.AcademicYearUpdateError);
+        }
+    }
+
+
+
 }
-public class AddStudentToSchoolClass
-{
-    public List<StudentData> studentDatas { get; set; } = new List<StudentData>();
-    public int SchoolClassId { get; set; }
-}
-public class StudentData
-{
-    public int Id { get; set; }
-    public string Name { get; set; }
-}
-public class AddStudentToTeacherInPlanResponse
-{
-    public int countSuccess { get; set; } = 0;
-    public int countFailed { get; set; } = 0;
-    public List<string>? Errors { get; set; } = new List<string>();
-}
-// Request and Response classes
-public class AddStudentToTeacherRequest
-{
-    public List<StudentData> studentDatas { get; set; } = new List<StudentData>();
-    public int TeacherId { get; set; }
-    public int courseId { get; set; }
-}
+

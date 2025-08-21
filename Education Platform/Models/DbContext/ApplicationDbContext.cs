@@ -21,6 +21,7 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
 
 
     // Main entities
+    public DbSet<CoursesPlan> coursesPlans { get; set; }
     public DbSet<AcademicYearSemester> academicYearSemesters { get; set; }
     public DbSet<ContactUs> contactUs { get; set; }
     public DbSet<School_Class> school_Classes { get; set; }
@@ -37,8 +38,7 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
     public DbSet<AcademicYear> AcademicYears { get; set; }
     public DbSet<AcademicSchedule> AcademicSchedules { get; set; }
     public DbSet<Stage> Stages { get; set; }
-    public DbSet<Exam> Exams { get; set; }
-    public DbSet<Roles> Roles  { get; set; }
+
     public DbSet<User> Users { get; set; }
 
 
@@ -46,16 +46,12 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
 
     public DbSet<CourseCartoon_video> courseCartoon_Videos { get; set; }
 
-    public DbSet<TeaherAndSchoolClasses> teaherAndSchoolClasses { get; set; }
 
-    public DbSet<StudentExam> StudentExams { get; set; }
     public DbSet<StudentAttendance> studentAttendances { get; set; }
-    public DbSet<TeacherExam> TeacherExams { get; set; }
     public DbSet<ScheduleTeacherCourse> ScheduleTeacherCourses { get; set; }
     public DbSet<TeacherStudyLevel> TeacherStudyLevels { get; set; }
   //  public DbSet<TeacherSemester> TeacherSemesters { get; set; }
     public DbSet<TeacherCourse> TeacherCourses { get; set; }
-    public DbSet<AcademicYearCourse> AcademicYearCourses { get; set; }
     public DbSet<StudentCourse> StudentCourses { get; set; }
     public DbSet<CourseDetail> CourseDetails { get; set; }
     public DbSet<Plans_Levels> plans_Levels { get; set; }

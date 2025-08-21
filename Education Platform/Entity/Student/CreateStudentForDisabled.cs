@@ -16,6 +16,10 @@ public class CreateStudentForDisabled
     [Required]
     public int StudyLevelId { get; set; }
     [Required]
+    public int semesterId { get; set; } // The semester in which the student is being enrolled
+    
+    [Required]
+
     public int ParentId { get; set; }
 
     [Required]

@@ -20,10 +20,7 @@ public class StudentConfiguration : IEntityTypeConfiguration<Student>
             .HasForeignKey(s => s.PlanId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne(s => s.AcademicYear)
-            .WithMany(a => a.Students)
-            .HasForeignKey(s => s.AcademicYearId)
-            .OnDelete(DeleteBehavior.Restrict);
+
 
         builder.HasOne(s => s.StudyLevel)
             .WithMany(sl => sl.Students)

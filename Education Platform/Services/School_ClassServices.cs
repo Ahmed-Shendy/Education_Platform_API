@@ -13,7 +13,7 @@ public class School_ClassServices(ApplicationDbContext applicationDbContext) : I
         var schoolClass = new School_Class
         {
             Name = request.Name,
-            Capacity = request.Capacity,
+            Capacity = request.Capacity ?? null,
             StudyLevelId = request.StudyLevelId, // Assuming StudyLevelId is part of CreateSchoolClass
         };
         await _dbContext.school_Classes.AddAsync(schoolClass, cancellationToken);
@@ -32,7 +32,7 @@ public class School_ClassServices(ApplicationDbContext applicationDbContext) : I
         }
         // Update properties
         schoolClass.Name = request.Name;
-        schoolClass.Capacity = request.Capacity;
+        schoolClass.Capacity = request.Capacity ?? null;
         schoolClass.StudyLevelId = request.StudyLevelId; // Assuming StudyLevelId is part of UpdateSchoolClass
         try
         {

@@ -8,5 +8,4 @@ public class Admin
     public string? UserId { get; set; }
     public User? User { get; set; }
 
-    public ICollection<AdminRoles>? AdminRoles { get; set; } = [];
 }

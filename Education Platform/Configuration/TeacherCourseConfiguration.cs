@@ -19,6 +19,12 @@ public class TeacherCourseConfiguration : IEntityTypeConfiguration<TeacherCourse
             .WithMany(c => c.TeacherCourses)
             .HasForeignKey(tc => tc.CourseId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Optional: If School_ClassId can be null, you might want to handle it accordingly
+        builder.HasOne(tc => tc.School_Class)
+            .WithMany(sc => sc.teaherAndSchoolClasses)
+            .HasForeignKey(tc => tc.School_ClassId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
 

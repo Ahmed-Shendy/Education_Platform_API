@@ -52,8 +52,7 @@ public class EnrollStudentInPlanCourse
     public int studentId { get; set; } // The student being enrolled in the plan
     [Required]
     public int parentId { get; set; } // The parent who is enrolling the student
-    [Required]
-    public int semesterId { get; set; } // The semester in which the student is being enrolled
+
 
     public string? DiscountCode { get; set; } = string.Empty; // Optional discount code for the plan enrollment
 
@@ -109,5 +108,18 @@ public class OnlineCourseDetails
     public decimal Price { get; set; }
     public decimal? Discount { get; set; } = 0.0m;
     public decimal FinalPrice => Price - (Price * (Discount ?? 0.0m));
+
+}
+
+public class EnrollStudentInCourseOffline
+{
+    [Required]
+    public int PlanId { get; set; }
+    [Required]
+    public int studentId { get; set; } // The student being enrolled in the plan
+    [Required]
+    public int courseId { get; set; } // The parent who is enrolling the student
+    [Required]
+    public int teacherId { get; set; } // The teacher who is teaching the course
 
 }

@@ -8,7 +8,7 @@ public class CourseDetailConfiguration : IEntityTypeConfiguration<CourseDetail>
 {
     public void Configure(EntityTypeBuilder<CourseDetail> builder)
     {
-        builder.HasKey(cd => new { cd.CourseId, cd.Lecture , cd.School_ClassId });
+        builder.HasKey(cd => cd.Id);
 
         builder.HasOne(cd => cd.Course)
             .WithMany(c => c.CourseDetails)
@@ -16,9 +16,9 @@ public class CourseDetailConfiguration : IEntityTypeConfiguration<CourseDetail>
             .OnDelete(DeleteBehavior.Cascade);
 
 
-        builder.HasOne(cd => cd.School_Class)
-            .WithMany(sc => sc.courseDetails)
-            .HasForeignKey(cd => cd.School_ClassId)
-            .OnDelete(DeleteBehavior.Cascade);
+        //builder.HasOne(cd => cd.School_Class)
+        //    .WithMany(sc => sc.courseDetails)
+        //    .HasForeignKey(cd => cd.School_ClassId)
+        //    .OnDelete(DeleteBehavior.Cascade);
     }
 }

@@ -37,7 +37,8 @@ public class SharedServices(
         return await _dbcontext.AcademicYears.AsNoTracking().Select(i => new All_AcademicYears
         {
             Id = i.Id,
-            Date = $"{i.StartDate.Year} - {i.EndDate.Year}" 
+            Date = $"{i.StartDate.Year} - {i.EndDate.Year}" ,
+            IsCurrent = i.IsCurrent
         }).ToListAsync(cancellationToken); // Ensure to call ToList() to execute the query and return a list
     }
 
@@ -88,17 +89,18 @@ public class SharedServices(
     // display teacher by name and School_ClassId
     public async Task<List<Display_Teacher>> GetTeachersByClassIdAndNameAsync( string name , int schoolClassId, CancellationToken cancellationToken = default)
     {
-        var teachers = await _dbcontext.Teachers.Include(t => t.User).Include(i => i.teaherAndSchoolClasses)
+        var teachers = await _dbcontext.Teachers.Include(t => t.User).Include(i => i.TeacherCourses)
           .Where(t => ( t.User.FirstName.Contains(name) ||
                        t.User.SecondName.Contains(name) ||
                        (t.User.ThirdName != null && t.User.ThirdName.Contains(name)))                  
                        && 
-                       t.teaherAndSchoolClasses
+                       t.TeacherCourses
                        .Where(j => j.School_ClassId == schoolClassId)
                        .Any()
           )
           .AsNoTracking()
           .ToListAsync(cancellationToken);
+
         var requests = _httpContextAccessor.HttpContext?.Request;
 
         return teachers.Select(t => new Display_Teacher
@@ -111,8 +113,8 @@ public class SharedServices(
     // all teachers in school class by School_ClassId
         public async Task<List<Display_Teacher>> GetTeachersByClassIdAsync(int schoolClassId, CancellationToken cancellationToken = default)
     {
-        var teachers = await _dbcontext.Teachers.Include(t => t.User).Include(i => i.teaherAndSchoolClasses)
-            .Where(t => t.teaherAndSchoolClasses.Any(j => j.School_ClassId == schoolClassId))
+        var teachers = await _dbcontext.Teachers.Include(t => t.User).Include(i => i.TeacherCourses)
+            .Where(t => t.TeacherCourses.Any(j => j.School_ClassId == schoolClassId))
             .AsNoTracking()
             .ToListAsync(cancellationToken);
         var requests = _httpContextAccessor.HttpContext?.Request;
@@ -127,36 +129,44 @@ public class SharedServices(
     // all teachers in Study level by studyLevelId
     public async Task<List<Display_Teacher>> GetTeachersByStudyLevelAsync(int studyLevelId, CancellationToken cancellationToken = default)
     {
-        var teachers = await _dbcontext.Teachers.Include(t => t.User).Include(i => i.TeacherStudyLevels)
-            .Where(t => t.TeacherStudyLevels.Any(j => j.StudyLevelId == studyLevelId))
-            .AsNoTracking()
-            .ToListAsync(cancellationToken);
+        //var teachers = await _dbcontext.Teachers.Include(t => t.User).Include(i => i.TeacherStudyLevels)
+        //    .Where(t => t.TeacherStudyLevels.Any(j => j.StudyLevelId == studyLevelId))
+        //    .AsNoTracking()
+        //    .ToListAsync(cancellationToken);
+        var teachers = await _dbcontext.TeacherStudyLevels
+            .Include(tsl => tsl.Teacher).ThenInclude(i => i.User)
+           .Where(j => j.StudyLevelId == studyLevelId)
+           .AsNoTracking()
+           .ToListAsync(cancellationToken);
+
         var requests = _httpContextAccessor.HttpContext?.Request;
-        return teachers.Select(t => new Display_Teacher
+        return teachers.Select(tsl => new Display_Teacher
         {
-            Id = t.Id,
-            Name = $"{t.User.FirstName} {t.User.SecondName} {(t.User.ThirdName != null ? t.User.ThirdName : string.Empty)}".Trim(),
-            ImageUrl = $"{requests!.Scheme}://{requests.Host}/GetStaticFiles/images/{t.User.Photo}"
+            Id = tsl.Teacher.Id,
+            Name = $"{tsl.Teacher.User.FirstName} {tsl.Teacher.User.SecondName} {(tsl.Teacher.User.ThirdName != null ? tsl.Teacher.User.ThirdName : string.Empty)}".Trim(),
+            ImageUrl = $"{requests!.Scheme}://{requests.Host}/GetStaticFiles/images/{tsl.Teacher.User.Photo}"
         }).ToList();
     }
     // all teachers  by courseId
     public async Task<List<Display_Teacher>> GetTeachersByCourseIdAsync(int courseId, CancellationToken cancellationToken = default)
     {
-        var teachers = await _dbcontext.Teachers.Include(t => t.User).Include(i => i.TeacherCourses)
-            .Where(t => t.TeacherCourses.Any(j => j.CourseId == courseId))
+        //var teachers = await _dbcontext.Teachers.Include(t => t.User).Include(i => i.TeacherCourses)
+        //    .Where(t => t.TeacherCourses.Any(j => j.CourseId == courseId))
+        //    .AsNoTracking()
+        //    .ToListAsync(cancellationToken);
+
+        var teachers = await _dbcontext.TeacherCourses.Include(tc => tc.Teacher).ThenInclude(i => i.User)
+            .Where(j => j.CourseId == courseId)
             .AsNoTracking()
             .ToListAsync(cancellationToken);
         var requests = _httpContextAccessor.HttpContext?.Request;
-        return teachers.Select(t => new Display_Teacher
+        return teachers.Select(tc => new Display_Teacher
         {
-            Id = t.Id,
-            Name = $"{t.User.FirstName} {t.User.SecondName} {(t.User.ThirdName != null ? t.User.ThirdName : string.Empty)}".Trim(),
-            ImageUrl = $"{requests!.Scheme}://{requests.Host}/GetStaticFiles/images/{t.User.Photo}"
+            Id = tc.Teacher.Id,
+            Name = $"{tc.Teacher.User.FirstName} {tc.Teacher.User.SecondName} {(tc.Teacher.User.ThirdName != null ? tc.Teacher.User.ThirdName : string.Empty)}".Trim(),
+            ImageUrl = $"{requests!.Scheme}://{requests.Host}/GetStaticFiles/images/{tc.Teacher.User.Photo}"
         }).ToList();
     }
-
-
-
 
     // display student by name
     public async Task<List<Display_Teacher>> GetStudentsByNameAsync(string name, CancellationToken cancellationToken = default)
@@ -201,9 +211,33 @@ public class SharedServices(
             Job = jd.Job,
         }).ToListAsync(cancellationToken);
     }
+    // Display All Courses in school class by School_ClassId
+    public async Task<List<Display_Course>> GetCoursesBySchoolClassIdAsync(int schoolClassId, CancellationToken cancellationToken = default)
+    {
+        var courses = await _dbcontext.TeacherCourses
+            .Include(i => i.Course)
+            .AsNoTracking()
+            .Where(c => c.School_ClassId == schoolClassId)
+            .Select( i => new Display_Course
+            {
+                Id = i.CourseId,
+                Name = i.Course.Name,
+            }).ToListAsync(cancellationToken);
+        return courses;
+    }
 
-
-
+    // All courses by study level and semester
+    public async Task<List<Display_Course>> GetCoursesByStudyLevelAndSemesterAsync(int studyLevelId, int semesterId, CancellationToken cancellationToken = default)
+    {
+        return await _dbcontext.Courses .Include( i => i.AcademicYear)
+            .Where(c => c.StudyLevelId == studyLevelId && c.SemesterId == semesterId && c.AcademicYear.IsCurrent == true)
+            .AsNoTracking()
+            .Select(c => new Display_Course
+            {
+                Id = c.Id,
+                Name = c.Name,
+            }).ToListAsync(cancellationToken);
+    }
 
 }
 

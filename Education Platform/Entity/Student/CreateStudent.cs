@@ -19,6 +19,8 @@ public class CreateStudent
     public int StudyLevelId { get; set; }
 
     [Required]
+    public int semesterId { get; set; } = 1; // The semester in which the student is being enrolled
+    [Required]
     public int ParentId { get; set; }
 
     public string Gender { get; set; }
@@ -63,8 +65,88 @@ public class CoursesAndStudentsEnroole
 }
 public class StudyLevelStudentsToCoursesDto
 {
-    public int Id { get; set; }
+    //public int Id { get; set; }
     public string Level { get; set; } = null!;
     public List<CoursesAndStudentsEnroole> coursesAndStudents { get; set; } = new();
 
+}
+
+
+
+
+public class StudentProfile
+{
+    //   public int Id { get; set; }
+
+    public string? Last_educational_qualification { get; set; }
+    public string? Medical_reports { get; set; }
+    public string? Photo { get; set; }
+    public string? Phone_Number { get; set; }
+    public bool? IsDisabled { get; set; }
+    public bool IsPayed { get; set; } = false; // Indicates if the student has paid their fees
+
+    // Navigation properties
+    public string Email { get; set; }
+    public string Password { get; set; }
+    public string FullName { get; set; }
+
+    public DateOnly BirthDate { get; set; }
+    public string SSN { get; set; } // Social Security Number
+    public string? Country { get; set; }
+    public string? Governorate { get; set; }
+    public string? Gender { get; set; }
+
+    public int? ParentId { get; set; }
+    public string? ParentName { get; set; }
+
+    public string? Plan { get; set; }
+
+    public int? planId { get; set; }
+
+    public string? StudyLevel { get; set; }
+
+    public string? Stage { get; set; }
+
+    // add School_Class
+    public int? School_ClassId { get; set; }
+    public string? school_Class { get; set; }
+
+
+
+    //public ICollection<AllStudentExam> allStudentExams { get; set; } = [];
+    // public ICollection<StudentCourse> StudentCourses { get; set; } = new List<StudentCourse>();
+    // public ICollection<StudentAttendance> studentAttendances { get; set; } = new List<StudentAttendance>();
+
+
+}
+
+
+public class AddStudentToSchoolClassInOnlinPlanResponse
+{
+    public int countSuccess { get; set; } = 0;
+    public int countFailed { get; set; } = 0;
+    public List<string>? Errors { get; set; } = new List<string>();
+}
+public class AddStudentToSchoolClass
+{
+    public List<StudentData> studentDatas { get; set; } = new List<StudentData>();
+    public int SchoolClassId { get; set; }
+}
+public class StudentData
+{
+    public int Id { get; set; }
+    public string Name { get; set; }
+}
+public class AddStudentToTeacherInPlanResponse
+{
+    public int countSuccess { get; set; } = 0;
+    public int countFailed { get; set; } = 0;
+    public List<string>? Errors { get; set; } = new List<string>();
+}
+// Request and Response classes
+public class AddStudentToTeacherRequest
+{
+    public List<StudentData> studentDatas { get; set; } = new List<StudentData>();
+    public int TeacherId { get; set; }
+    public int courseId { get; set; }
 }

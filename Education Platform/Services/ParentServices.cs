@@ -92,7 +92,7 @@ public class ParentServices(
         // sending email to user
 
         var emailContent = $"Dear {user.FirstName},\r\n\r\nWe’re delighted to welcome you and your child to [Education Platform], our safe and engaging learning platform designed for preschool and primary school students.\r\n\r\nWhy Choose Us?\r\n✅ Personalized Learning: Fun, age-appropriate lessons for Kindergarten & Primary levels\r\n✅ Interactive Activities: Games, videos, and quizzes that make learning exciting\r\n✅ Parent Dashboard: Track your child’s progress in real-time\r\n✅ Safe & Secure: A child-friendly digital environment\r\n\r\nHow to Get Started:\r\n1️⃣ Log in to your parent account\r\n2️⃣ Explore our Preschool (KG) or Primary learning paths\r\n3️⃣ Let your child discover joyful learning!\r\n\r\n\r\n\r\nWe’re here to support your child’s educational journey every step of the way.\r\n\r\nBest regards, .";
-        var Subject = "🌟 Welcome to [Platform Name] – Where Young Minds Shine!";
+        var Subject = "🌟 Welcome to Edu-Smart.Ai – Where Young Minds Shine!";
         BackgroundJob.Enqueue(() => emailService.SendEmailAsync(user.Email, Subject, emailContent));
 
         await _dbContext.Parents.AddAsync(parent, cancellationToken);
@@ -149,7 +149,7 @@ public class ParentServices(
         }
 
         // Check if email is being changed and if new email already exists
-        if (parent.User!.Email != request.Email)
+        if (parent.User!.Email != request.Email)    
         {
             var emailExists = await _dbContext.Users
                 .AnyAsync(u => u.Email == request.Email && u.Id != parent.UserId, cancellationToken);
@@ -359,7 +359,7 @@ public class ParentServices(
         result.allJob_Discount = await _dbContext.job_Discounts
             .Select(j => new AllJob_Discount
             {
-                //id = j.Id,
+                id = j.Id,
                 Job = j.Job,
                 Discount = j.Discount,
                 Mex_Students = j.Mex_Students
@@ -370,23 +370,37 @@ public class ParentServices(
     // upload parent ProofEmployment file
     public async Task<Result> UploadParentProofEmploymentAsync(uploadParentFile uploadParentFile , CancellationToken cancellationToken = default)
     {
-        var parent = await _dbContext.Parents.SingleOrDefaultAsync(p => p.Id == uploadParentFile.id, cancellationToken);
+        var parent = await _dbContext.Parents.SingleOrDefaultAsync(p => p.Id == uploadParentFile.Parentid, cancellationToken);
         if (parent == null)
             return Result.Failure(ParentErrors.ParentNotFoundError);
+        if (parent.Job_DiscountId != null || parent.IsJobDiscountAccepted)
+            return Result.Failure(ParentErrors.ParentAlreadyHaveJobDiscountError);
+
+        var CheckJobId = await _dbContext.job_Discounts.SingleOrDefaultAsync(i => i.Id == uploadParentFile.JobDiscountId);
+        if (CheckJobId == null)
+            return Result.Failure(JobDiscountErrors.JobDiscountNotFoundError);
+
 
         // Ensure the images directory exists
         try
         {
+            // save file to the files directory
             var filePath = Path.Combine(_filesPath, uploadParentFile.ProofEmploymentFile.FileName);
             using var FileStream = File.Create(filePath);
             await uploadParentFile.ProofEmploymentFile.CopyToAsync(FileStream, cancellationToken);
+ 
+            
             parent.ProofEmployment = uploadParentFile.ProofEmploymentFile.FileName;
+            parent.Job_DiscountIdApply = uploadParentFile.JobDiscountId;
+            parent.Job_DiscountNameApply = uploadParentFile.JobDiscountName;
+
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success();
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error uploading parent proof of employment file");
+           
+            //_logger.LogError(ex, "Error uploading parent proof of employment file");
             return Result.Failure(UserErrors.FileUploadError);
         }
     }

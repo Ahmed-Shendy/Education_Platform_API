@@ -16,3 +16,16 @@ public class ParentConfiguration : IEntityTypeConfiguration<Parent>
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
+
+public class Job_DiscountConfiguration : IEntityTypeConfiguration<Job_Discount>
+{
+    public void Configure(EntityTypeBuilder<Job_Discount> builder)
+    {
+        builder.HasKey(j => j.Id);
+
+        builder.HasMany(j => j.Parents)
+            .WithOne(s => s.Job_Discount)
+            .HasForeignKey(s => s.Job_DiscountId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+}

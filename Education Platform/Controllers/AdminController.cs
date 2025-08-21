@@ -2,6 +2,7 @@
 using Education_Platform.Entity.ContactUs;
 using Education_Platform.Entity.Courses;
 using Education_Platform.Entity.Shared;
+using Education_Platform.Entity.Student;
 using Education_Platform.Pagnations;
 using Education_Platform.Services;
 using Education_Platform.Services.IServices;
@@ -114,6 +115,13 @@ public class AdminController (
         var result = await adminServices.CreateStudyLevelAsync(request, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
+    // use UpdateStudyLevelAsync
+    [HttpPut("update-study-level")]
+    public async Task<IActionResult> UpdateStudyLevelAsync([FromBody] UpdateStudyLevel request, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.UpdateStudyLevelAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
     [HttpPost("create-plan-levels")]
     public async Task<IActionResult> CreatePlanLevelsAsync([FromBody] CreatePlan_Levels request, CancellationToken cancellationToken = default)
     {
@@ -158,6 +166,14 @@ public class AdminController (
         var result = await courseServices.CreateCourseAsync(request, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
+    // use GetCourseForUpdateAsync
+    [HttpGet("CourseInfo-for-update/{id}")]
+    public async Task<IActionResult> GetCourseForUpdateAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var result = await courseServices.GetCourseForUpdateAsync(id, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+
     [HttpPut("update-course")]
     public async Task<IActionResult> UpdateCourseAsync([FromBody] UpdateCourse request, CancellationToken cancellationToken = default)
     {
@@ -182,30 +198,12 @@ public class AdminController (
         var result = await courseServices.DeleteCourseAsync(id, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
-    [HttpPost("add-course-to-academic-year/{courseId}/{academicYearId}")]
-    public async Task<IActionResult> AddCourseToAcademicYearAsync(int courseId, int academicYearId, CancellationToken cancellationToken = default)
-    {
-        var result = await courseServices.AddCourseToAcademicYearAsync(courseId, academicYearId, cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
-    }
-    [HttpPost("add-exam")]
-    public async Task<IActionResult> AddExamAsync([FromForm] CreateExam request, CancellationToken cancellationToken = default)
-    {
-        var result = await adminServices.AddExamAsync(request, cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
-    }
-    [HttpPut("update-exam")]
-    public async Task<IActionResult> UpdateExamAsync([FromForm] UpdateExam request, CancellationToken cancellationToken = default)
-    {
-        var result = await adminServices.UpdateExamAsync(request, cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
-    }
-    [HttpDelete("delete-exam/{id}")]
-    public async Task<IActionResult> DeleteExamAsync(int id, CancellationToken cancellationToken = default)
-    {
-        var result = await adminServices.DeleteExamAsync(id, cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
-    }
+    //[HttpPost("add-course-to-academic-year/{courseId}/{academicYearId}")]
+    //public async Task<IActionResult> AddCourseToAcademicYearAsync(int courseId, int academicYearId, CancellationToken cancellationToken = default)
+    //{
+    //    var result = await courseServices.AddCourseToAcademicYearAsync(courseId, academicYearId, cancellationToken);
+    //    return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    //}
     [HttpPost("add-teacher-to-study-level/{teacherId}/{studyLevelId}")]
     public async Task<IActionResult> AddTeacherToStudyLevelAsync(int teacherId, int studyLevelId, CancellationToken cancellationToken = default)
     {
@@ -220,7 +218,7 @@ public class AdminController (
     //    var result = await adminServices.AddTeacherToSemesterAsync(teacherId, semesterId, cancellationToken);
     //    return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     //}
-    [HttpPost("add-teacher-to-course/{teacherId}/{courseId}")]
+    [HttpPost("add-teacher-to-Offline-Course/{teacherId:int}/{courseId}")]
     public async Task<IActionResult> AddTeacherToCourseAsync(int teacherId, int courseId, CancellationToken cancellationToken = default)
     {
         var result = await adminServices.AddTeacherToCourseAsync(teacherId, courseId, cancellationToken);
@@ -331,6 +329,7 @@ public class AdminController (
         var result = await adminServices.ImportStudentsFromExcel(file, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
+
     [HttpGet("download-sample")]
     public IActionResult DownloadSample()
     {
@@ -341,22 +340,26 @@ public class AdminController (
             // العناوين
             worksheet.Cells[1, 1].Value = "First Name";
             worksheet.Cells[1, 2].Value = "Second Name";
-            worksheet.Cells[1, 3].Value = "Country";
-            worksheet.Cells[1, 4].Value = "Governorate";
-            worksheet.Cells[1, 5].Value = "Birth Date (MM/dd/yyyy)";
-            worksheet.Cells[1, 6].Value = "Gender";
-            worksheet.Cells[1, 7].Value = "Phone Number";
-            worksheet.Cells[1, 8].Value = "SSN";
-            worksheet.Cells[1, 9].Value = "Email";
-            worksheet.Cells[1, 10].Value = "Password";
+            worksheet.Cells[1, 3].Value = "Third Name"; // إضافة الاسم الثالث
+            worksheet.Cells[1, 4].Value = "Country";
+            worksheet.Cells[1, 5].Value = "Governorate";
+            worksheet.Cells[1, 6].Value = "Birth Date (MM/dd/yyyy)";
+            worksheet.Cells[1, 7].Value = "Gender";
+            worksheet.Cells[1, 8].Value = "Phone Number";
+            worksheet.Cells[1, 9].Value = "SSN";
+            worksheet.Cells[1, 10].Value = "Email";
+            worksheet.Cells[1, 11].Value = "Password";
+            worksheet.Cells[1, 12].Value = "Stage ID"; // إضافة ID المرحلة
+            worksheet.Cells[1, 13].Value = "Study Level ID"; // إضافة ID مستوى الدراسة
+            worksheet.Cells[1, 14].Value = "Semester ID"; // إضافة ID الفصل الدراسي
 
             // بيانات الأمثلة
             var sampleData = new List<string[]>
         {
-            new[] { "Ahmed", "Mohamed", "Egypt", "Cairo", "07/15/2003", "male", "01001234567", "12345678901234", "ahmed@gmail.com", "P@ssw0rd123" },
-            new[] { "Sara", "Ali", "Egypt", "Alexandria", "03/22/2002", "female", "01111234567", "98765432109876", "sara@example.com", "Sara123$" },
-            new[] { "Mahmoud", "Samy", "Egypt", "Giza", "11/05/2001", "male", "01221234567", "45678901234567", "mahmoud@domain.com", "M@hmoud2023" },
-            new[] { "Mona", "Hany", "Egypt", "Luxor", "09/30/2004", "female", "01551234567", "34567890123456", "mona.hany@mail.com", "Mon@789!" }
+            new[] { "Ahmed", "Mohamed", "Ali", "Egypt", "Cairo", "07/15/2003", "male", "01001234567", "12345678901234", "ahmed@gmail.com", "P@ssw0rd123", "1", "1", "1" },
+            new[] { "Sara", "Ali", "Hassan", "Egypt", "Alexandria", "03/22/2002", "female", "01111234567", "98765432109876", "sara@example.com", "Sara123$", "1", "1", "1" },
+            new[] { "Mahmoud", "Samy", "Khaled", "Egypt", "Giza", "11/05/2001", "male", "01221234567", "45678901234567", "mahmoud@domain.com", "M@hmoud2023", "1", "1", "1" },
+            new[] { "Mona", "Hany", "Mohamed", "Egypt", "Luxor", "09/30/2004", "female", "01551234567", "34567890123456", "mona.hany@mail.com", "Mon@789!", "1", "1", "1" }
         };
 
             for (int i = 0; i < sampleData.Count; i++)
@@ -368,7 +371,7 @@ public class AdminController (
             }
 
             // تنسيق رأس الجدول
-            using (var range = worksheet.Cells[1, 1, 1, 10])
+            using (var range = worksheet.Cells[1, 1, 1, 14]) // تعديل النطاق إلى 14
             {
                 range.Style.Font.Bold = true;
                 range.Style.Fill.PatternType = ExcelFillStyle.Solid;
@@ -421,10 +424,10 @@ public class AdminController (
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     // add AddTeacherToSchoolClassAsync
-    [HttpPost("teacher-to-class/{teacherId}/{schoolClassId}")]
-    public async Task<IActionResult> AddTeacherToSchoolClassAsync(int teacherId, int schoolClassId, CancellationToken cancellationToken = default)
+    [HttpPost("teacher-to-class/{teacherId:int}/{schoolClassId:int}/{courseId:int}")]
+    public async Task<IActionResult> AddTeacherToSchoolClassAsync(int teacherId, int schoolClassId, int courseId, CancellationToken cancellationToken = default)
     {
-        var result = await teacherServices.AddTeacherToSchoolClassAsync(teacherId, schoolClassId, cancellationToken);
+        var result = await teacherServices.AddTeacherToSchoolClassAsync(teacherId, schoolClassId, courseId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
 
@@ -450,10 +453,10 @@ public class AdminController (
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     // use GetAllStudyLevelsWithSchoolClassesAsync
-    [HttpGet("study-levels-with-classes")]
-    public async Task<IActionResult> GetAllStudyLevelsWithSchoolClassesAsync(CancellationToken cancellationToken = default)
+    [HttpGet("study-levels-with-classes/{studyLevelId:int}")]
+    public async Task<IActionResult> GetAllStudyLevelsWithSchoolClassesAsync(int studyLevelId ,CancellationToken cancellationToken = default)
     {
-        var result = await adminServices.GetAllStudyLevelsWithSchoolClassesAsync(cancellationToken);
+        var result = await adminServices.GetAllStudyLevelsWithSchoolClassesAsync(studyLevelId ,cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     // use GetSchoolClassDetailsAsync
@@ -528,12 +531,12 @@ public class AdminController (
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     // Add Student to Teacher in Plan
-    [HttpPost("add-student-to-teacher-in-plan")]
-    public async Task<IActionResult> AddStudentToTeacherInPlanAsync([FromBody] AddStudentToTeacherRequest request, CancellationToken cancellationToken = default)
-    {
-        var result = await adminServices.AddStudentToTeacherInPlanAsync(request, cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
-    }
+    //[HttpPost("add-student-to-teacher-in-plan")]
+    //public async Task<IActionResult> AddStudentToTeacherInPlanAsync([FromBody] AddStudentToTeacherRequest request, CancellationToken cancellationToken = default)
+    //{
+    //    var result = await adminServices.AddStudentToTeacherInPlanAsync(request, cancellationToken);
+    //    return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    //}
     // use GetPlanDetailsAsync
     [HttpGet("plan-details/{planId}")]
     public async Task<IActionResult> GetPlanDetailsAsync(int planId, CancellationToken cancellationToken = default)
@@ -553,6 +556,28 @@ public class AdminController (
     public async Task<IActionResult> GetCoursesInStudyLevelAsync(int planId, int studyLevelId, CancellationToken cancellationToken = default)
     {
         var result = await planServices.GetCoursesInStudyLevelAsync(planId, studyLevelId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    // use GetAllPlansLevelsSemesters
+    [HttpGet("all-plans-levels-semesters-courses/{planId}/{academicYearId}")]
+    public async Task<IActionResult> GetAllPlansLevelsSemestersAsync(int planId, int academicYearId, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.GetAllPlansLevelsSemesters(planId, academicYearId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+
+    // use GetCoursesByPlanIdAsync  
+    [HttpGet("All-coursesTable-in-plan-level-semester/{planId}/{studyLevelId}/{semesterId}/{AcademicYearId}")]
+    public async Task<IActionResult> GetCoursesByPlanIdAsync(int planId, int studyLevelId, int semesterId, int AcademicYearId, CancellationToken cancellationToken = default)
+    {
+        var result = await courseServices.GetCoursesByPlanIdAsync(planId, studyLevelId, semesterId, AcademicYearId, cancellationToken);
+        return Ok(result);
+    }
+    // use UpdateAcademicYearStatus
+    [HttpPut("update-academic-year-status/{id}")]
+    public async Task<IActionResult> UpdateAcademicYearStatusAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.UpdateAcademicYearStatus(id, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
 

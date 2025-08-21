@@ -23,11 +23,11 @@ public class SchoolClassDetails
 {
     public int Id { get; set; } // Class ID
     public string Name { get; set; } = string.Empty; // Class name, e.g., "Class 1A"
-    public int Capacity { get; set; } // Maximum number of students allowed in the class
+    public int? Capacity { get; set; } // Maximum number of students allowed in the class
     public int courentStudents { get; set; } = 0; // Current number of students in the class
     public string? Stage { get; set; } // Navigation property to Stage entity
-    public ICollection<classteachers> classteachers { get; set; } = []; 
-    public ICollection<classStudents> classStudents { get; set; } = []; 
+    public ICollection<SemesterCourses> semesterCourses { get; set; } = new List<SemesterCourses>(); 
+    public ICollection<classStudents> classStudents { get; set; } = new List<classStudents>(); 
 
 
 }
@@ -43,22 +43,38 @@ public class classSchedule
 public class ScheduleDetails
 {
     public int Id { get; set; }
-    public string TeacherName { get; set; }
+    public string? TeacherName { get; set; }
+    public string? ClassName { get; set; } // Name of the class this schedule belongs to
     public string CourseName { get; set; }
     public TimeOnly StartTime { get; set; }
     public TimeOnly EndTime { get; set; }
     public TimeSpan Duration { get; set; }  // 01:30:00
+    public string? LectureLink { get; set; } // Link to the lecture video or resource
+    public bool IsActive { get; set; } = false; // Indicates if the schedule is active
+
 }
-public class classteachers
+
+public class SemesterCourses
 {
-    public int Id { get; set; } // Student ID
-    public string Name { get; set; } = string.Empty; // Student name
+    public int SemesterId { get; set; }
+    public string SemesterName { get; set; }
+    public List<classtCourses> Courses { get; set; }
+}
+
+public class classtCourses
+{
+
+    public int CourseId { get; set; } // Student ID
+    public string CourseNameName { get; set; }
+    public string TeacherName { get; set; } 
+    public int TeacherId { get; set; } 
 }
 
 public class classStudents
 {
     public int Id { get; set; } // Student ID
     public string Name { get; set; } = string.Empty; // Student name
+    public string? Plan { get; set; }
 }
 
 

@@ -18,7 +18,9 @@ public class AcademicScheduleErrors
     // InvalidScheduleTimeError
     public static readonly Error InvalidScheduleTimeError =
         new("academic_schedule.InvalidScheduleTime", "The schedule time is invalid or overlaps with existing schedules", StatusCodes.Status400BadRequest);
-
+    // add AcademicScheduleAlreadyActiveError
+    public static readonly Error AcademicScheduleAlreadyActiveError =
+        new("academic_schedule.AlreadyActive", "The Lectuer is already active for the specified", StatusCodes.Status400BadRequest);
     // InvalidScheduleDateError
     public static readonly Error InvalidScheduleDateError =
         new("academic_schedule.InvalidScheduleDate", "The schedule date is invalid or overlaps with existing schedules", StatusCodes.Status400BadRequest);
@@ -80,7 +82,14 @@ public class ParentErrors
     // add NoChildrenFoundError
     public static readonly Error NoChildrenFoundError =
         new("parent.NoChildrenFound", "No children found for the given parent", StatusCodes.Status404NotFound);
+    // add ParentJobDiscountNotFoundError
+    public static readonly Error ParentJobDiscountNotFoundError =
+        new("parent.JobDiscountNotFound", "No job discount found for the given parent", StatusCodes.Status404NotFound);
 
+    // add ParentElreadyHaveJobDiscountError
+    public static readonly Error ParentAlreadyHaveJobDiscountError =
+        new("parent.JobDiscountAlreadyExists", "Parent already has a job discount", StatusCodes.Status400BadRequest);
+    // add JobDiscountNotFoundError
 
     public static readonly Error StudentNotFoundError =
         new("student.NotFound", "No student was found with the provided ID", StatusCodes.Status404NotFound);

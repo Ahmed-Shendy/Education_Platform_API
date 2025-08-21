@@ -5,6 +5,7 @@ public class CreateDiscountCode
 {
     [Required]
     public string Code { get; set; } // Unique code for the discount
+    [Range(0, 1, ErrorMessage = "Discount percentage must be between 0 and 1.")]
     [Required]
     public decimal Discount { get; set; } // Discount amount or percentage
     [Required]

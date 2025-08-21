@@ -91,7 +91,8 @@ public class StudentServices  (
             student.StageId = request.StageId; // Set the StageId from the request
             student.StudyLevelId = request.StudyLevelId; // Set the StudyLevelId from the request
             student.ParentId = request.ParentId; // Set the ParentId from the request
-           
+            student.SemesterId = request.semesterId; // Set the SemesterId from the request
+
             //save photo
             if (request.PhotoPath != null && request.PhotoPath.Length > 0)
             {
@@ -203,6 +204,8 @@ public class StudentServices  (
             student.StageId = request.StageId; // Set the StageId from the request
             student.StudyLevelId = request.StudyLevelId; // Set the StudyLevelId from the request
             student.ParentId = request.ParentId; // Set the ParentId from the request
+            student.SemesterId = request.semesterId; // Set the SemesterId from the request
+
             //save photo
             if (request.PhotoPath != null && request.PhotoPath.Length > 0)
             {
@@ -621,8 +624,6 @@ public class StudentServices  (
             .Include(s => s.StudyLevel)
             .Include(s => s.Stage)
             .Include(s => s.school_Class)
-            .Include(s => s.studentExams)
-                .ThenInclude(se => se.Exam)
             .AsNoTracking()
             .FirstOrDefaultAsync(s => s.Id == studentId, cancellationToken);
 
@@ -644,6 +645,7 @@ public class StudentServices  (
             FullName = $"{student.User.FirstName} {student.User.SecondName} {(student.User.ThirdName ?? string.Empty)}".Trim(),
             BirthDate = student.User.BirthDate ?? default,
             SSN = student.User.SSN,
+            IsPayed = student.IsPayed,
             Country = student.User.Country,
             Governorate = student.User.Governorate,
             Gender = student.User.Gender,
@@ -655,127 +657,73 @@ public class StudentServices  (
             Stage = student.Stage?.Name,
             School_ClassId = student.School_ClassId,
             school_Class = student.school_Class?.Name,
-            //allStudentExams = student.studentExams.Select(se => new AllStudentExam
-            //{
-            //    Grade = se.Grade,
-            //    Id = se.ExamId,
-            //    Title = se.Exam?.Title,
-            //    Max_Grade = se.Exam?.Max_Grade ?? 0,
-            //    Min_Grade = se.Exam?.Min_Grade ?? 0,
-            //    Date = se.Exam?.Date ?? default,
-            //    StudyLevel = se.Exam?.StudyLevel?.Level,
-            //    Semester = se.Exam?.Semester?.Name
-            //}).ToList()
+
         };
 
         return Result.Success(profile);
     }
 
 
-    public async Task<List<StudentScheduleDto>> GetStudentSchedule(int studentId, DateOnly? date = null)
+    // Get student schedule in onlin courses plan by studentId , schoolClassId and date
+    public async Task<Result<classSchedule>> GetStudentScheduleAsync(int studentId , int schoolClassId, DateOnly? date = null, CancellationToken cancellationToken = default)
     {
+        // Use today's date if no date is provided
+        var scheduleDate = date ?? DateOnly.FromDateTime(DateTime.Now);
 
-     
-        // Use current date if not provided
-        var queryDate = date ?? DateOnly.FromDateTime(DateTime.Now);
-
-        // Get all courses the student is registered in with their teachers
-        var studentCourses = await dbContext.StudentCourses
-            .Include(sc => sc.Course)
-            .Include(sc => sc.Teacher)
-            .ThenInclude(t => t.User)
-            .Where(sc => sc.StudentId == studentId &&
-                        sc.IsPayed &&
-                        sc.TeacherId != null)
-            .Select(sc => new
-            {
-                CourseId = sc.CourseId,
-                TeacherId = sc.TeacherId.Value,
-                CourseName = sc.Course.Name,
-                TeacherName = sc.Teacher.User.FirstName + " " + sc.Teacher.User.SecondName,
-            })
-            .ToListAsync();
-
-
-        if (studentCourses == null || !studentCourses.Any())
-        {
-            return new List<StudentScheduleDto>();
-        }
-        // Get unique course-teacher pairs
-        var courseTeacherPairs = studentCourses
-            .Select(sc => new { sc.CourseId, sc.TeacherId })
-            .Distinct()
+        var student = await dbContext.Students
+            .Include(s => s.StudentCourses)
+            .AsNoTracking()
+            .SingleOrDefaultAsync(s => s.Id == studentId && s.School_ClassId != null && s.StudentCourses.Any(), cancellationToken);
+            
+        if (student == null)
+            return Result.Success(new classSchedule());
+ 
+        var StudentCourses = student.StudentCourses
+            .Where(sc => sc.IsPayed )
+            .Select(sc => sc.CourseId )
             .ToList();
 
-        var schedule = new List<StudentScheduleDto>();
+        if (StudentCourses == null)
+            return Result.Success(new classSchedule());
 
-        foreach (var pair in courseTeacherPairs)
+        var schedule = await dbContext.AcademicSchedules
+            .Include(s => s.ScheduleTeacherCourses)
+                .ThenInclude(stc => stc.Teacher)
+                    .ThenInclude(t => t.User)
+            .Include(s => s.ScheduleTeacherCourses)
+                .ThenInclude(stc => stc.Course)
+            .Where(s => s.School_ClassId == schoolClassId && s.Date == scheduleDate
+            && s.ScheduleTeacherCourses.Any(l => StudentCourses.Contains(l.CourseId)))
+            .AsNoTracking()
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (schedule == null)
+            return Result.Success(new classSchedule());
+
+        var result = new classSchedule
         {
-            // Get the earliest schedule for this course-teacher pair on the query date
-            var courseSchedule = await dbContext.ScheduleTeacherCourses
-                .Include(stc => stc.Schedule)
-                 .ThenInclude(i => i.School_Class)
-                .Include(stc => stc.Course)
-                .Include(stc => stc.Teacher)
-                .ThenInclude(t => t.User)
-                .Where(stc => stc.CourseId == pair.CourseId &&
-                            stc.TeacherId == pair.TeacherId &&
-                            stc.Schedule.Date == queryDate)
+            Id = schedule.Id,
+            Name = schedule.Name,
+            Date = schedule.Date,
+            Lectures = schedule.ScheduleTeacherCourses
                 .OrderBy(stc => stc.StartTime)
-                .FirstOrDefaultAsync();
-
-            if (courseSchedule != null)
-            {
-                var studentCourseInfo = studentCourses.FirstOrDefault(sc =>
-                    sc.CourseId == pair.CourseId && sc.TeacherId == pair.TeacherId);
-
-                schedule.Add(new StudentScheduleDto
+                .Select(stc => new ScheduleDetails
                 {
-                    Date = courseSchedule.Schedule.Date,
-                    CourseName = studentCourseInfo?.CourseName ?? courseSchedule.Course.Name,
-                    TeacherName = studentCourseInfo?.TeacherName ??
-                                   courseSchedule.Teacher.User.FirstName + " " + courseSchedule.Teacher.User.SecondName,
-                    StartTime = courseSchedule.StartTime,
-                    EndTime = courseSchedule.EndTime,
-                    Class = courseSchedule.Schedule.School_Class.Name
+                    Id = stc.Id,
+                    TeacherName = $"{stc.Teacher.User.FirstName} {stc.Teacher.User.SecondName}",
+                    CourseName = stc.Course.Name,
+                    StartTime = stc.StartTime,
+                    EndTime = stc.EndTime,
+                    Duration = stc.Duration,
+                    IsActive = stc.IsActive,
+                    LectureLink = stc.LectureLink,
+                }).ToList()
+        };
 
-                });
-            }
-        }
-
-        return schedule.OrderBy(dto => dto.StartTime).ToList();
+        return Result.Success(result);
     }
 
-    // enroll student in course
-    //public async Task<Result<bool>> EnrollStudentInCourseAsync(int studentId, int courseId, CancellationToken cancellationToken = default)
-    //{
-    //    var student = await dbContext.Students
-    //        .Include(s => s.StudentCourses)
-    //        .SingleOrDefaultAsync(s => s.Id == studentId, cancellationToken);
-    //    if (student == null)
-    //    {
-    //        return Result.Failure<bool>(StudentErrors.StudentNotFound);
-    //    }
-    //    var course = await dbContext.Courses
-    //        .SingleOrDefaultAsync(c => c.Id == courseId, cancellationToken);
-    //    if (course == null)
-    //    {
-    //        return Result.Failure<bool>(StudentErrors.CourseNotFound);
-    //    }
-    //    // Check if the student is already enrolled in the course
-    //    if (student.StudentCourses.Any(sc => sc.CourseId == courseId))
-    //    {
-    //        return Result.Failure<bool>(StudentErrors.StudentAlreadyEnrolledInCourse);
-    //    }
-    //    var studentCourse = new StudentCourse
-    //    {
-    //        StudentId = studentId,
-    //        CourseId = courseId
-    //    };
-    //    await dbContext.StudentCourses.AddAsync(studentCourse, cancellationToken);
-    //    await dbContext.SaveChangesAsync(cancellationToken);
-    //    return Result.Success(true);
-    //}
+
 
     // Unenroll student from course
     //public async Task<Result<bool>> UnenrollStudentFromCourseAsync(int studentId, int courseId, CancellationToken cancellationToken = default)
@@ -795,18 +743,6 @@ public class StudentServices  (
     //    dbContext.StudentCourses.Remove(studentCourse);
     //    await dbContext.SaveChangesAsync(cancellationToken);
     //    return Result.Success(true);
-    //}
-    // Get Schedule for Student
-    //public async Task<Result<List<StudentSchedule>>> GetStudentScheduleAsync(int studentId, CancellationToken cancellationToken = default)
-    //{
-    //    var student = await dbContext.Students
-    //        .Include(s => s.studentSchedules)
-    //        .SingleOrDefaultAsync(s => s.Id == studentId, cancellationToken);
-    //    if (student == null)
-    //    {
-    //        return Result.Failure<List<StudentSchedule>>(StudentErrors.StudentNotFound);
-    //    }
-    //    return Result.Success(student.studentSchedules.ToList());
     //}
 
     //public async Task<ScheduleResponseDto> GetStudentCoursesSchedule(int studentId, DateOnly? date = null , CancellationToken cancellationToken = default)
@@ -845,7 +781,7 @@ public class StudentServices  (
     //    foreach (var pair in studentCourses)
     //    {
 
-            
+
     //        // Get the earliest schedule for this course-teacher pair on the query date
     //        var courseSchedule = await dbContext.ScheduleTeacherCourses
     //            .Include(stc => stc.Schedule)
@@ -886,35 +822,23 @@ public class StudentServices  (
     //            });
     //        }
     //    }
-
-
-
     //}
 
 
 }
-public class ScheduleResponseDto
-{
-    public string Name { get; set; }
-    public string Date { get; set; } // تاريخ الجدول
-    public List<LectureDto> Lectures { get; set; } = new List<LectureDto>();
-}
+//public class ScheduleResponseDto
+//{
+//    public string Name { get; set; }
+//    public string Date { get; set; } // تاريخ الجدول
+//    public List<LectureDto> Lectures { get; set; } = new List<LectureDto>();
+//}
 
-public class LectureDto
-{
-    public int Id { get; set; }
-    public string TeacherName { get; set; }
-    public string CourseName { get; set; }
-    public string StartTime { get; set; }
-    public string EndTime { get; set; }
-    public string Duration { get; set; }
-}
-public class StudentScheduleDto
-{
-    public DateOnly Date { get; set; }
-    public string CourseName { get; set; }
-    public string TeacherName { get; set; }
-    public TimeOnly StartTime { get; set; }
-    public TimeOnly EndTime { get; set; }
-    public string Class { get; set; }
-}
+//public class LectureDto
+//{
+//    public int Id { get; set; }
+//    public string TeacherName { get; set; }
+//    public string CourseName { get; set; }
+//    public string StartTime { get; set; }
+//    public string EndTime { get; set; }
+//    public string Duration { get; set; }
+//}

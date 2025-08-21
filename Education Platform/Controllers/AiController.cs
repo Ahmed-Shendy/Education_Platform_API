@@ -1,4 +1,5 @@
 ﻿using Education_Platform.AI_Models;
+using Education_Platform.Entity.Courses;
 using Education_Platform.Models;
 using Education_Platform.Services.Ai_services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -12,7 +13,7 @@ using System.Threading;
 namespace Education_Platform.Controllers;
 [Route("api/[controller]")]
 [ApiController]
-[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+//[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 
 public class AiController : ControllerBase
 {
@@ -44,13 +45,15 @@ public class AiController : ControllerBase
     }
 
     #region --- Upload and Options Pages ---
-    [HttpPost("Get-fileCoures")]
-    public async Task<IActionResult> Upload(int courseId, int lec , CancellationToken cancellationToken = default)
+    [HttpPost("Get-fileCoures/{CourseDetailId:int}")]
+    public async Task<IActionResult> Upload(int CourseDetailId, CancellationToken cancellationToken = default)
     {
 
+        //var course = await _dbcontext.CourseDetails
+        //    .SingleOrDefaultAsync(i => i.CourseId == courseId && i.Lecture == lec , cancellationToken);
         var course = await _dbcontext.CourseDetails
-            .SingleOrDefaultAsync(i => i.CourseId == courseId && i.Lecture == lec , cancellationToken);
-        if (course == null)
+           .FirstOrDefaultAsync(i => i.Id == CourseDetailId, cancellationToken);
+         if (course == null)
             return BadRequest("No Course not found");
 
         var filename = course.Summary;
@@ -82,11 +85,15 @@ public class AiController : ControllerBase
 
     #region --- Chat Feature Actions ---
 
-    [HttpGet("New-chat")]
-    public async Task<IActionResult> Chat(int courseId, int lec, CancellationToken cancellationToken = default)
+    [HttpGet("New-chat/{CourseDetailId:int}")]
+    public async Task<IActionResult> Chat(int CourseDetailId, CancellationToken cancellationToken = default)
     {
+        //var course = await _dbcontext.CourseDetails
+        //.SingleOrDefaultAsync(i => i.CourseId == courseId && i.Lecture == lec , cancellationToken);
+
         var course = await _dbcontext.CourseDetails
-        .SingleOrDefaultAsync(i => i.CourseId == courseId && i.Lecture == lec , cancellationToken);
+         .FirstOrDefaultAsync(i => i.Id == CourseDetailId, cancellationToken);
+
         if (course == null)
             return BadRequest("No Course not found");
 
@@ -135,11 +142,11 @@ public class AiController : ControllerBase
 
     // --- ADD THESE TWO ACTIONS ---
 
-    [HttpGet("New-Quiz")]
-    public async Task<IActionResult> Quiz(int courseId, int lec, CancellationToken cancellationToken = default)
+    [HttpGet("New-Quiz/{CourseDetailId:int}")]
+    public async Task<IActionResult> Quiz(int CourseDetailId, CancellationToken cancellationToken = default)
     {
         var course = await _dbcontext.CourseDetails
-               .SingleOrDefaultAsync(i => i.CourseId == courseId && i.Lecture == lec , cancellationToken);
+          .FirstOrDefaultAsync(i => i.Id == CourseDetailId, cancellationToken);
         if (course == null)
             return BadRequest("No Course not found");
 
@@ -251,13 +258,13 @@ public class AiController : ControllerBase
 
     //#region --- Summarize Feature Actions ---
 
-    [HttpGet("New-Summarize")]
-    public async Task<IActionResult> Summarize(int courseId, int lec, CancellationToken cancellationToken = default)
+    [HttpGet("New-Summarize/{CourseDetailId:int}")]
+    public async Task<IActionResult> Summarize(int CourseDetailId, CancellationToken cancellationToken = default)
     {
 
 
         var course = await _dbcontext.CourseDetails
-               .SingleOrDefaultAsync(i => i.CourseId == courseId && i.Lecture == lec , cancellationToken);
+             .FirstOrDefaultAsync(i => i.Id == CourseDetailId , cancellationToken);
         if (course == null)
             return BadRequest("No Course not found");
 
@@ -309,13 +316,13 @@ public class AiController : ControllerBase
 
     #region --- Translate Feature Actions ---
 
-    [HttpGet("New-Translate")]
-    public async Task<IActionResult> Translate(int courseId, int lec, CancellationToken cancellationToken = default)
+    [HttpGet("New-Translate/{CourseDetailId:int}")]
+    public async Task<IActionResult> Translate(int CourseDetailId, CancellationToken cancellationToken = default)
     {
 
 
         var course = await _dbcontext.CourseDetails
-               .SingleOrDefaultAsync(i => i.CourseId == courseId && i.Lecture == lec);
+            .FirstOrDefaultAsync(i => i.Id == CourseDetailId, cancellationToken);
         if (course == null)
             return BadRequest("No Course not found");
 

@@ -4,12 +4,14 @@ public class ScheduleTeacherCourse
 {
     public int Id { get; set; }
     public int ScheduleId { get; set; }
-    public int? Class_number { get; set; } 
     public int TeacherId { get; set; }
     public int CourseId { get; set; }
     public TimeOnly StartTime { get; set; }
     public TimeOnly EndTime { get; set; }
     public TimeSpan Duration { get; set; }  // 01:30:00
+
+    public bool IsActive { get; set; } = false; // Indicates if the schedule is active
+    public string? LectureLink { get; set; } // Link to the lecture video or resource
 
     // Navigation properties
     public AcademicSchedule Schedule { get; set; }

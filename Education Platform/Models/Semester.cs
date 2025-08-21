@@ -10,6 +10,5 @@ public class Semester
     public ICollection<Course> Courses { get; set; } = [];
    // public ICollection<TeacherSemester> TeacherSemesters { get; set; } = [];
     public ICollection<Student> Students { get; set; } = [];
-    public ICollection<Exam> Exams { get; set; } = [];
     public ICollection<AcademicSchedule> AcademicSchedules { get; set; } = [];
 }

@@ -9,5 +9,7 @@ public class AcademicYearConfiguration : IEntityTypeConfiguration<AcademicYear>
     public void Configure(EntityTypeBuilder<AcademicYear> builder)
     {
         builder.HasKey(a => a.Id);
+
+        
     }
 }

@@ -16,8 +16,16 @@ public class CreateStudentFromExcel
     public string Phone_Number { get; set; }
 
     [Required]
+    public int StageId { get; set; }
+    [Required]
+    public int StudyLevelId { get; set; }
+    [Required]
+    public int SemesterId { get; set; } = 1; // The semester in which the student is being enrolled
+
+    [Required]
     public string SSN { get; set; }
     [EmailAddress]
+    [Required]
     public string Email { get; set; }
     public string Password { get; set; }
 }

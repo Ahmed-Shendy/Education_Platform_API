@@ -10,6 +10,8 @@ public class Discount_Code
   
     public decimal Profit_Percentage { get; set; } = 0.0m; // Percentage of profit from the discount code
 
+    public decimal total_Profit { get; set; } = 0.0m; // Total profit generated from this discount code
+
     public int? Max_Uses { get; set; } = 0; // Maximum number of times this code can be used
 
     public int? Current_Uses { get; set; } = 0; // Current number of times this code has been used

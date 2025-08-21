@@ -70,6 +70,7 @@ public class PlanServices(ApplicationDbContext applicationDbContext ,
     public async Task<Result<List<PlanDetails>>> GetPlanDetailsAsync(int planId, CancellationToken cancellationToken = default)
     {
 
+       
 
         var plans = await _dbcontext.Plans
             .Include(p => p.Plans_Levels)
@@ -125,18 +126,25 @@ public class PlanServices(ApplicationDbContext applicationDbContext ,
     // Get all courses in study level in plan onlin courses
     public async Task<Result<PlanCourseDetails>> GetCoursesInStudyLevelAsync(int planId, int studyLevelId, CancellationToken cancellationToken = default)
     {
+        var plan = await _dbcontext.Plans
+            .FirstOrDefaultAsync(p => p.Id == planId, cancellationToken);
+        if (plan == null)
+            return Result.Failure<PlanCourseDetails>(PlanErrors.PlanNotFoundError);
+
         var courses = await _dbcontext.Courses
             .Include(c => c.TeacherCourses).ThenInclude(j => j.Teacher).ThenInclude(t => t.User)
             .Include(c => c.StudyLevel)
-            .Include(c => c.Plan)
-            .Where(c => c.PlanId == planId && c.StudyLevelId == studyLevelId )
+            .Include(c => c.CoursesPlans)//.ThenInclude(p => p.Plan)
+            .Where(c => c.CoursesPlans.Any(cp => cp.PlanId == planId) && c.StudyLevelId == studyLevelId )
             .AsNoTracking()
             .ToListAsync(cancellationToken);
-      
-        
-       var result = new PlanCourseDetails
+
+        if (courses == null || courses.Count == 0)
+            return Result.Failure<PlanCourseDetails>(PlanErrors.PlanNotFoundError);
+
+        var result = new PlanCourseDetails
         {
-            PlanName = courses.FirstOrDefault()?.Plan?.Name ?? string.Empty,
+            PlanName = plan.Name,
             LevelName = courses.FirstOrDefault()?.StudyLevel?.Level ?? string.Empty,
             Courses = courses.Select(co => new OnlineCourseDetails
             {

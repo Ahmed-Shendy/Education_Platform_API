@@ -26,9 +26,14 @@ public class CourseConfiguration : IEntityTypeConfiguration<Course>
             .OnDelete(DeleteBehavior.Restrict);
 
 
-        builder.HasOne(c => c.Plan)
-            .WithMany(sl => sl.Courses)
-            .HasForeignKey(c => c.PlanId)
-            .OnDelete(DeleteBehavior.Cascade);
+        //builder.HasOne(c => c.Plan)
+        //    .WithMany(sl => sl.Courses)
+        //    .HasForeignKey(c => c.PlanId)
+        //    .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(c => c.AcademicYear)
+           .WithMany(s => s.courses)
+           .HasForeignKey(c => c.AcademicYearId)
+           .OnDelete(DeleteBehavior.Restrict);
     }
 }
