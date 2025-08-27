@@ -72,9 +72,9 @@ public class SharedServices(
     public async Task<List<Display_Teacher>> GetTeachersByNameAsync(string name, CancellationToken cancellationToken = default)
     {
         var teachers = await _dbcontext.Teachers.Include(t => t.User)
-            .Where(t => t.User.FirstName.Contains(name) ||
+            .Where(t => ( t.User.FirstName.Contains(name) ||
                          t.User.SecondName.Contains(name) ||
-                         (t.User.ThirdName != null && t.User.ThirdName.Contains(name)))
+                         (t.User.ThirdName != null && t.User.ThirdName.Contains(name))  ) && t.IsDeleted == false)
             .AsNoTracking()
             .ToListAsync(cancellationToken);
         var requests = _httpContextAccessor.HttpContext?.Request;

@@ -2,6 +2,7 @@
 using Education_Platform.Entity.Courses;
 using Education_Platform.Entity.Parent;
 using Education_Platform.Entity.Student;
+using Education_Platform.Entity.Teacher;
 using Education_Platform.Pagnations;
 
 namespace Education_Platform.Services.IServices;
@@ -29,7 +30,7 @@ public interface    IAdminServices
     // ****** 2
     Task<Result<bool>> AddTeacherToStudyLevelAsync(int teacherId, int studyLevelId, CancellationToken cancellationToken = default);
 
-    Task<Result<bool>> AddTeacherToCourseAsync(int teacherId, int courseId, CancellationToken cancellationToken = default);
+    Task<Result<bool>> AddTeacherToCourseAsync(int TeacherId, int courseId, CancellationToken cancellationToken = default);
     Task<Result<bool>> AddLecToScheduleAsync(AddScheduleLec request, CancellationToken cancellationToken = default);
     Task<Result<bool>> UpdateLecToScheduleAsync(UpdateScheduleLec request, CancellationToken cancellationToken = default);
     Task<Result<bool>> DeleteLecToScheduleAsync(int id, CancellationToken cancellationToken = default);
@@ -62,7 +63,7 @@ public interface    IAdminServices
 
     Task<Result<StudyLevelWithSchoolClasses>> GetAllStudyLevelsWithSchoolClassesAsync(int studyLevelId, CancellationToken cancellationToken = default);
     Task<Result<SchoolClassDetails>> GetSchoolClassDetailsAsync(int schoolClassId, CancellationToken cancellationToken = default);
-    Task<Result<classSchedule>> GetClassScheduleAsync(int schoolClassId, DateOnly? date = null, CancellationToken cancellationToken = default);
+    Task<Result<classSchedule>> GetClassScheduleAsync(int studyLevelId, int semesterId, int? YearId = null, CancellationToken cancellationToken = default);
 
     // *****
     Task<Result<PaginatedList<ParentJobDiscountRequestDto>>> GetAllParentJobDiscountRequestsAsync(RequestFilters filters, CancellationToken cancellationToken = default);
@@ -86,4 +87,12 @@ public interface    IAdminServices
     Task<Result<AllPlansLevelsSemestersDto>> GetAllPlansLevelsSemesters(int planId, int academicYearId, CancellationToken cancellationToken);
 
     Task<Result<bool>> UpdateAcademicYearStatus(int academicYearId, CancellationToken cancellationToken = default);
+
+    Task<Result<bool>> CreateScheduleDayAsync(CreateScheduleDay request, CancellationToken cancellationToken = default);
+    Task<Result<bool>> UpdateScheduleDayAsync(UpdateScheduleDay request, CancellationToken cancellationToken = default);
+
+    Task<Result<bool>> DeleteScheduleDayAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<Result<bool>> DeleteTeacherFromCourseAsync(int teacherId, int courseId, CancellationToken cancellationToken = default);
+
 }

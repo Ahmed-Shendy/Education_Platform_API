@@ -8,7 +8,13 @@ public class UpdateSchedule
     [Required]
     public string Name { get; set; }
     [Required]
-    public DateOnly Date { get; set; }
+    public int AcademicYearId { get; set; } // Foreign key to AcademicYear
+
+    [Required]
+    public int SemesterId { get; set; } // Foreign key to Semester
+    [Required]
+    public int StudyLevelId { get; set; } // Foreign key to StudyLevel
+
 
 }
 

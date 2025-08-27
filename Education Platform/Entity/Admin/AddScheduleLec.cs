@@ -7,7 +7,9 @@ namespace Education_Platform.Entity.Admin;
 public class AddScheduleLec
 {
     [Required]
-    public int ScheduleId { get; set; }
+    public int ScheduleDayesId { get; set; }
+    //[Required]
+    //public string DayName { get; set; }
     [Required]
     public int TeacherId { get; set; }
     [Required]
@@ -16,6 +18,7 @@ public class AddScheduleLec
     public TimeOnly StartTime { get; set; }
     [Required]
     public TimeOnly EndTime { get; set; }
+
 }
 
 
@@ -26,7 +29,7 @@ public class SchoolClassDetails
     public int? Capacity { get; set; } // Maximum number of students allowed in the class
     public int courentStudents { get; set; } = 0; // Current number of students in the class
     public string? Stage { get; set; } // Navigation property to Stage entity
-    public ICollection<SemesterCourses> semesterCourses { get; set; } = new List<SemesterCourses>(); 
+  //  public ICollection<SemesterCourses> semesterCourses { get; set; } = new List<SemesterCourses>(); 
     public ICollection<classStudents> classStudents { get; set; } = new List<classStudents>(); 
 
 
@@ -37,14 +40,19 @@ public class classSchedule
 {
     public int Id { get; set; } // Schedule ID
     public string Name { get; set; } = string.Empty; // Schedule name, e.g., "Monday Schedule"
-    public DateOnly? Date { get; set; } // Date of the schedule
-    public ICollection<ScheduleDetails> Lectures { get; set; } = []; // Collection of lectures in the schedule
+    public ICollection<ScheduleDayesDto> scheduleDayes { get; set; } = new List<ScheduleDayesDto>(); 
+}
+public class ScheduleDayesDto
+{
+    public int Id { get; set; } // Primary key for ScheduleDayes
+    public string DayName { get; set; } // e.g., "Monday", "Tuesday"
+
+    public ICollection<ScheduleDetails> Lectures { get; set; } = new List<ScheduleDetails>(); // Collection of lectures in the schedule day
 }
 public class ScheduleDetails
 {
     public int Id { get; set; }
     public string? TeacherName { get; set; }
-    public string? ClassName { get; set; } // Name of the class this schedule belongs to
     public string CourseName { get; set; }
     public TimeOnly StartTime { get; set; }
     public TimeOnly EndTime { get; set; }
@@ -79,3 +87,24 @@ public class classStudents
 
 
 
+
+public class ScheduleDayesTeacherDto
+{
+  //  public int DayId { get; set; } // Primary key for ScheduleDayes
+    public string DayName { get; set; } // e.g., "Monday", "Tuesday"
+
+    public ICollection<ScheduleDetailsTeacher> Lectures { get; set; } = new List<ScheduleDetailsTeacher>(); // Collection of lectures in the schedule day
+}
+public class ScheduleDetailsTeacher
+{
+    public int Id { get; set; }
+
+    public string StudyLevel { get; set; }
+    public string CourseName { get; set; }
+    public TimeOnly StartTime { get; set; }
+    public TimeOnly EndTime { get; set; }
+    public TimeSpan Duration { get; set; }  // 01:30:00
+    public string? LectureLink { get; set; } // Link to the lecture video or resource
+    public bool IsActive { get; set; } = false; // Indicates if the schedule is active
+
+}

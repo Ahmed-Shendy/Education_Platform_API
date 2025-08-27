@@ -13,11 +13,22 @@ public class AcademicScheduleConfiguration : IEntityTypeConfiguration<AcademicSc
         builder.HasOne(a => a.Semester)
             .WithMany(s => s.AcademicSchedules)
             .HasForeignKey(a => a.SemesterId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.Cascade);
 
-        //builder.HasOne(a => a.StudyLevel)
-        //    .WithMany(sl => sl.AcademicSchedules)
-        //    .HasForeignKey(a => a.StudyLevelId)
-        //    .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(a => a.StudyLevel)
+            .WithMany(sl => sl.AcademicSchedules)
+            .HasForeignKey(a => a.StudyLevelId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasOne(a => a.AcademicYear)
+            .WithMany(ay => ay.AcademicSchedules)
+            .HasForeignKey(a => a.AcademicYearId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasMany(a => a.scheduleDayes)
+            .WithOne(sd => sd.AcademicSchedule)
+            .HasForeignKey(sd => sd.AcademicScheduleId)
+            .OnDelete(DeleteBehavior.Cascade);
+
     }
 }

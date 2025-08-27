@@ -70,7 +70,16 @@ public class AuthenticateServices(
 
         var userRoles = (await userManager.GetRolesAsync(user)).ToList();
 
+        // if user teacher and isdeleted = true return id = -1
+        if (userRoles.Any(i => i == DefaultRoles.Teacher))
+        {
+            if (user.Teacher!.IsDeleted == true)
+            {
+                return Result.Failure<UserRespones>(UserErrors.UserNotFoundError);
+            }
+        }
         SetUserId(user, result, userRoles);
+
 
         var (token, expiresIn) = Token.GenerateToken(result, userRoles);
         result.Token = token;

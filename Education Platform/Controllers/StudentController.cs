@@ -92,12 +92,13 @@ public class StudentController(IstudentServices istudentServices ,
         return Ok(result);
     }
     // use GetClassScheduleAsync
-    [HttpGet("class-schedule/{schoolClassId}")]
+    [ProducesResponseType(typeof(classSchedule), StatusCodes.Status200OK)]
+    [HttpGet("class-schedule/{studyLevelId:int}/{semesterId:int}")]
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 
-    public async Task<IActionResult> GetClassScheduleAsync(int schoolClassId, [FromQuery] DateOnly? date = null, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetClassScheduleAsync(int studyLevelId, int semesterId, [FromQuery] int? YearId = null, CancellationToken cancellationToken = default)
     {
-        var result = await adminServices.GetClassScheduleAsync(schoolClassId, date, cancellationToken);
+        var result = await adminServices.GetClassScheduleAsync(studyLevelId, semesterId, YearId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     // use GetStudentSchedule
@@ -109,11 +110,19 @@ public class StudentController(IstudentServices istudentServices ,
     //    return Ok(result);
     //}
     // use GetStudentScheduleAsync
-    [HttpGet("student-courses-schedule/{studentId:int}/{schoolClassId:int}")]
+    [HttpGet("student-courses-schedule/{studyLevelId:int}/{semesterId:int}/{studentId:int}")]
     [Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Parent},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> GetStudentScheduleAsync(int studentId, int schoolClassId, [FromQuery] DateOnly? date = null, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetStudentScheduleAsync(int studyLevelId, int semesterId, int studentId, CancellationToken cancellationToken = default)
     {
-        var result = await istudentServices.GetStudentScheduleAsync(studentId, schoolClassId, date, cancellationToken);
+        var result = await istudentServices.GetStudentScheduleAsync(studyLevelId, semesterId, studentId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    // use GetStudentStudyLevelAndSemesterAsync
+    [HttpGet("student-studyLevel-semester/{studentId:int}")]
+    [Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Parent},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> GetStudentStudyLevelAndSemesterAsync(int studentId, CancellationToken cancellationToken = default)
+    {
+        var result = await istudentServices.GetStudentStudyLevelAndSemesterAsync(studentId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
 }

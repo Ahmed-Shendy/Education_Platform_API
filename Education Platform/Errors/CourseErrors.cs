@@ -35,7 +35,9 @@ public class CourseErrors
 
     public static readonly Error StudentNotPayed =
         new("course.StudentNotPayed", "Student has not paid for this course", StatusCodes.Status403Forbidden);
-
+    
+    public static readonly Error CourseWithLectureAlreadyExistsError =
+        new("course.CourseWithLectureAlreadyExists", "Course with this lecture already exists", StatusCodes.Status400BadRequest);
 
 
 

@@ -430,7 +430,7 @@ public class CourseServices(
         var CheckCourseDetail = await _dbContext.courseCartoon_Videos
             .SingleOrDefaultAsync(i => i.CourseId == request.CourseId && i.Lecture == request.Lecture , cancellationToken);
         if (CheckCourseDetail != null)
-            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
+            return Result.Failure<bool>(CourseErrors.CourseWithLectureAlreadyExistsError);
         var course = await _dbContext.Courses
             .SingleOrDefaultAsync(i => i.Id == request.CourseId, cancellationToken);
         if (course == null)
@@ -467,7 +467,7 @@ public class CourseServices(
         var CheckCourseDetail = await _dbContext.courseCartoon_Videos
             .SingleOrDefaultAsync(i => i.CourseId == request.CourseId && i.Lecture == request.Lecture , cancellationToken);
         if (CheckCourseDetail == null)
-            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
+            return Result.Failure<bool>(CourseErrors.CourseWithLectureAlreadyExistsError);
 
 
         // Update video file if provided

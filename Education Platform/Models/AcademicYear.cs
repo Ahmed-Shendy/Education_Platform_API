@@ -9,6 +9,8 @@ public class AcademicYear
     public DateOnly EndDate { get; set; }
 
     public ICollection<AcademicYearSemester> academicYearSemesters { get; set; } = [];
+    public ICollection<AcademicSchedule> AcademicSchedules { get; set; } = [];
+
     public ICollection<Student> Students { get; set; } = [];
     public ICollection<Course> courses { get; set; } = new List<Course>();
 

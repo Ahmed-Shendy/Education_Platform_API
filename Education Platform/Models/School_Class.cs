@@ -10,7 +10,7 @@ public class School_Class
 
     public ICollection<Student> Students { get; set; } = new List<Student>(); // List of students in the class
 
-    public ICollection<AcademicSchedule> academicSchedules { get; set; } = [];
+   // public ICollection<AcademicSchedule> academicSchedules { get; set; } = [];
    
     
     // public ICollection<CourseDetail> courseDetails { get; set; } = [];

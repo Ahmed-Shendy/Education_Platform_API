@@ -143,7 +143,7 @@ public class StudentServices  (
     }
 
 
- public async Task<Result<bool>> CreateStudentForDisabledAsync(CreateStudentForDisabled request, CancellationToken cancellationToken = default)
+    public async Task<Result<bool>> CreateStudentForDisabledAsync(CreateStudentForDisabled request, CancellationToken cancellationToken = default)
     {
         if (request == null)
         {
@@ -624,6 +624,7 @@ public class StudentServices  (
             .Include(s => s.StudyLevel)
             .Include(s => s.Stage)
             .Include(s => s.school_Class)
+            .Include(s => s.Semester)
             .AsNoTracking()
             .FirstOrDefaultAsync(s => s.Id == studentId, cancellationToken);
 
@@ -657,7 +658,8 @@ public class StudentServices  (
             Stage = student.Stage?.Name,
             School_ClassId = student.School_ClassId,
             school_Class = student.school_Class?.Name,
-
+            Semester = student.Semester?.Name,
+            SemesterId = student.SemesterId
         };
 
         return Result.Success(profile);
@@ -665,11 +667,9 @@ public class StudentServices  (
 
 
     // Get student schedule in onlin courses plan by studentId , schoolClassId and date
-    public async Task<Result<classSchedule>> GetStudentScheduleAsync(int studentId , int schoolClassId, DateOnly? date = null, CancellationToken cancellationToken = default)
+    public async Task<Result<classSchedule>> GetStudentScheduleAsync(int studyLevelId, int semesterId, int studentId  , CancellationToken cancellationToken = default)
     {
-        // Use today's date if no date is provided
-        var scheduleDate = date ?? DateOnly.FromDateTime(DateTime.Now);
-
+       
         var student = await dbContext.Students
             .Include(s => s.StudentCourses)
             .AsNoTracking()
@@ -686,16 +686,52 @@ public class StudentServices  (
         if (StudentCourses == null)
             return Result.Success(new classSchedule());
 
+        //var schedule = await dbContext.AcademicSchedules
+        //    .Include(s => s.ScheduleTeacherCourses)
+        //        .ThenInclude(stc => stc.Teacher)
+        //            .ThenInclude(t => t.User)
+        //    .Include(s => s.ScheduleTeacherCourses)
+        //        .ThenInclude(stc => stc.Course)
+        //    .Where(s => s.School_ClassId == schoolClassId && s.Date == scheduleDate
+        //    && s.ScheduleTeacherCourses.Any(l => StudentCourses.Contains(l.CourseId)))
+        //    .AsNoTracking()
+        //    .FirstOrDefaultAsync(cancellationToken);
+
+        //if (schedule == null)
+        //    return Result.Success(new classSchedule());
+
+        //var result = new classSchedule
+        //{
+        //    Id = schedule.Id,
+        //    Name = schedule.Name,
+        //    Date = schedule.Date,
+        //    Lectures = schedule.ScheduleTeacherCourses
+        //        .OrderBy(stc => stc.StartTime)
+        //        .Select(stc => new ScheduleDetails
+        //        {
+        //            Id = stc.Id,
+        //            TeacherName = $"{stc.Teacher.User.FirstName} {stc.Teacher.User.SecondName}",
+        //            CourseName = stc.Course.Name,
+        //            StartTime = stc.StartTime,
+        //            EndTime = stc.EndTime,
+        //            Duration = stc.Duration,
+        //            IsActive = stc.IsActive,
+        //            LectureLink = stc.LectureLink,
+        //        }).ToList()
+        //};
+
         var schedule = await dbContext.AcademicSchedules
-            .Include(s => s.ScheduleTeacherCourses)
-                .ThenInclude(stc => stc.Teacher)
-                    .ThenInclude(t => t.User)
-            .Include(s => s.ScheduleTeacherCourses)
+         .Include(s => s.scheduleDayes)
+             .ThenInclude(stc => stc.ScheduleTeacherCourses)
+                 .ThenInclude(t => t.Teacher)
+                   .ThenInclude(i => i.User)
+         .Include(s => s.scheduleDayes)
+             .ThenInclude(stc => stc.ScheduleTeacherCourses)
                 .ThenInclude(stc => stc.Course)
-            .Where(s => s.School_ClassId == schoolClassId && s.Date == scheduleDate
-            && s.ScheduleTeacherCourses.Any(l => StudentCourses.Contains(l.CourseId)))
-            .AsNoTracking()
-            .FirstOrDefaultAsync(cancellationToken);
+         .Include(i => i.AcademicYear)
+         .AsNoTracking()
+         .Where(s => s.StudyLevelId == studyLevelId && s.SemesterId == semesterId && s.AcademicYear.IsCurrent == true )
+         .FirstOrDefaultAsync(cancellationToken);
 
         if (schedule == null)
             return Result.Success(new classSchedule());
@@ -704,25 +740,53 @@ public class StudentServices  (
         {
             Id = schedule.Id,
             Name = schedule.Name,
-            Date = schedule.Date,
-            Lectures = schedule.ScheduleTeacherCourses
-                .OrderBy(stc => stc.StartTime)
-                .Select(stc => new ScheduleDetails
+            scheduleDayes = schedule.scheduleDayes
+               // .OrderBy(sd => sd.DayName)
+                .Select(sd => new ScheduleDayesDto
                 {
-                    Id = stc.Id,
-                    TeacherName = $"{stc.Teacher.User.FirstName} {stc.Teacher.User.SecondName}",
-                    CourseName = stc.Course.Name,
-                    StartTime = stc.StartTime,
-                    EndTime = stc.EndTime,
-                    Duration = stc.Duration,
-                    IsActive = stc.IsActive,
-                    LectureLink = stc.LectureLink,
-                }).ToList()
+                    Id = sd.Id,
+                    DayName = sd.DayName,
+                    Lectures = sd.ScheduleTeacherCourses
+                        .Where(c => StudentCourses.Contains(c.CourseId))
+                        .OrderBy(stc => stc.StartTime)
+                        .Select(stc => new ScheduleDetails
+                        {
+                            Id = stc.Id,
+                            TeacherName = $"{stc.Teacher!.User.FirstName} {stc.Teacher.User.SecondName}",
+                            CourseName = stc.Course!.Name,
+                            StartTime = stc.StartTime,
+                            EndTime = stc.EndTime,
+                            Duration = stc.Duration,
+                            IsActive = stc.IsActive,
+                            LectureLink = stc.LectureLink
+                        }).ToList()
+                }).ToList(),
+
         };
 
         return Result.Success(result);
+
     }
 
+    // get Student Study level and semester by studentId
+    public async Task<Result<StudyLevelAndSemesterDto>> GetStudentStudyLevelAndSemesterAsync(int studentId, CancellationToken cancellationToken = default)
+    {
+        var student = await dbContext.Students
+            .Include(s => s.StudyLevel)
+            .Include(s => s.Semester)
+            .AsNoTracking()
+            .SingleOrDefaultAsync(s => s.Id == studentId, cancellationToken);
+        if (student == null)
+            return Result.Failure<StudyLevelAndSemesterDto>(StudentErrors.StudentNotFound);
+        var result = new StudyLevelAndSemesterDto
+        {
+            StudyLevelId = student.StudyLevelId,
+            StudyLevel = student.StudyLevel?.Level,
+            SemesterId = student.SemesterId ,
+            Semester = student.Semester?.Name
+        };
+        return Result.Success(result);
+    }
 
 
     // Unenroll student from course

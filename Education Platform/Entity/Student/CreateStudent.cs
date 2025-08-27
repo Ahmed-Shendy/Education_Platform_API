@@ -84,6 +84,8 @@ public class StudentProfile
     public string? Phone_Number { get; set; }
     public bool? IsDisabled { get; set; }
     public bool IsPayed { get; set; } = false; // Indicates if the student has paid their fees
+    public string? Semester { get; set; } // The semester in which the student is enrolled
+    public int? SemesterId { get; set; } 
 
     // Navigation properties
     public string Email { get; set; }
@@ -149,4 +151,12 @@ public class AddStudentToTeacherRequest
     public List<StudentData> studentDatas { get; set; } = new List<StudentData>();
     public int TeacherId { get; set; }
     public int courseId { get; set; }
+}
+// creare StudyLevelAndSemesterDto
+public class StudyLevelAndSemesterDto
+{
+    public int? StudyLevelId { get; set; }
+    public string? StudyLevel { get; set; } = null!;
+    public string? Semester { get; set; } = null!;
+    public int? SemesterId { get; set; }
 }

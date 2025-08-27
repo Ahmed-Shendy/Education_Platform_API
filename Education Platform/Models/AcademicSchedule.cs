@@ -4,15 +4,23 @@ public class AcademicSchedule
 {
     public int Id { get; set; }
     public string Name { get; set; }
-    public DateOnly Date { get; set; }
+    //public DateOnly Date { get; set; }
     public Semester Semester { get; set; } = null!; // Navigation property to Semester
     public int SemesterId { get; set; } // Foreign key to Semester
-    public int? School_ClassId { get; set; } // Foreign key to School_Class
-    public School_Class? School_Class { get; set; } = null!; // Navigation property to School_Class 
+   
+    public StudyLevel StudyLevel { get; set; } = null!; // Navigation property to StudyLevel
 
-    public ICollection<ScheduleTeacherCourse> ScheduleTeacherCourses { get; set; } = [];
+    public int StudyLevelId { get; set; } // Foreign key to StudyLevel
 
+    public AcademicYear AcademicYear { get; set; } = null!; // Navigation property to AcademicYear
+    public int AcademicYearId { get; set; } // Foreign key to AcademicYear
+
+
+
+    // public int? School_ClassId { get; set; } // Foreign key to School_Class
+   // public School_Class? School_Class { get; set; } = null!; // Navigation property to School_Class 
+
+    public ICollection<ScheduleDayes> scheduleDayes { get; set; } = [];
 
 
 }
-

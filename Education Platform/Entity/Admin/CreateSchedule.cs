@@ -6,11 +6,31 @@ public class CreateSchedule
     [Required]
     public string Name { get; set; }
     [Required]
-    public DateOnly Date { get; set; }
+    public int AcademicYearId { get; set; } // Foreign key to AcademicYear
+
     [Required]
-    public int SemesterId { get; set; }
+    public int SemesterId { get; set; } // Foreign key to Semester
     [Required]
-    public int School_ClassId { get; set; } // Foreign key to School_Class
+    public int StudyLevelId { get; set; } // Foreign key to StudyLevel
+
+
+}
+
+public class CreateScheduleDay
+{
+    [Required]
+    public int AcademicScheduleId { get; set; } // Foreign key to AcademicSchedule
+    [Required]
+    public string DayName { get; set; } // e.g., "Monday", "Tuesday"
+
+}
+
+public class UpdateScheduleDay
+{
+    [Required]
+    public int Id { get; set; } // Primary key for ScheduleDay
+    [Required]
+    public string DayName { get; set; } // e.g., "Monday", "Tuesday"
 
 }
 

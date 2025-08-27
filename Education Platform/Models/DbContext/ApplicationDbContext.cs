@@ -21,6 +21,8 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
 
 
     // Main entities
+    public DbSet<ScheduleDayes> scheduleDayes { get; set; }
+
     public DbSet<CoursesPlan> coursesPlans { get; set; }
     public DbSet<AcademicYearSemester> academicYearSemesters { get; set; }
     public DbSet<ContactUs> contactUs { get; set; }

@@ -10,9 +10,7 @@ public class TeacherConfiguration : IEntityTypeConfiguration<Teacher>
     {
         builder.HasKey(t => t.Id);
 
-        builder.HasOne(t => t.Stage)
-            .WithMany(s => s.Teachers)
-            .HasForeignKey(t => t.StageId)
-            .OnDelete(DeleteBehavior.Restrict);
+        // set IsDeleted default value to false
+        builder.Property(t => t.IsDeleted).HasDefaultValue(false);
     }
 }

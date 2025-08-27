@@ -281,49 +281,56 @@ public class TeacherServices(
         {
             return Result.Failure<bool>(TeacherErrors.TeacherNotFoundError);
         }
+        
+        // Soft delete the teacher
+        teacher.IsDeleted = true;
+        teacher.DeleteTime = DateTime.UtcNow;
+        dbContext.Teachers.Update(teacher);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Result.Success(true);
 
-        try
-        {
-            // Delete photo if exists
-            if (!string.IsNullOrEmpty(teacher.User!.Photo))
-            {
-                var photoPath = Path.Combine(_imagesPath, teacher.User.Photo);
-                if (File.Exists(photoPath))
-                {
-                    File.Delete(photoPath);
-                }
-            }
-            // Delete CV if exists
-            if (!string.IsNullOrEmpty(teacher.CV))
-            {
-                var cvPath = Path.Combine(_filesPath, teacher.CV);
-                if (File.Exists(cvPath))
-                {
-                    File.Delete(cvPath);
-                }
-            }
-            // Delete teacher phones
-            var phones = await dbContext.TeacherPhones
-                .Where(p => p.TeacherId == id).ToListAsync(cancellationToken);
-            dbContext.TeacherPhones.RemoveRange(phones);
+        //try
+        //{
+        //    // Delete photo if exists
+        //    if (!string.IsNullOrEmpty(teacher.User!.Photo))
+        //    {
+        //        var photoPath = Path.Combine(_imagesPath, teacher.User.Photo);
+        //        if (File.Exists(photoPath))
+        //        {
+        //            File.Delete(photoPath);
+        //        }
+        //    }
+        //    // Delete CV if exists
+        //    if (!string.IsNullOrEmpty(teacher.CV))
+        //    {
+        //        var cvPath = Path.Combine(_filesPath, teacher.CV);
+        //        if (File.Exists(cvPath))
+        //        {
+        //            File.Delete(cvPath);
+        //        }
+        //    }
+        //    // Delete teacher phones
+        //    var phones = await dbContext.TeacherPhones
+        //        .Where(p => p.TeacherId == id).ToListAsync(cancellationToken);
+        //    dbContext.TeacherPhones.RemoveRange(phones);
 
-             dbContext.Teachers.Remove(teacher);
-            await dbContext.SaveChangesAsync(cancellationToken);
+        //     dbContext.Teachers.Remove(teacher);
+        //    await dbContext.SaveChangesAsync(cancellationToken);
 
-            // Delete user account
-            if (teacher.User != null)
-            {
-                var userResult = await _userManager.DeleteAsync(teacher.User!);
-                if (!userResult.Succeeded)
-                    return Result.Failure<bool>(UserErrors.NotDeletedError);
-            }
-            return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Error deleting teacher with ID {Id}", id);
-            return Result.Failure<bool>(UserErrors.UserDeleteError);
-        }
+        //    // Delete user account
+        //    if (teacher.User != null)
+        //    {
+        //        var userResult = await _userManager.DeleteAsync(teacher.User!);
+        //        if (!userResult.Succeeded)
+        //            return Result.Failure<bool>(UserErrors.NotDeletedError);
+        //    }
+        //    return Result.Success(true);
+        //}
+        //catch (Exception ex)
+        //{
+        //    logger.LogError(ex, "Error deleting teacher with ID {Id}", id);
+        //    return Result.Failure<bool>(UserErrors.UserDeleteError);
+        //}
     }
 
     // Adds a teacher to a school class
@@ -390,6 +397,7 @@ public class TeacherServices(
         var teacherProfile = new TeacherProfile
         {
             Email = teacher.User.Email,
+            IsActive = !teacher.IsDeleted,
             Password = teacher.User.Password,
             FullName = $"{teacher.User.FirstName} {teacher.User.SecondName} {(teacher.User.ThirdName ?? string.Empty)}".Trim(),
             BirthDate = teacher.User.BirthDate,
@@ -418,21 +426,19 @@ public class TeacherServices(
             //                   Id = i.CourseId,
             //                   CourseName = i.Course.Name,
             //               }).ToList(),
-            teaherAndSchoolClasses = teacher.TeacherStudyLevels
-                .Select(tsl => new TeacherStudyLvelandClasses
-                {
-                    studyLevelId = tsl.StudyLevelId,
-                    levelName = tsl.StudyLevel.Level,
-                    _School_Classes = teacher.TeacherCourses
-                        .Where(sc => sc.School_ClassId != null &&  sc.School_Class?.StudyLevelId == tsl.StudyLevelId )
-                        .Select(sc => new Display_School_Class
-                        {
-                            Id = sc.School_Class!.Id,
-                            Name = sc.School_Class.Name
-                        }).ToList()
-                }).OrderBy(p =>p.levelName).ToList()
-
-
+            //teaherAndSchoolClasses = teacher.TeacherStudyLevels
+            //    .Select(tsl => new TeacherStudyLvelandClasses
+            //    {
+            //        studyLevelId = tsl.StudyLevelId,
+            //        levelName = tsl.StudyLevel.Level,
+            //        _School_Classes = teacher.TeacherCourses
+            //            .Where(sc => sc.School_ClassId != null &&  sc.School_Class?.StudyLevelId == tsl.StudyLevelId )
+            //            .Select(sc => new Display_School_Class
+            //            {
+            //                Id = sc.School_Class!.Id,
+            //                Name = sc.School_Class.Name
+            //            }).ToList()
+            //    }).OrderBy(p =>p.levelName).ToList()
         };
 
         return Result.Success(teacherProfile);
@@ -451,7 +457,7 @@ public class TeacherServices(
              .Select(i => new TeacherCoursesRecourded
              {
                  CourseName = i.Course.Name,
-                 Id = i.CourseId,
+                 CourseId = i.CourseId,
              }).ToListAsync(cancellationToken);
 
         return Result.Success(courses);
@@ -459,92 +465,122 @@ public class TeacherServices(
     // Get all Recorded courses for Teacher 
     public async Task<List<TeacherCoursesInStudyLevel>> TeacherAllRecordedCourses(int teacherId, CancellationToken cancellationToken = default)
     {
-        //var result = dbContext.StudyLevels
-        //     .Select(studyLevel => new TeacherCoursesInStudyLevel
-        //     {
-        //         StudyLevel = studyLevel.Level,
-        //         teacherCourses = studyLevel.Courses
-        //             .Where(course => course.TeacherCourses
-        //                 .Any(tc => tc.TeacherId == teacherId && tc.School_ClassId == null))
-        //             .Select(course => new TeacherCoursesRecourded
-        //             {
-        //                 Id = course.Id,
-        //                 CourseName = course.Name,
-        //                 AcademicYear = $"{}"         // Assuming you want the AcademicYear ID as a string
-        //             }).ToList()
-        //     }).ToList();
-
         var result = await dbContext.TeacherCourses
-            .Include ( i=> i.Course) .ThenInclude(i=> i.StudyLevel)
+            .Include(i => i.Course).ThenInclude(i => i.StudyLevel)
             .Include(i => i.Course).ThenInclude(i => i.AcademicYear)
-            .Include(i => i.Course).ThenInclude(i => i.CoursesPlans)
-        .Where(tc => tc.TeacherId == teacherId && tc.School_ClassId == null
-                     && tc.Course.CoursesPlans.Any(p => p.PlanId == 1) )
-        .Select(tc => new
-        {
-            tc.Course.StudyLevel,
-            TeacherCourse = new TeacherCoursesRecourded
+            .Include(i => i.Course).ThenInclude(i => i.Semester)
+            .Include(i => i.Course).ThenInclude(i => i.CoursesPlans).ThenInclude(i => i.Plan)
+            .Where(tc => tc.TeacherId == teacherId)
+            .Select(tc => new
             {
-                Id = tc.Course.Id,
-                CourseName = tc.Course.Name,
-                AcademicYear = tc.Course.AcademicYear != null ? tc.Course.AcademicYear.StartDate.Year + " - " + tc.Course.AcademicYear.EndDate.Year : null
-            }
-        })
-        .OrderBy(x => x.StudyLevel.Level )//.ThenByDescending(i => i.TeacherCourse.AcademicYear)
-        .GroupBy(x => x.StudyLevel.Level)
-        .Select(g => new TeacherCoursesInStudyLevel
-        {
-            StudyLevel = g.Key,
-            teacherCourses = g.Select(x => x.TeacherCourse).ToList()
-        })
-        .ToListAsync(cancellationToken);
+                tc.Course.StudyLevel,
+                tc.Course.StudyLevelId,
+                SemesterName = tc.Course.Semester.Name,
+                Course = new TeacherCoursesRecourded
+                {
+                    CourseId = tc.Course.Id,
+                    CourseName = tc.Course.Name,
+                    StartAcademicYear = tc.Course.AcademicYear.StartDate,
+                    EndAcademicYear = tc.Course.AcademicYear.EndDate,
+                    Plan = tc.Course.CoursesPlans.Select(c => c.Plan.Name).ToList()
+                }
+            })
+            .ToListAsync(cancellationToken);
 
-        return  result;
+        // تجميع البيانات يدوياً
+        var groupedResult = result
+            .GroupBy(x =>  x.StudyLevel.Level )
+            .Select(g => new TeacherCoursesInStudyLevel
+            {
+                StudyLevel = g.Key,
+                teacherCoursesInSemesters = g
+                    .GroupBy(x => x.SemesterName)
+                    .Select(semGroup => new TeacherCoursesInSemester
+                    {
+                        SemesterName = semGroup.Key,
+                        teacherCourses = semGroup
+                            .Select(x => x.Course)
+                            .OrderByDescending(c => c.StartAcademicYear)
+                            .ToList()
+                    })
+                    .OrderBy(s => s.SemesterName) // أو استخدم SemesterOrder إذا متوفر
+                    .ToList()
+            })
+            .OrderBy(x => x.StudyLevel)
+            .ToList();
+
+        return groupedResult;
     }
 
     // Get Teacher Schedule by teacherId and Data
-    public async Task<Result<classSchedule>> GetTeacherScheduleAsync(int teacherId, DateOnly? date = null, CancellationToken cancellationToken = default)
+    public async Task<Result<List<ScheduleDayesTeacherDto>>> GetTeacherScheduleAsync(int teacherId , CancellationToken cancellationToken = default)
     {
 
-        // Use today's date if no date is provided
-        var scheduleDate = date ?? DateOnly.FromDateTime(DateTime.Now);
 
-
-        // Check if teacher exists
-        var teacher = await dbContext.Teachers.FindAsync(teacherId, cancellationToken);
-        if (teacher == null)
-            return Result.Failure<classSchedule>(TeacherErrors.TeacherNotFoundError);
+        //// Check if teacher exists
+        //var teacher = await dbContext.Teachers.FindAsync(teacherId, cancellationToken);
+        //if (teacher == null)
+        //    return Result.Failure<classSchedule>(TeacherErrors.TeacherNotFoundError);
 
         // Get schedule for the teacher on the specified date
-        var schedule = await dbContext.AcademicSchedules
-            .Include(stc => stc.School_Class)
-            .Include(stc => stc.ScheduleTeacherCourses)
-                .ThenInclude(stc => stc.Course)
-            .SingleOrDefaultAsync(stc => stc.ScheduleTeacherCourses.Any(s => s.TeacherId == teacherId)
-                                     && stc.Date == scheduleDate, cancellationToken);
+        var schedule = await dbContext.scheduleDayes
+          .Include(s => s.AcademicSchedule)
+              .ThenInclude(stc => stc.AcademicYear)
+
+           .Include(i => i.ScheduleTeacherCourses)
+                 .ThenInclude(stc => stc.Course)
+                   .ThenInclude(StudyLevel => StudyLevel.StudyLevel)
+          .AsNoTracking()
+          .Where(s => s.ScheduleTeacherCourses.Any(i => i.TeacherId == teacherId)
+          && s.AcademicSchedule.AcademicYear.IsCurrent == true)
+          .ToListAsync(cancellationToken);
 
         if (schedule == null)
-            return Result.Success(new classSchedule());
+            return Result.Success(new List<ScheduleDayesTeacherDto>());
 
-        var classSchedule = new classSchedule
-        {
-            Id = schedule.Id,
-            Name = schedule.Name,
-            Date = schedule.Date,
-            Lectures = schedule.ScheduleTeacherCourses.Select(stc => new ScheduleDetails
+        // Group by DayName
+        var groupedSchedule = schedule
+            .GroupBy(s => s.DayName)
+            .Select(g => new ScheduleDayesTeacherDto
             {
-                Id = stc.Id,
-                CourseName = stc.Course.Name,
-                ClassName = schedule.School_Class != null ? schedule.School_Class.Name : null,
-                StartTime = stc.StartTime,
-                EndTime = stc.EndTime,
-                Duration = stc.Duration,     // (stc.EndTime - stc.StartTime),
-                LectureLink = stc.LectureLink,
-                IsActive = stc.IsActive
-            }).OrderBy(l => l.StartTime).ToList()
-        };
+                DayName = g.Key,
+                Lectures = g.SelectMany(item => item.ScheduleTeacherCourses.Select(stc => new ScheduleDetailsTeacher
+                {
+                    Id = stc.Id,
+                    StudyLevel = stc.Course.StudyLevel.Level,
+                    CourseName = stc.Course.Name,
+                    StartTime = stc.StartTime,
+                    EndTime = stc.EndTime,
+                    Duration = stc.Duration, // (stc.EndTime - stc.StartTime),
+                    LectureLink = stc.LectureLink,
+                    IsActive = stc.IsActive
+                })).OrderBy(l => l.StartTime).ToList()
+            }).ToList();
+        return Result.Success(groupedSchedule);
+        //var TeacherSchedule = new List<ScheduleDayesTeacherDto>();
+        //foreach (var item in schedule)
+        //{
 
-        return Result.Success(classSchedule);
+        //    var TeacherDay = new ScheduleDayesTeacherDto
+        //    {
+        //        DayName = item.DayName,
+        //        Lectures = item.ScheduleTeacherCourses.Select(stc => new ScheduleDetailsTeacher
+        //        {
+        //            Id = stc.Id,
+        //            StudyLevel = stc.Course.StudyLevel.Level,
+        //            CourseName = stc.Course.Name,
+        //            StartTime = stc.StartTime,
+        //            EndTime = stc.EndTime,
+        //            Duration = stc.Duration,     // (stc.EndTime - stc.StartTime),
+        //            LectureLink = stc.LectureLink,
+        //            IsActive = stc.IsActive
+        //        }).OrderBy(l => l.StartTime).ToList()
+        //    };
+        //    TeacherSchedule.Add(TeacherDay);
+        //};
+        //TeacherSchedule.GroupBy(i => i.DayName);
+
+        //return Result.Success(TeacherSchedule);
     }
 
     // Start a new lecture for a teacher
@@ -580,6 +616,39 @@ public class TeacherServices(
         await dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success(true);
     }
+
+    // Display all Deleted Teachers
+    public async Task<Result<List<Display_DeleteTeacher>>> GetAllDeletedTeachersAsync(CancellationToken cancellationToken = default)
+    {
+        var deletedTeachers = await dbContext.Teachers
+            .Include(t => t.User)
+            .Where(t => t.IsDeleted)
+            .Select(t => new Display_DeleteTeacher
+            {
+                Id = t.Id,
+                Name = $"{t.User!.FirstName} {t.User.SecondName} {(t.User.ThirdName ?? string.Empty)}".Trim(),
+                DeletedTime = t.DeleteTime,
+            })
+            .ToListAsync(cancellationToken);
+        return Result.Success(deletedTeachers);
+    }
+
+    // Active Teacher By TeacherId 
+    public async Task<Result<bool>> ActiveTeacherAsync(int TeacherId, CancellationToken cancellationToken = default)
+    {
+        var Teacher = await dbContext.Teachers.FirstOrDefaultAsync
+                    (i => i.Id == TeacherId && i.IsDeleted == true, cancellationToken);
+        if (Teacher == null)
+        {
+            return Result.Failure<bool>(TeacherErrors.TeacherNotFoundError);
+        }
+        // active teacher
+        Teacher.IsDeleted = false;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Result.Success(true);
+    }
+
+
 
 
 }

@@ -39,14 +39,14 @@ public class TeacherController(ITeacherServices teacherServices) : ControllerBas
         var result = await teacherServices.GetTeacherProfileAsync(teacherId, cancellationToken);    
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
-    // use GetCoursesForTeacherInSchoolClassAsync
-    [Authorize(Roles = $"{DefaultRoles.Teacher},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    [HttpGet("Courses-for-Teacher-in-Class/{teacherId:int}/{schoolClassId:int}")]
-    public async Task<IActionResult> CoursesForTeacherInSchoolClassAsync(int teacherId, int schoolClassId, CancellationToken cancellationToken = default)
-    {
-        var result = await teacherServices.GetCoursesForTeacherInSchoolClassAsync(teacherId, schoolClassId,cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
-    }
+    
+    //[Authorize(Roles = $"{DefaultRoles.Teacher},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    //[HttpGet("Courses-for-Teacher-in-Class/{teacherId:int}/{schoolClassId:int}")]
+    //public async Task<IActionResult> CoursesForTeacherInSchoolClassAsync(int teacherId, int schoolClassId, CancellationToken cancellationToken = default)
+    //{
+    //    var result = await teacherServices.GetCoursesForTeacherInSchoolClassAsync(teacherId, schoolClassId,cancellationToken);
+    //    return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    //}
     // use TeacherAllRecordedCourses
     [ProducesResponseType(typeof(List<TeacherCoursesInStudyLevel>), StatusCodes.Status200OK)]
     [Authorize(Roles = $"{DefaultRoles.Teacher},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
@@ -56,12 +56,12 @@ public class TeacherController(ITeacherServices teacherServices) : ControllerBas
         var result = await teacherServices.TeacherAllRecordedCourses(teacherId, cancellationToken);
         return Ok(result);
     }
-    [ProducesResponseType(typeof(classSchedule), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ScheduleDayesTeacherDto), StatusCodes.Status200OK)]
     [Authorize(Roles = $"{DefaultRoles.Teacher},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [HttpGet("teacher-schedule/{teacherId:int}")]
-    public async Task<IActionResult> GetTeacherScheduleAsync(int teacherId, DateOnly? date = null, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetTeacherScheduleAsync(int teacherId, CancellationToken cancellationToken = default)
     {
-        var result = await teacherServices.GetTeacherScheduleAsync(teacherId, date, cancellationToken);
+        var result = await teacherServices.GetTeacherScheduleAsync(teacherId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     // use StartLectureAsync

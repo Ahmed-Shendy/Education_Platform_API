@@ -32,6 +32,7 @@ public class TeacherProfile
     public string Email { get; set; }
     public string Password { get; set; }
     public string FullName { get; set; }
+    public bool IsActive { get; set; }
 
     public DateOnly? BirthDate { get; set; }
     public string SSN { get; set; } // Social Security Number
@@ -46,7 +47,7 @@ public class TeacherProfile
     
     public Teacher_Discount_Code? teacher_Discount_Code { get; set; } // Navigation property to the discount code created by the teacher 
     public ICollection<string> TeacherPhones { get; set; } = new List<string>();
-    public ICollection<TeacherStudyLvelandClasses> teaherAndSchoolClasses { get; set; } = new List<TeacherStudyLvelandClasses>();
+   // public ICollection<TeacherStudyLvelandClasses> teaherAndSchoolClasses { get; set; } = new List<TeacherStudyLvelandClasses>();
    // public ICollection<TeacherCoursesRecourded> RecourdedsCourses { get; set; } = new List<TeacherCoursesRecourded>();
 
 }
@@ -54,14 +55,23 @@ public class TeacherProfile
 public class TeacherCoursesInStudyLevel
 {
     public string StudyLevel { get; set; } 
+    public List<TeacherCoursesInSemester> teacherCoursesInSemesters { get; set; } = new List<TeacherCoursesInSemester>();
+}
+public class TeacherCoursesInSemester
+{
+    public string SemesterName { get; set; }
     public List<TeacherCoursesRecourded> teacherCourses { get; set; } = new List<TeacherCoursesRecourded>();
 }
 
+
 public class TeacherCoursesRecourded
 {
-    public int Id { get; set; }
+    public int CourseId { get; set; }
     public string CourseName { get; set; }
-    public string? AcademicYear { get; set; }
+    public DateOnly StartAcademicYear { get; set; }
+    public  DateOnly EndAcademicYear { get; set; }
+
+    public List<string> Plan { get; set; } = new List<string>();
 }
 
 public class TeacherStudyLvelandClasses
@@ -92,3 +102,14 @@ public class StartLec
     public string LectureLink { get; set; } // Link to the lecture video or resource
 
 }
+
+public class AddTeacherToCourse
+{
+    [Required]
+    public int courseId { get; set; }
+
+    [Required]
+    public int TeacherId { get; set; }
+
+}
+ 

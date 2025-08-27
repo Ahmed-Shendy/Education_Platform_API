@@ -10,20 +10,20 @@ public class ScheduleTeacherCourseConfiguration : IEntityTypeConfiguration<Sched
     {
         builder.HasKey(stc => stc.Id);
 
-        builder.HasOne(stc => stc.Schedule)
-            .WithMany(s => s.ScheduleTeacherCourses)
-            .HasForeignKey(stc => stc.ScheduleId)
-            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(stc => stc.scheduleDayes)
+            .WithMany(sd => sd.ScheduleTeacherCourses)
+            .HasForeignKey(stc => stc.ScheduleDayesId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasOne(stc => stc.Teacher)
             .WithMany(t => t.ScheduleTeacherCourses)
             .HasForeignKey(stc => stc.TeacherId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.SetNull);
 
         builder.HasOne(stc => stc.Course)
             .WithMany(c => c.ScheduleTeacherCourses)
             .HasForeignKey(stc => stc.CourseId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }
 

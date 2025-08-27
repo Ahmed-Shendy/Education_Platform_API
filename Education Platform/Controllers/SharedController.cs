@@ -55,7 +55,7 @@ public class SharedController(ISharedServices services) : ControllerBase
     }
     // add GetTeachersByNameAsync
     [Authorize(Roles = DefaultRoles.Admin, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    [HttpGet("Teachers/{name}")]
+    [HttpGet("TeachersByName/{name}")]
     public async Task<IActionResult> GetTeachersByName(string name, CancellationToken cancellationToken = default)
     {
         var result = await services.GetTeachersByNameAsync(name, cancellationToken);
@@ -92,7 +92,7 @@ public class SharedController(ISharedServices services) : ControllerBase
    
     // add GetStudentsByNameAsync
     [Authorize(Roles = DefaultRoles.Admin, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    [HttpGet("Students/{name}")]
+    [HttpGet("StudentsBy-name/{name}")]
     public async Task<IActionResult> GetStudentsByName(string name, CancellationToken cancellationToken = default)
     {
         var result = await services.GetStudentsByNameAsync(name, cancellationToken);

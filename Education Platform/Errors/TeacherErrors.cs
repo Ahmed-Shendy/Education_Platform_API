@@ -4,7 +4,7 @@ public class TeacherErrors
 {
     // teacher not found error
     public static readonly Error TeacherNotFoundError =
-        new("teacher.NotFound", "No teacher was found with the provided ID", StatusCodes.Status404NotFound);
+        new("teacher.NotFound", "No teacher was found with this course ", StatusCodes.Status404NotFound);
     // TeacherNullReferenceError
     public static readonly Error TeacherNullReferenceError =
         new("teacher.NullReference", "Teacher object is null", StatusCodes.Status400BadRequest);
@@ -29,7 +29,18 @@ public class TeacherErrors
     // add TeacherAlreadyAssignedToCourseError
     public static readonly Error TeacherAlreadyAssignedToCourseError =
         new("teacher.AlreadyAssignedToCourse", "Teacher is already assigned to this course", StatusCodes.Status400BadRequest);
-
+    // add TeacherWasDeletedFoundError
+    public static readonly Error TeacherWasDeletedFoundError =
+        new("teacher.WasDeleted", "Teacher was deleted and cannot perform this operation", StatusCodes.Status400BadRequest);
+    // add TeacherAssignedToStudyLevelError
+    public static readonly Error TeacherAssignedToStudyLevelError =
+        new("teacher.AssignedToStudyLevel", "Teacher is assigned to a study level ", StatusCodes.Status400BadRequest);
+    // add TeacherAssignToCourseError
+    public static readonly Error TeacherAssignToCourseError =
+        new("teacher.AssignToCourse", "Teacher cannot be assigned to this course", StatusCodes.Status400BadRequest);
+    // add TeacherDeleteFromCourseError
+    public static readonly Error TeacherDeleteFromCourseError =
+        new("teacher.DeleteFromCourse", "Teacher cannot be removed from this course", StatusCodes.Status400BadRequest);
 
 
 

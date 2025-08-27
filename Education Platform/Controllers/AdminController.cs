@@ -3,6 +3,7 @@ using Education_Platform.Entity.ContactUs;
 using Education_Platform.Entity.Courses;
 using Education_Platform.Entity.Shared;
 using Education_Platform.Entity.Student;
+using Education_Platform.Entity.Teacher;
 using Education_Platform.Pagnations;
 using Education_Platform.Services;
 using Education_Platform.Services.IServices;
@@ -204,12 +205,12 @@ public class AdminController (
     //    var result = await courseServices.AddCourseToAcademicYearAsync(courseId, academicYearId, cancellationToken);
     //    return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     //}
-    [HttpPost("add-teacher-to-study-level/{teacherId}/{studyLevelId}")]
-    public async Task<IActionResult> AddTeacherToStudyLevelAsync(int teacherId, int studyLevelId, CancellationToken cancellationToken = default)
-    {
-        var result = await adminServices.AddTeacherToStudyLevelAsync(teacherId, studyLevelId, cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
-    }
+    //[HttpPost("add-teacher-to-study-level/{teacherId}/{studyLevelId}")]
+    //public async Task<IActionResult> AddTeacherToStudyLevelAsync(int teacherId, int studyLevelId, CancellationToken cancellationToken = default)
+    //{
+    //    var result = await adminServices.AddTeacherToStudyLevelAsync(teacherId, studyLevelId, cancellationToken);
+    //    return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    //}
     // [HttpDelete("remove-teacher-from-study-level/{teacherId}/{studyLevelId}")]
     // public async Task<IActionResult> RemoveTeacherFromStudyLevelAsync(int teacherId, int studyLevelId, CancellationToken cancellationToken = default)
     //[HttpPost("add-teacher-to-semester/{teacherId}/{semesterId}")]
@@ -218,12 +219,20 @@ public class AdminController (
     //    var result = await adminServices.AddTeacherToSemesterAsync(teacherId, semesterId, cancellationToken);
     //    return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     //}
-    [HttpPost("add-teacher-to-Offline-Course/{teacherId:int}/{courseId}")]
-    public async Task<IActionResult> AddTeacherToCourseAsync(int teacherId, int courseId, CancellationToken cancellationToken = default)
+    [HttpPost("add-teacher-to-Course/{TeacherId:int}/{courseId:int}")]
+    public async Task<IActionResult> AddTeacherToCourseAsync(int TeacherId, int courseId, CancellationToken cancellationToken = default)
     {
-        var result = await adminServices.AddTeacherToCourseAsync(teacherId, courseId, cancellationToken);
+        var result = await adminServices.AddTeacherToCourseAsync(TeacherId, courseId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
+    // use DeleteTeacherFromCourseAsync
+    [HttpDelete("remove-teacher-from-course/{teacherId}/{courseId}")]
+    public async Task<IActionResult> RemoveTeacherFromCourseAsync(int teacherId, int courseId, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.DeleteTeacherFromCourseAsync(teacherId, courseId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+
     [HttpPost("add-lec-to-schedule")]
     public async Task<IActionResult> AddLecToScheduleAsync([FromBody] AddScheduleLec request, CancellationToken cancellationToken = default)
     {
@@ -252,6 +261,27 @@ public class AdminController (
     public async Task<IActionResult> UpdateScheduleAsync([FromBody] UpdateSchedule request, CancellationToken cancellationToken = default)
     {
         var result = await adminServices.UpdateScheduleAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    // use CreateScheduleDayAsync
+    [HttpPost("create-schedule-day")]
+    public async Task<IActionResult> CreateScheduleDayAsync([FromBody] CreateScheduleDay request, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.CreateScheduleDayAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    // use UpdateScheduleDayAsync
+    [HttpPut("update-schedule-day")]
+    public async Task<IActionResult> UpdateScheduleDayAsync([FromBody] UpdateScheduleDay request, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.UpdateScheduleDayAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    // use DeleteScheduleDayAsync
+    [HttpDelete("delete-schedule-day/{id}")]
+    public async Task<IActionResult> DeleteScheduleDayAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.DeleteScheduleDayAsync(id, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     [HttpDelete("delete-schedule/{id}")]
@@ -580,5 +610,18 @@ public class AdminController (
         var result = await adminServices.UpdateAcademicYearStatus(id, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
+    // use GetAllDeletedTeachersAsync
+    [HttpGet("All-Deleted-Teachers")]
+    public async Task<IActionResult> GetAllDeletedTeachers( CancellationToken cancellationToken = default)
+    {
+        var result = await teacherServices.GetAllDeletedTeachersAsync( cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
 
+    [HttpPut("Active-Teacher/{TeacherId:int}")]
+    public async Task<IActionResult> ActiveTeacher( int TeacherId ,CancellationToken cancellationToken = default)
+    {
+        var result = await teacherServices.ActiveTeacherAsync(TeacherId , cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
 }

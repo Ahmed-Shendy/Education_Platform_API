@@ -7,7 +7,7 @@ public class UpdateScheduleLec
     [Required]
     public int Id { get; set; }
     [Required]
-    public int ScheduleId { get; set; }
+    public int ScheduleDayesId { get; set; }
     [Required]
     public int TeacherId { get; set; }
     [Required]

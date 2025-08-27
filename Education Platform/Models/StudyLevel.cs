@@ -10,6 +10,8 @@ public class StudyLevel
 
     public ICollection<Plans_Levels> Plans_Levels { get; set; } = [];
     public ICollection<Course> Courses { get; set; } = [];
+    public ICollection<AcademicSchedule> AcademicSchedules { get; set; } = [];
+
     public ICollection<TeacherStudyLevel> TeacherStudyLevels { get; set; } = [];
     public ICollection<Student> Students { get; set; } = [];
     public ICollection<School_Class> School_Classes { get; set; } = [];

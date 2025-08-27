@@ -30,24 +30,26 @@ namespace Education_Platform.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<DateOnly>("Date")
-                        .HasColumnType("date");
+                    b.Property<int>("AcademicYearId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int?>("School_ClassId")
+                    b.Property<int>("SemesterId")
                         .HasColumnType("int");
 
-                    b.Property<int>("SemesterId")
+                    b.Property<int>("StudyLevelId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("School_ClassId");
+                    b.HasIndex("AcademicYearId");
 
                     b.HasIndex("SemesterId");
+
+                    b.HasIndex("StudyLevelId");
 
                     b.ToTable("AcademicSchedules");
                 });
@@ -464,6 +466,28 @@ namespace Education_Platform.Migrations
                     b.ToTable("plans_Levels");
                 });
 
+            modelBuilder.Entity("Education_Platform.Models.ScheduleDayes", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AcademicScheduleId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DayName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AcademicScheduleId");
+
+                    b.ToTable("scheduleDayes");
+                });
+
             modelBuilder.Entity("Education_Platform.Models.ScheduleTeacherCourse", b =>
                 {
                     b.Property<int>("Id")
@@ -487,20 +511,20 @@ namespace Education_Platform.Migrations
                     b.Property<string>("LectureLink")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("ScheduleId")
+                    b.Property<int>("ScheduleDayesId")
                         .HasColumnType("int");
 
                     b.Property<TimeOnly>("StartTime")
                         .HasColumnType("time");
 
-                    b.Property<int>("TeacherId")
+                    b.Property<int?>("TeacherId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
 
                     b.HasIndex("CourseId");
 
-                    b.HasIndex("ScheduleId");
+                    b.HasIndex("ScheduleDayesId");
 
                     b.HasIndex("TeacherId");
 
@@ -742,12 +766,17 @@ namespace Education_Platform.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime?>("DeleteTime")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Employer")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int?>("StageId")
-                        .HasColumnType("int");
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -758,8 +787,6 @@ namespace Education_Platform.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("StageId");
 
                     b.HasIndex("UserId")
                         .IsUnique();
@@ -1128,19 +1155,29 @@ namespace Education_Platform.Migrations
 
             modelBuilder.Entity("Education_Platform.Models.AcademicSchedule", b =>
                 {
-                    b.HasOne("Education_Platform.Models.School_Class", "School_Class")
-                        .WithMany("academicSchedules")
-                        .HasForeignKey("School_ClassId");
+                    b.HasOne("Education_Platform.Models.AcademicYear", "AcademicYear")
+                        .WithMany("AcademicSchedules")
+                        .HasForeignKey("AcademicYearId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("Education_Platform.Models.Semester", "Semester")
                         .WithMany("AcademicSchedules")
                         .HasForeignKey("SemesterId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("School_Class");
+                    b.HasOne("Education_Platform.Models.StudyLevel", "StudyLevel")
+                        .WithMany("AcademicSchedules")
+                        .HasForeignKey("StudyLevelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AcademicYear");
 
                     b.Navigation("Semester");
+
+                    b.Navigation("StudyLevel");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.AcademicYearSemester", b =>
@@ -1328,31 +1365,41 @@ namespace Education_Platform.Migrations
                     b.Navigation("StudyLevel");
                 });
 
+            modelBuilder.Entity("Education_Platform.Models.ScheduleDayes", b =>
+                {
+                    b.HasOne("Education_Platform.Models.AcademicSchedule", "AcademicSchedule")
+                        .WithMany("scheduleDayes")
+                        .HasForeignKey("AcademicScheduleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AcademicSchedule");
+                });
+
             modelBuilder.Entity("Education_Platform.Models.ScheduleTeacherCourse", b =>
                 {
                     b.HasOne("Education_Platform.Models.Course", "Course")
                         .WithMany("ScheduleTeacherCourses")
                         .HasForeignKey("CourseId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Education_Platform.Models.AcademicSchedule", "Schedule")
+                    b.HasOne("Education_Platform.Models.ScheduleDayes", "scheduleDayes")
                         .WithMany("ScheduleTeacherCourses")
-                        .HasForeignKey("ScheduleId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasForeignKey("ScheduleDayesId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("Education_Platform.Models.Teacher", "Teacher")
                         .WithMany("ScheduleTeacherCourses")
                         .HasForeignKey("TeacherId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Course");
 
-                    b.Navigation("Schedule");
-
                     b.Navigation("Teacher");
+
+                    b.Navigation("scheduleDayes");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.School_Class", b =>
@@ -1476,18 +1523,11 @@ namespace Education_Platform.Migrations
 
             modelBuilder.Entity("Education_Platform.Models.Teacher", b =>
                 {
-                    b.HasOne("Education_Platform.Models.Stage", "Stage")
-                        .WithMany("Teachers")
-                        .HasForeignKey("StageId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("Education_Platform.Models.User", "User")
                         .WithOne("Teacher")
                         .HasForeignKey("Education_Platform.Models.Teacher", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-
-                    b.Navigation("Stage");
 
                     b.Navigation("User");
                 });
@@ -1638,11 +1678,13 @@ namespace Education_Platform.Migrations
 
             modelBuilder.Entity("Education_Platform.Models.AcademicSchedule", b =>
                 {
-                    b.Navigation("ScheduleTeacherCourses");
+                    b.Navigation("scheduleDayes");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.AcademicYear", b =>
                 {
+                    b.Navigation("AcademicSchedules");
+
                     b.Navigation("Students");
 
                     b.Navigation("academicYearSemesters");
@@ -1688,6 +1730,11 @@ namespace Education_Platform.Migrations
                     b.Navigation("Students");
                 });
 
+            modelBuilder.Entity("Education_Platform.Models.ScheduleDayes", b =>
+                {
+                    b.Navigation("ScheduleTeacherCourses");
+                });
+
             modelBuilder.Entity("Education_Platform.Models.ScheduleTeacherCourse", b =>
                 {
                     b.Navigation("StudentAttendances");
@@ -1696,8 +1743,6 @@ namespace Education_Platform.Migrations
             modelBuilder.Entity("Education_Platform.Models.School_Class", b =>
                 {
                     b.Navigation("Students");
-
-                    b.Navigation("academicSchedules");
 
                     b.Navigation("teaherAndSchoolClasses");
                 });
@@ -1718,8 +1763,6 @@ namespace Education_Platform.Migrations
                     b.Navigation("Courses");
 
                     b.Navigation("Students");
-
-                    b.Navigation("Teachers");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.Student", b =>
@@ -1731,6 +1774,8 @@ namespace Education_Platform.Migrations
 
             modelBuilder.Entity("Education_Platform.Models.StudyLevel", b =>
                 {
+                    b.Navigation("AcademicSchedules");
+
                     b.Navigation("Courses");
 
                     b.Navigation("Plans_Levels");

@@ -10,6 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Remove="Entity\Admin\mhyugz0h.ktp~" />
     <None Remove="Services\yriwwq3f.zjf~" />
   </ItemGroup>
 

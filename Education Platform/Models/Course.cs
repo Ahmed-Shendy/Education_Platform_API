@@ -13,11 +13,8 @@ public class Course
     public decimal  Price { get; set; }
     public decimal  DiscountPercentage { get; set; } = 0;
 
-   // public int? PlanId { get; set; }
 
-    // Navigation properties
 
-   // public Plan? Plan { get; set; }
     public Stage? Stage { get; set; }
     public Semester Semester { get; set; }
     public StudyLevel StudyLevel { get; set; }

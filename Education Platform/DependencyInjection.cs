@@ -122,7 +122,7 @@ public static class DependencyInjection
         services.AddDistributedMemoryCache();
         services.AddSession(options =>
         {
-            options.IdleTimeout = TimeSpan.FromMinutes(60); // مدة انتهاء الجلسة
+            options.IdleTimeout = TimeSpan.FromHours(5); // مدة انتهاء الجلسة
             options.Cookie.HttpOnly = true;
             options.Cookie.IsEssential = true;
         });
