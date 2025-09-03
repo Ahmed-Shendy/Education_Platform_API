@@ -10,8 +10,15 @@ public class Course
     public int StudyLevelId { get; set; }
     public int AcademicYearId { get; set; }
 
+    [Precision(18, 2)]
     public decimal  Price { get; set; }
+    [Precision(5, 2)]
     public decimal  DiscountPercentage { get; set; } = 0;
+
+    [Precision(18, 2)]
+    public decimal OfflinePrice { get; set; }
+    [Precision(5, 2)]
+    public decimal OfflineDiscountPercentage { get; set; } = 0;
 
 
 

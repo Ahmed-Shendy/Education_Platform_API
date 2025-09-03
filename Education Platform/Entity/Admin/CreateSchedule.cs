@@ -12,6 +12,8 @@ public class CreateSchedule
     public int SemesterId { get; set; } // Foreign key to Semester
     [Required]
     public int StudyLevelId { get; set; } // Foreign key to StudyLevel
+    [Required]
+    public int ScheduleTimeId { get; set; } // Foreign key to ScheduleTime 
 
 
 }

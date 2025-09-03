@@ -5,6 +5,8 @@ public class StudyLevel
     public int Id { get; set; }
     public string Level { get; set; }
 
+    public int? MaxStudntNumber { get; set; }
+
     public int? StageId { get; set; }
     public Stage? Stage { get; set; }
 

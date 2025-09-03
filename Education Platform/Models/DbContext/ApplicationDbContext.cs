@@ -21,6 +21,10 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
 
 
     // Main entities
+
+    public DbSet<ErrorLog> ErrorLogs { get; set; }
+    public DbSet<ScheduleTime> ScheduleTimes { get; set; }
+
     public DbSet<ScheduleDayes> scheduleDayes { get; set; }
 
     public DbSet<CoursesPlan> coursesPlans { get; set; }
@@ -108,7 +112,7 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
 
 
 
-            modelBuilder.Entity<UserRole>(entity =>
+        modelBuilder.Entity<UserRole>(entity =>
         {
 
             entity.ToTable("AspNetRoles");

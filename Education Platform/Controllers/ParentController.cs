@@ -55,18 +55,18 @@ public class ParentController ( IParentServices parentServices , IstudentService
 
     [HttpPost("Create-student")]
     [Authorize(Roles = $"{DefaultRoles.Admin},{DefaultRoles.Parent}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> CreateStudent([FromForm] CreateStudent student)
+    public async Task<IActionResult> CreateStudent([FromForm] CreateStudent student , CancellationToken cancellationToken = default)
     {
-        var result = await istudentServices.CreateStudentAsync(student);
+        var result = await istudentServices.CreateStudentAsync(student , cancellationToken);
 
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
 
     [HttpPost("Create-student-for-disabled")]
     [Authorize(Roles = $"{DefaultRoles.Admin},{DefaultRoles.Parent}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> CreateStudentForDisabled([FromForm] CreateStudentForDisabled student)
+    public async Task<IActionResult> CreateStudentForDisabled([FromForm] CreateStudentForDisabled student , CancellationToken cancellationToken = default)
     {
-        var result = await istudentServices.CreateStudentForDisabledAsync(student);
+        var result = await istudentServices.CreateStudentForDisabledAsync(student , cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
 

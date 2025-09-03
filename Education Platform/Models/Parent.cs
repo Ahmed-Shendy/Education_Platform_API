@@ -19,6 +19,7 @@ public class Parent
     public int? Job_DiscountIdApply { get; set; }
     public string? Job_DiscountNameApply { get; set; }
 
+    public string? WhatsApp_number { get; set; } 
 
     public ICollection<ParentPhone>? Phones { get; set; } = new List<ParentPhone>();
     public ICollection<ParentJob>? Jobs { get; set; } = new List<ParentJob>();

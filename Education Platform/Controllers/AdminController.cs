@@ -290,6 +290,20 @@ public class AdminController (
         var result = await adminServices.DeleteScheduleAsync(id, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
+    // use StartLectureAsync
+    [HttpPost("Add-Lecture-Link")]
+    public async Task<IActionResult> AddLectureLinkAsync([FromForm] StartLec request, CancellationToken cancellationToken = default)
+    {
+        var result = await teacherServices.AddLectureLinkAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    // use DeleteLectureLinkAsync
+    [HttpDelete("Delete-Lecture-Link/{lecId}")]
+    public async Task<IActionResult> DeleteLectureLinkAsync(int lecId, CancellationToken cancellationToken = default)
+    {
+        var result = await teacherServices.DeleteLectureLinkAsync(lecId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
     [HttpPost("create-job-discount")]
     public async Task<IActionResult> CreateJobDiscountAsync([FromBody] CreateJobDiscount request, CancellationToken cancellationToken = default)
     {

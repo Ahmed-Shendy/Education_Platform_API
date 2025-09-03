@@ -24,6 +24,9 @@ public class EnrollStudentInPlan
 {
     [Required]
     public int PlanId { get; set; }
+
+    [Required]
+    public int schedulTimeId { get; set; } 
     [Required]
     public int studentId { get; set; } // The student being enrolled in the plan
     [Required]
@@ -40,7 +43,7 @@ public class GetPlanPrice
     [Required]
     public int parentId { get; set; } // The parent who is enrolling the student
 
-    public string? DiscountCode { get; set; } = string.Empty; // Optional discount code for the plan enrollment
+   // public string? DiscountCode { get; set; } = string.Empty; // Optional discount code for the plan enrollment
 
 }
 
@@ -54,25 +57,39 @@ public class EnrollStudentInPlanCourse
     public int parentId { get; set; } // The parent who is enrolling the student
 
 
-    public string? DiscountCode { get; set; } = string.Empty; // Optional discount code for the plan enrollment
+   // public string? DiscountCode { get; set; } = string.Empty; // Optional discount code for the plan enrollment
 
 }
 
 
 public class EnrollStudentInCourse
 {
+
+
     [Required]
     public int PlanId { get; set; }
     [Required]
     public int studentId { get; set; } // The student being enrolled in the plan
+
+    public int? schedulTimeId { get; set; }
+
     [Required]
-    public int courseId { get; set; } // The parent who is enrolling the student
+    public List<int> courses { get; set; } = []; // The parent who is enrolling the student
 
 }
 public class ReturnPrice
 {
+    public string levelName { get; set; } = string.Empty;
+    public int studyLevelId { get; set; }
+    public string semsterName { get; set; } = string.Empty;
+    public int semsterId { get; set; }
+
+
+    public string studentName { get; set; } = string.Empty;   
     public decimal OldPrice { get; set; }
     public decimal FinalPrice { get; set; }
+
+    public List<string> Courses { get; set; } = [];
 }
 
 public class OnlinCoursePlanDetails

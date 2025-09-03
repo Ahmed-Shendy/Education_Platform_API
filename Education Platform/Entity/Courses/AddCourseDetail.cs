@@ -30,7 +30,7 @@ public class AddCartoVideo
     [Required]
     public int CourseId { get; set; }
     [Required]
-    public int Lecture { get; set; }
+    public int Lecture { get; set; }    
     [Required]
     public IFormFile videoFile { get; set; }
 
@@ -101,9 +101,17 @@ public class AllCoursesDto_StudyLevel_Semester_Course
     public int Id { get; set; }
     public string Name { get; set; }
     public string Description { get; set; }
-    public decimal OldPrice { get; set; }
-    public decimal FinalPrice { get; set; }
-    public decimal DiscountPercentage { get; set; } = 0;
+
+    // online
+    public decimal onlineOldPrice { get; set; }
+    public decimal onlineFinalPrice { get; set; }
+    public decimal onlineDiscountPercentage { get; set; } = 0;
+
+
+    // Offline
+    public decimal OfflineOldPrice { get; set; }
+    public decimal OfflineFinalPrice { get; set; }
+    public decimal OfflineDiscountPercentage { get; set; } = 0;
     public List<CoursesInPlan> coursesInPlans { get; set; } = new List<CoursesInPlan>();
     public List<CourseTeacher> Teachers { get; set; } = [];
 

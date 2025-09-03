@@ -128,5 +128,12 @@ public class SharedController(ISharedServices services) : ControllerBase
         var result = await services.GetCoursesByStudyLevelAndSemesterAsync(studyLevelId, semesterId, cancellationToken);
         return Ok(result);
     }
+    // use GetAllScheduleTimesAsync
+    [HttpGet("Schedule-Times")]
+    public async Task<IActionResult> GetAllScheduleTimes(CancellationToken cancellationToken = default)
+    {
+        var result = await services.GetAllScheduleTimesAsync(cancellationToken);
+        return Ok(result);
+    }
 
 }

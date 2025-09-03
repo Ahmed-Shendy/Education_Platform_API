@@ -283,9 +283,14 @@ public class CourseServices(
             Id = c.Id,
             Name = c.Name,
             Description = c.Description ?? string.Empty,
-            DiscountPercentage = c.DiscountPercentage,
-            OldPrice = c.Price,
-            FinalPrice = c.Price - (c.Price * c.DiscountPercentage),
+            onlineDiscountPercentage = c.DiscountPercentage,
+            onlineOldPrice = c.Price,
+            onlineFinalPrice = c.Price - (c.Price * c.DiscountPercentage),
+
+            OfflineDiscountPercentage = c.OfflineDiscountPercentage,
+            OfflineOldPrice = c.OfflinePrice,
+            OfflineFinalPrice = c.OfflinePrice - (c.OfflinePrice * c.OfflineDiscountPercentage),
+
             coursesInPlans = c.CoursesPlans.Select(cp => new CoursesInPlan
             {
                 PlanId = cp.PlanId,
@@ -664,7 +669,7 @@ public class CourseServices(
         });
 
     }
-    // get lec video by video name
+    // get lec video by video
     public async Task<Result<FileStreamResult>> GetOfflineCourseVideoStream(int CourseDetailId, int studentId , CancellationToken cancellationToken = default)
     {
         var student = await _dbContext.Students
@@ -762,217 +767,108 @@ public class CourseServices(
     }
 
 
-    // add Course to AcademicYear
-    //public async Task<Result<bool>> AddCourseToAcademicYearAsync(int courseId, int academicYearId, CancellationToken cancellationToken = default)
-    //{
-    //    var course = await _dbContext.Courses
-    //        .AnyAsync(c => c.Id == courseId, cancellationToken);
-    //    if (!course)
-    //    {
-    //        return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
-    //    }
-    //    var academicYear = await _dbContext.AcademicYears
-    //        .AnyAsync(ay => ay.Id == academicYearId, cancellationToken);
-    //    if (!academicYear)
-    //    {
-    //        return Result.Failure<bool>(AcademicYearErrors.AcademicYearNotFoundError);
-    //    }
-    //    // Check if the course is already associated with the academic year
-    //    var existingAssociation = await _dbContext.AcademicYearCourses
-    //        .AnyAsync(ayc => ayc.CourseId == courseId && ayc.AcademicYearId == academicYearId, cancellationToken);
-    //    if (existingAssociation)
-    //    {
-    //        return Result.Failure<bool>(AcademicYearErrors.CourseAlreadyExistsInAcademicYear);
-    //    }
-
-    //    var academicYearCourse = new AcademicYearCourse
-    //    {
-    //        CourseId = courseId,
-    //        AcademicYearId = academicYearId
-    //    };
-    //    await _dbContext.AcademicYearCourses.AddAsync(academicYearCourse, cancellationToken);
-    //    await _dbContext.SaveChangesAsync(cancellationToken);
-    //    return Result.Success(true);
-    //}
-
 
 
     // Get courses price to student enroll in plan online course and Offline plan
-    public async Task<Result<List<Display_CourseForPlan>>> GetCoursesDetailsToEnrollAsync(EnrollStudentInPlanCourse request, CancellationToken cancellationToken = default)
+    public async Task<Result<Display_CourseForPlan>> GetCoursesDetailsToEnrollAsync(EnrollStudentInPlanCourse request, CancellationToken cancellationToken = default)
     {
-       // var returnPrice = new List<Display_CourseForPlan>(); // Initialize the returnPrice object
+
+
        if (request.PlanId == 2)
-              return Result.Failure<List<Display_CourseForPlan>>(PlanErrors.PlanNotFoundError); // If the plan is offline, return an error
+              return Result.Failure<Display_CourseForPlan>(PlanErrors.PlanNotFoundError); // If the plan is offline, return an error
+       
         var student = await _dbContext.Students
             .Include(i => i.StudentCourses)
             .Include(i => i.User)
-            .Include(i => i.Parent)
-               .ThenInclude(Parent => Parent.Job_Discount)
+            .Include(i => i.Semester)
+            .Include(i => i.StudyLevel)
             .SingleOrDefaultAsync(s => s.Id == request.studentId && s.ParentId == request.parentId && s.User.EmailConfirmed, cancellationToken);
+       
         if (student == null)
-            return Result.Failure< List<Display_CourseForPlan> > (StudentErrors.StudentNotFound);
+            return Result.Failure< Display_CourseForPlan > (StudentErrors.StudentNotFound);
         if (student.StudyLevelId == null)
-            return Result.Failure<List<Display_CourseForPlan>>(StudentErrors.StudentStudyLevelNotFoundError);
+            return Result.Failure<Display_CourseForPlan >(StudentErrors.StudentStudyLevelNotFoundError);
         if(student.SemesterId == null)
-            return Result.Failure<List<Display_CourseForPlan>>(StudentErrors.StudentSemesterNotFoundError);
+            return Result.Failure<Display_CourseForPlan>(StudentErrors.StudentSemesterNotFoundError);
 
 
         var plan = await _dbContext.Plans
-            .Include(p => p.Plans_Levels)
-            .ThenInclude(pl => pl.StudyLevel)
+             .Include(p => p.Plans_Levels)
+             .ThenInclude(pl => pl.StudyLevel)
             .SingleOrDefaultAsync(p => p.Id == request.PlanId, cancellationToken);
 
         if (plan == null)
-            return Result.Failure<List<Display_CourseForPlan>>(PlanErrors.PlanNotFoundError);
+            return Result.Failure<Display_CourseForPlan>(PlanErrors.PlanNotFoundError);
 
         var planLevel = plan.Plans_Levels
            .SingleOrDefault(pl => pl.StudylevelId == student.StudyLevelId);
         if (planLevel == null)
-            return Result.Failure<List<Display_CourseForPlan>>(PlanErrors.StudyLevelNotFoundError);
+            return Result.Failure<Display_CourseForPlan>(PlanErrors.StudyLevelNotFoundError);
 
-        // returnPrice.OldPrice = price; // Set the old price to the final price of the plan level
 
-        // Check if the student is enrolled in the plan
-        //if (student.PlanId != request.PlanId)
-        //    return Result.Failure<ReturnPrice>(PlanErrors.StudentNotEnrolledInPlanError);
+        var returnPrice = new Display_CourseForPlan(); // Initialize the returnPrice object
+        returnPrice.PlanName = plan.Name;
+        returnPrice.studentName = $"{student.User.FirstName} {student.User.SecondName} {(student.User.ThirdName != null ? student.User.ThirdName : string.Empty)}".Trim();
+        returnPrice.StudyLevel = student.StudyLevel!.Level;
+        returnPrice.semesterName = student.Semester!.Name;
 
-        // Get the courses for the plan and study level
 
-        var returnPrice = new List<Display_CourseForPlan>(); // Initialize the returnPrice object
+        // Get courses that match the student's plan and study level or offline plan
         if (request.PlanId == 3)// Online plan courses
         {
-            returnPrice = await _dbContext.Courses
+            returnPrice.courses = await _dbContext.Courses
            .Include(c => c.StudyLevel)
            .Include(i => i.AcademicYear)
-           .Include(i => i.CoursesPlans)//.ThenInclude(c => c.Plan)
+           .Include(i => i.CoursesPlans)
            .Include(i => i.Semester)
            .Where(c => c.CoursesPlans.Any(cp => cp.PlanId == request.PlanId) &&
            c.StudyLevelId == student.StudyLevelId && c.SemesterId == student.SemesterId
             && c.AcademicYear!.IsCurrent == true)
-           .Select(i => new Display_CourseForPlan
+           .Select(i => new coursePrice
            {
-               Id = i.Id,
-               Name = i.Name,
-               semesterName = i.Semester!.Name, // Assuming Semester is a navigation property in Course
-               Description = i.Description ?? string.Empty,
-               OldPrice = i.Price, // Assuming Course has a Price property
-               StudyLevel = i.StudyLevel!.Level, // Assuming StudyLevel is a navigation property in Course
-               FinalPrice = i.Price - (i.Price * i.DiscountPercentage) // Initialize FinalPrice to OldPrice
+              courseId = i.Id,
+              courseName = i.Name,
+              oldPrice = i.Price,
+              finalPrice = i.Price - (i.Price * i.DiscountPercentage),
+
            })
            .AsNoTracking()
            .ToListAsync(cancellationToken);
         }
         else if (request.PlanId == 1) // Offline plan
         {
-            returnPrice = await _dbContext.Courses
+            returnPrice.courses = await _dbContext.Courses
            .Include(c => c.StudyLevel)
            .Include(i => i.CoursesPlans)//.ThenInclude(c => c.Plan
            .Include(i => i.Semester)
            .Where(c => c.CoursesPlans.Any(cp => cp.PlanId == request.PlanId) &&
            c.StudyLevelId == student.StudyLevelId && c.SemesterId == student.SemesterId
               )
-           .Select(i => new Display_CourseForPlan
+           .Select(i => new coursePrice
            {
-               Id = i.Id,
-               Name = i.Name,
-               semesterName = i.Semester!.Name, // Assuming Semester is a navigation property in Course
-               Description = i.Description ?? string.Empty,
-               OldPrice = i.Price, // Assuming Course has a Price property
-               StudyLevel = i.StudyLevel!.Level, // Assuming StudyLevel is a navigation property in Course
-               FinalPrice = i.Price - (i.Price * i.DiscountPercentage) // Initialize FinalPrice to OldPrice
+               courseId = i.Id,
+               courseName = i.Name,
+               oldPrice = i.OfflinePrice,
+               finalPrice = i.OfflinePrice - (i.OfflinePrice * i.OfflineDiscountPercentage),
            })
            .AsNoTracking()
            .ToListAsync(cancellationToken);
         }
         else
         {
-            return Result.Failure<List<Display_CourseForPlan>>(PlanErrors.PlanNotFoundError);
+            return Result.Failure<Display_CourseForPlan>(PlanErrors.PlanNotFoundError);
         }
 
         // check if the student is already enrolled in the courses
+
         if (student.StudentCourses.Any())
         {
-            foreach (var course in returnPrice)
-            {
-                // Remove courses that the student is already enrolled in
-                if (student.StudentCourses.Any(sc => sc.CourseId == course.Id))
-                {
-                    returnPrice.Remove(course);
-                }
-            }
+            var enrolledCourseIds = student.StudentCourses.Select(sc => sc.CourseId).ToList();
+            returnPrice.courses = returnPrice.courses
+                .Where(course => !enrolledCourseIds.Contains(course.courseId))
+                .ToList();
         }
 
-
-
-        // check if parent have job discount
-
-        //var parent = await _dbContext.Parents
-        //    .Include(p => p.Job_Discount)
-        //    .SingleOrDefaultAsync(p => p.Id == request.parentId, cancellationToken);
-
-        var parent = student.Parent; // Assuming Parent is a navigation property in Student
-
-        if (parent == null)
-            return Result.Failure<List<Display_CourseForPlan>>(ParentErrors.ParentNotFoundError);
-
-        // Check if a discount code is provided
-        if (!string.IsNullOrEmpty(request.DiscountCode))
-        {
-            var discountCode = await _dbContext.discount_Codes
-                .SingleOrDefaultAsync(dc => dc.Code == request.DiscountCode && dc.IsActive, cancellationToken);
-            if (discountCode == null)
-                return Result.Failure<List<Display_CourseForPlan>>(PlanErrors.InvalidJobDiscountError);
-
-            if (discountCode.ExpirationDate < DateTime.Now)
-            {
-                // DisActivate the discount code if it has expired
-                discountCode.IsActive = false;
-                _dbContext.discount_Codes.Update(discountCode);
-                await _dbContext.SaveChangesAsync(cancellationToken);
-                return Result.Failure<List<Display_CourseForPlan>>(PlanErrors.InvalidJobDiscountError);
-            }
-
-            if (discountCode.Max_Uses.HasValue && discountCode.Current_Uses >= discountCode.Max_Uses)
-            {
-                // DisActivate the discount code if it has expired
-                discountCode.IsActive = false;
-                _dbContext.discount_Codes.Update(discountCode);
-                await _dbContext.SaveChangesAsync(cancellationToken);
-                return Result.Failure<List<Display_CourseForPlan>>(PlanErrors.DiscountCodeMaxUsesReachedError);
-            }
-            discountCode.Current_Uses += 1; // Increment the usage count
-            _dbContext.discount_Codes.Update(discountCode);
-            await _dbContext.SaveChangesAsync(cancellationToken);
-
-
-            // Apply the discount code to the price of each course
-            foreach (var course in returnPrice)
-            {
-                var discountAmount = course.OldPrice * discountCode.Discount;
-                course.FinalPrice = course.FinalPrice - discountAmount; // Set the final price after discount
-            }
-            return Result.Success(returnPrice);
-
-        }
-
-
-        // If the parent has a job discount, apply it to the price
-        if (parent.IsJobDiscountAccepted && parent.Job_Discount != null)
-        {
-            var discount = parent.Job_Discount.Discount;
-            if (discount <= 0 || discount > 1)
-                return Result.Failure<List<Display_CourseForPlan>>(PlanErrors.InvalidJobDiscountError);
-            // Calculate the discounted price
-            foreach (var course in returnPrice)
-            {
-                var discountedPrice = course.FinalPrice - ( course.OldPrice * discount );
-                course.FinalPrice = discountedPrice; // Set the final price after discount
-            }
-            
-            return Result.Success(returnPrice);
-        }
-
-        // Assuming the Plan has a Price property
         return Result.Success(returnPrice);
     }
 
@@ -1089,7 +985,7 @@ public class CourseServices(
         if (student == null)
             return new List<Display_CourseForStudent>();
 
-        if (student.IsPayed != true)
+        if (student.IsPayed != true || !student.StudentCourses.Any())
             return new List<Display_CourseForStudent>();
 
         var studentCourses = await _dbContext.StudentCourses
@@ -1118,57 +1014,94 @@ public class CourseServices(
     }
 
 
-    // Enroll student in course onlin courses plan only
-    public async Task<Result<bool>> EnrollStudentInCourseOnlineAsync(EnrollStudentInCourse request , CancellationToken cancellationToken = default)
+    // Enroll student in course 
+    public async Task<Result<bool>> EnrollStudentInCourseAsync(EnrollStudentInCourse request , CancellationToken cancellationToken = default)
     {
 
-        if (request.PlanId != 3)
-            return Result.Failure<bool>(PlanErrors.PlanMustBeOnlineCourseNotAnotherTypeError);
+        if (request.PlanId == 2)
+            return Result.Failure<bool>(PlanErrors.PlanMastToOnlineOrOafflineCoursesError); // If the plan is offline, return an error
 
+        if (request.PlanId == 3 && request.schedulTimeId == null)
+            return Result.Failure<bool>(PlanErrors.OnlinePlanMustHaveScheduleTimeError); // If the plan is online, schedule time is required
+       
         var student = await _dbContext.Students
             .Include(s => s.User)
-            .Include(s => s.StudentCourses)
-            .FirstOrDefaultAsync(s => s.Id == request.studentId && s.User.EmailConfirmed, cancellationToken);
+            .Include(s => s.StudyLevel)
+            .SingleOrDefaultAsync(s => s.Id == request.studentId && s.User.EmailConfirmed, cancellationToken);
         if (student == null)
         {
             return Result.Failure<bool>(StudentErrors.StudentNotFoundError);
         }
-        if (student.StudentCourses.Any(c => c.CourseId == request.courseId))
-        {
-            return Result.Failure<bool>(CourseErrors.StudentAlreadyEnrolledInCourse);
-        }
+ 
        
         
-        var course = await _dbContext.Courses
-            .Include(i => i.CoursesPlans)//.ThenInclude(c => c.Plan)`
-            .Include(i => i.AcademicYear)
-            .AsNoTracking()
-        .FirstOrDefaultAsync(c => c.Id == request.courseId && c.AcademicYear!.IsCurrent == true, cancellationToken);
-        if (course == null)
-        {
-            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
-        }
-        if (course.CoursesPlans.Any( c => c.PlanId != student.PlanId) )
-        {
-            return Result.Failure<bool>(CourseErrors.CourseNotInStudentPlan);
-        }
-        if (course.StudyLevelId != student.StudyLevelId)
-        {
-            return Result.Failure<bool>(CourseErrors.CourseNotInStudentStudyLevel);
-        }
+        //var course = await _dbContext.Courses
+        //    .Include(i => i.CoursesPlans)//.ThenInclude(c => c.Plan)`
+        //    .Include(i => i.AcademicYear)
+        //    .AsNoTracking()
+        //.FirstOrDefaultAsync(c => c.Id == request.courseId && c.AcademicYear!.IsCurrent == true, cancellationToken);
+        //if (course == null)
+        //{
+        //    return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
+        //}
+        //if (course.CoursesPlans.Any( c => c.PlanId != student.PlanId) )
+        //{
+        //    return Result.Failure<bool>(CourseErrors.CourseNotInStudentPlan);
+        //}
+        //if (course.StudyLevelId != student.StudyLevelId)
+        //{
+        //    return Result.Failure<bool>(CourseErrors.CourseNotInStudentStudyLevel);
+        //}
 
 
         
-        student.PlanId = 3;
+        student.PlanId = request.PlanId;
         student.IsPayed = true; // Assuming the student has paid for the course
-
-        var studentCourse = new StudentCourse
+        if (request.PlanId == 3) // Online plan courses only
         {
-            StudentId = request.studentId,
-            CourseId = request.courseId,
-            IsPayed = true , // Assuming the student has paid for the cours
-        };
-        await _dbContext.StudentCourses.AddAsync(studentCourse, cancellationToken);
+            student.ScheduleTimeId = request.schedulTimeId;
+        }
+        var AllstudentCourse = new List<StudentCourse>();
+
+        foreach (var item in request.courses)
+        {
+            var studentCourse = new StudentCourse
+            {
+                StudentId = request.studentId,
+                CourseId = item, // Use 'item' from the request to set CourseId
+                IsPayed = true, // Assuming the student has paid for the course
+            };
+
+            AllstudentCourse.Add(studentCourse);
+        }
+        // add student to school class if not exists and enroll in online course only
+        if (request.PlanId == 3 && student.School_ClassId == null)
+        {
+            // add student to school class
+            var schoolClass = await _dbContext.school_Classes
+                //   .Include(i => i.StudyLevel)
+                .FirstOrDefaultAsync(sc => sc.StudyLevelId == student.StudyLevelId && sc.CurrentStudent < sc.Capacity, cancellationToken);
+
+            if (schoolClass == null)
+            {
+                // create a new school class for the student level
+                var newClass = new School_Class
+                {
+                    Name = $"Class_{student.StudyLevel.Level}_{DateTime.Now.Ticks}",
+                    StudyLevelId = student.StudyLevelId,
+                    CurrentStudent = 0,
+                    Capacity = student.StudyLevel.MaxStudntNumber
+                };
+
+                await _dbContext.school_Classes.AddAsync(newClass, cancellationToken);
+                schoolClass = newClass;
+            }
+
+            schoolClass.CurrentStudent++;
+            student.School_ClassId = schoolClass.Id;
+        }
+
+        await _dbContext.StudentCourses.AddRangeAsync(AllstudentCourse, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success(true);
     }

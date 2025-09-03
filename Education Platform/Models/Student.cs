@@ -8,6 +8,7 @@ public class Student
 {
     public int Id { get; set; } 
 
+    public string? Religion { get; set; } 
     public string? Last_educational_qualification { get; set; }
     public string? Medical_reports { get; set; }
     public string? Phone_Number { get; set; }
@@ -26,6 +27,9 @@ public class Student
 
     public int? PlanId { get; set; }
     public Plan? Plan { get; set; }
+
+    public ScheduleTime? scheduleTime { get; set; } = null!; // Navigation property to ScheduleTime
+    public int? ScheduleTimeId { get; set; } // Foreign key to ScheduleTime
 
 
 

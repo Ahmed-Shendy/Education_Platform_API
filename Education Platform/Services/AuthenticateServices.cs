@@ -93,6 +93,7 @@ public class AuthenticateServices(
             ExpiresOn = result.RefreshTokenExpiretion,
         });
         await dbContext.SaveChangesAsync(cancellationToken);
+        throw new NullReferenceException();
         return Result.Success(result);
     }
 

@@ -7,8 +7,6 @@ public class CreateStudentForDisabled
     [Required]
     public string FirstName { get; set; }
     [Required]
-    public string SecondName { get; set; }
-    public string? ThirdName { get; set; }
     public DateOnly BirthDate { get; set; }
     public string Gender { get; set; }
     [Required]

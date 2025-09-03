@@ -26,5 +26,6 @@ public interface ISharedServices
 
     Task<List<Display_Course>> GetCoursesByStudyLevelAndSemesterAsync(int studyLevelId, int semesterId, CancellationToken cancellationToken = default);
 
+    Task<List<ScheduleTimeDTO>> GetAllScheduleTimesAsync(CancellationToken cancellationToken = default);
 
 }

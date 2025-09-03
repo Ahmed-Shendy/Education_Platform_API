@@ -12,6 +12,15 @@ public class PlanErrors
     // add PriceNotFoundError
     public static readonly Error PriceNotFoundError =
         new("plan.PriceNotFound", "No price was found for the provided plan", StatusCodes.Status404NotFound);
+    // add OnlinePlanMustHaveScheduleTimeError
+    public static readonly Error OnlinePlanMustHaveScheduleTimeError =
+        new("plan.OnlinePlanMustHaveScheduleTime", "Online plans must have a schedule time defined", StatusCodes.Status400BadRequest);
+
+
+
+
+
+
 
     // add StudentNotEnrolledInPlanError
     public static readonly Error StudentNotEnrolledInPlanError =
@@ -49,6 +58,8 @@ public class PlanErrors
     // add CourseAlreadyExistsInPlanError
     public static readonly Error CourseAlreadyExistsInPlanError =
         new("plan.CourseAlreadyExists", "The course already exists in the specified plan", StatusCodes.Status409Conflict);
-
+    // add PlanMastToOnlineOrOafflineCourses
+    public static readonly Error PlanMastToOnlineOrOafflineCoursesError =
+        new("plan.PlanMastToOnlineOrOafflineCourses", "Plan must contain either online or offline courses", StatusCodes.Status400BadRequest);
 
 }

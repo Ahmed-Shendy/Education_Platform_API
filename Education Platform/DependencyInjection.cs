@@ -58,6 +58,7 @@ public static class DependencyInjection
         services.AddScoped<ISchool_ClassServices, School_ClassServices>();
         services.AddScoped<ISubscriptionServices, SubscriptionServices>();
         services.AddScoped<IPlanServices, PlanServices>();
+        services.AddSingleton<IErrorLogService, ErrorLogService>();
 
 
 

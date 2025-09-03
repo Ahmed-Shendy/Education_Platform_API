@@ -51,29 +51,23 @@ public class StudentController(IstudentServices istudentServices ,
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     // use EnrollStudentInCourseAsync
-    [HttpPost("enroll-student-course-online-Plan/{studentId:int}/{courseId:int}")]
-    [Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Admin},{DefaultRoles.Parent}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> EnrollStudentInCourseAsync(int studentId, int courseId, CancellationToken cancellationToken = default)
-    {
-        var result = await courseServices.EnrollStudentInCourseAsync(studentId, courseId, cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
-    }
+    //[HttpPost("enroll-student-course-online-Plan/{studentId:int}/{courseId:int}")]
+    //[Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Admin},{DefaultRoles.Parent}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    //public async Task<IActionResult> EnrollStudentInCourseAsync(int studentId, int courseId, CancellationToken cancellationToken = default)
+    //{
+    //    var result = await courseServices.EnrollStudentInCourseAsync(studentId, courseId, cancellationToken);
+    //    return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    //}
     // use EnrollStudentInCourseOnlineAsync
-    [HttpPost("enroll-student-Course-online")]
-    [Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Admin},{DefaultRoles.Parent}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> EnrollStudentInCourseOnlineAsync(EnrollStudentInCourse enrollStudentInCourse, CancellationToken cancellationToken = default)
-    {
-        var result = await courseServices.EnrollStudentInCourseOnlineAsync(enrollStudentInCourse , cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
-    }
+
     // use EnrollStudentInCourseOfflineAsync
-    [HttpPost("enroll-student-Course-offline")]
-    [Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Admin},{DefaultRoles.Parent}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> EnrollStudentInCourseOfflineAsync(EnrollStudentInCourseOffline enrollStudentInCourse, CancellationToken cancellationToken = default)
-    {
-        var result = await courseServices.EnrollStudentInCourseOfflineAsync(enrollStudentInCourse, cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
-    }
+    //[HttpPost("enroll-student-Course-offline")]
+    //[Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Admin},{DefaultRoles.Parent}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    //public async Task<IActionResult> EnrollStudentInCourseOfflineAsync(EnrollStudentInCourseOffline enrollStudentInCourse, CancellationToken cancellationToken = default)
+    //{
+    //    var result = await courseServices.EnrollStudentInCourseOfflineAsync(enrollStudentInCourse, cancellationToken);
+    //    return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    //}
 
     [ProducesResponseType(typeof(StudentInfoDto), StatusCodes.Status200OK)]
     [HttpGet("get-all-courses-by-student-id/{studentId:int}")]
@@ -93,12 +87,11 @@ public class StudentController(IstudentServices istudentServices ,
     }
     // use GetClassScheduleAsync
     [ProducesResponseType(typeof(classSchedule), StatusCodes.Status200OK)]
-    [HttpGet("class-schedule/{studyLevelId:int}/{semesterId:int}")]
+    [HttpGet("class-schedule/{studyLevelId:int}/{semesterId:int}/{ScheduleTimeId:int}")]
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-
-    public async Task<IActionResult> GetClassScheduleAsync(int studyLevelId, int semesterId, [FromQuery] int? YearId = null, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetClassScheduleAsync(int studyLevelId, int semesterId, int ScheduleTimeId, [FromQuery] int? YearId = null, CancellationToken cancellationToken = default)
     {
-        var result = await adminServices.GetClassScheduleAsync(studyLevelId, semesterId, YearId, cancellationToken);
+        var result = await adminServices.GetClassScheduleAsync(studyLevelId, semesterId, ScheduleTimeId, YearId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     // use GetStudentSchedule
@@ -110,11 +103,12 @@ public class StudentController(IstudentServices istudentServices ,
     //    return Ok(result);
     //}
     // use GetStudentScheduleAsync
-    [HttpGet("student-courses-schedule/{studyLevelId:int}/{semesterId:int}/{studentId:int}")]
+    [ProducesResponseType(typeof(classSchedule), StatusCodes.Status200OK)]
+    [HttpGet("Student-Schedule/{studentId:int}")]
     [Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Parent},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> GetStudentScheduleAsync(int studyLevelId, int semesterId, int studentId, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetStudentScheduleAsync( int studentId, CancellationToken cancellationToken = default)
     {
-        var result = await istudentServices.GetStudentScheduleAsync(studyLevelId, semesterId, studentId, cancellationToken);
+        var result = await istudentServices.GetStudentScheduleAsync( studentId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     // use GetStudentStudyLevelAndSemesterAsync

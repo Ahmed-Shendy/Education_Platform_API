@@ -89,11 +89,59 @@ public class ParentServices(
             }).ToList();
         }
 
+
         // sending email to user
 
-        var emailContent = $"Dear {user.FirstName},\r\n\r\nWe’re delighted to welcome you and your child to [Education Platform], our safe and engaging learning platform designed for preschool and primary school students.\r\n\r\nWhy Choose Us?\r\n✅ Personalized Learning: Fun, age-appropriate lessons for Kindergarten & Primary levels\r\n✅ Interactive Activities: Games, videos, and quizzes that make learning exciting\r\n✅ Parent Dashboard: Track your child’s progress in real-time\r\n✅ Safe & Secure: A child-friendly digital environment\r\n\r\nHow to Get Started:\r\n1️⃣ Log in to your parent account\r\n2️⃣ Explore our Preschool (KG) or Primary learning paths\r\n3️⃣ Let your child discover joyful learning!\r\n\r\n\r\n\r\nWe’re here to support your child’s educational journey every step of the way.\r\n\r\nBest regards, .";
-        var Subject = "🌟 Welcome to Edu-Smart.Ai – Where Young Minds Shine!";
+        var emailContent = $@"
+            Dear {user.FirstName},
+
+            We’re delighted to welcome you and your child to [Education Platform], our safe and engaging learning platform designed for preschool and primary school students.
+
+            Why Choose Us?
+            ✅ Personalized Learning: Fun, age-appropriate lessons for Kindergarten & Primary levels
+            ✅ Interactive Activities: Games, videos, and quizzes that make learning exciting
+            ✅ Parent Dashboard: Track your child’s progress in real-time
+            ✅ Safe & Secure: A child-friendly digital environment
+
+            How to Get Started:
+            1️⃣ Log in to your parent account
+            2️⃣ Explore our Preschool (KG) or Primary learning paths
+            3️⃣ Let your child discover joyful learning!
+
+            We’re here to support your child’s educational journey every step of the way.
+
+            Best regards,
+            Edu-Smart.Ai Team
+
+            ---------------------------------------------------------
+
+            عزيزي {user.FirstName}،
+
+            يسعدنا أن نرحب بك وبطفلك في [منصة التعليم]، منصتنا الآمنة والممتعة المصممة لطلاب رياض الأطفال والمرحلة الابتدائية.
+
+            لماذا تختارنا؟
+            ✅ تعليم شخصي: دروس ممتعة ومناسبة لعمر طفلك لمرحلة رياض الأطفال والابتدائية  
+            ✅ أنشطة تفاعلية: ألعاب، فيديوهات، واختبارات تجعل التعلم ممتعًا  
+            ✅ لوحة متابعة للوالدين: لمتابعة تقدم طفلك لحظة بلحظة  
+            ✅ بيئة آمنة: منصة رقمية مناسبة للأطفال  
+
+            كيف تبدأ؟
+            1️⃣ قم بتسجيل الدخول إلى حساب ولي الأمر  
+            2️⃣ استكشف مسارات التعلم لرياض الأطفال أو المرحلة الابتدائية  
+            3️⃣ دع طفلك يكتشف متعة التعلم!  
+
+            نحن هنا لدعم رحلة طفلك التعليمية في كل خطوة.
+
+            مع أطيب التحيات،  
+            فريق Edu-Smart.Ai
+            ";
+
+        var Subject = "🌟 Welcome | مرحبًا بك في Edu-Smart.Ai – Where Young Minds Shine!";
         BackgroundJob.Enqueue(() => emailService.SendEmailAsync(user.Email, Subject, emailContent));
+
+        //var emailContent = $"Dear {user.FirstName},\r\n\r\nWe’re delighted to welcome you and your child to [Education Platform], our safe and engaging learning platform designed for preschool and primary school students.\r\n\r\nWhy Choose Us?\r\n✅ Personalized Learning: Fun, age-appropriate lessons for Kindergarten & Primary levels\r\n✅ Interactive Activities: Games, videos, and quizzes that make learning exciting\r\n✅ Parent Dashboard: Track your child’s progress in real-time\r\n✅ Safe & Secure: A child-friendly digital environment\r\n\r\nHow to Get Started:\r\n1️⃣ Log in to your parent account\r\n2️⃣ Explore our Preschool (KG) or Primary learning paths\r\n3️⃣ Let your child discover joyful learning!\r\n\r\n\r\n\r\nWe’re here to support your child’s educational journey every step of the way.\r\n\r\nBest regards, .";
+        //var Subject = "🌟 Welcome to Edu-Smart.Ai – Where Young Minds Shine!";
+        //BackgroundJob.Enqueue(() => emailService.SendEmailAsync(user.Email, Subject, emailContent));
 
         await _dbContext.Parents.AddAsync(parent, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
@@ -119,6 +167,7 @@ public class ParentServices(
             Governorate = parent.User.Governorate,
             Email = parent.User.Email,
             Password = parent.User.Password,
+            WhatsApp_number = parent.WhatsApp_number,
             Jobs = parent.Jobs.Select(i => new ParentJobDto
             {
                 Job = i.Job,
@@ -326,7 +375,7 @@ public class ParentServices(
         // from user 
         result.FullName = $"{parent.User!.FirstName} {parent.User.SecondName} {(parent.User.ThirdName != null ? parent.User.ThirdName : string.Empty)}".Trim();
         result = parent.User.Adapt(result);
-
+        result.WhatsApp_number = parent.WhatsApp_number;
         // jobs
         result.Jobs = parent.Jobs!.Select(i => new ParentJobProfile
         {
@@ -342,6 +391,7 @@ public class ParentServices(
             Id = s.Id,
             Name = $"{s.User!.FirstName} {s.User.SecondName} {(s.User.ThirdName != null ? s.User.ThirdName : string.Empty)}".Trim(),
             Stage = s.Stage!.Name ?? null!,
+            
             Study_Level = s.StudyLevel!.Level ?? null,
             Photo = string.IsNullOrEmpty(s.User.Photo) ? null
                     : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/images/{s.User.Photo}",

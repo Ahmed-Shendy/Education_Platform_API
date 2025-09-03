@@ -42,9 +42,11 @@ public class StudentServices  (
         // Add after the student check and before the email validation:
 
         var parentExists = await dbContext.Parents
-            .AnyAsync(p => p.Id == request.ParentId, cancellationToken);
+            .Include(i => i.User)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == request.ParentId, cancellationToken);
 
-        if (!parentExists)
+        if (parentExists == null)
         {
             return Result.Failure<bool>(ParentErrors.ParentNotFoundError);
         }
@@ -79,6 +81,8 @@ public class StudentServices  (
         var user = request.Adapt<User>();
         user.UserName = request.Email; 
         user.EmailConfirmed = false;
+        user.SecondName = parentExists.User.FirstName;
+        user.ThirdName = parentExists.User.SecondName ?? null;
         var save = await _userManager.CreateAsync(user, user.Password);
         if (save.Succeeded)
         {
@@ -92,6 +96,7 @@ public class StudentServices  (
             student.StudyLevelId = request.StudyLevelId; // Set the StudyLevelId from the request
             student.ParentId = request.ParentId; // Set the ParentId from the request
             student.SemesterId = request.semesterId; // Set the SemesterId from the request
+          //  student.Religion = request.Religion; // Set the Religion from the request
 
             //save photo
             if (request.PhotoPath != null && request.PhotoPath.Length > 0)
@@ -152,11 +157,13 @@ public class StudentServices  (
 
         // check parent if exist
         // Add after the student check and before the email validation:
-
+      
         var parentExists = await dbContext.Parents
-            .AnyAsync(p => p.Id == request.ParentId, cancellationToken);
+             .Include(i => i.User)
+             .AsNoTracking()
+             .FirstOrDefaultAsync(p => p.Id == request.ParentId, cancellationToken);
 
-        if (!parentExists)
+        if (parentExists == null)
         {
             return Result.Failure<bool>(ParentErrors.ParentNotFoundError);
         }
@@ -192,6 +199,8 @@ public class StudentServices  (
         var user = request.Adapt<User>();
         user.UserName = request.Email; 
         user.EmailConfirmed = false;
+        user.SecondName = parentExists.User.FirstName;
+        user.ThirdName = parentExists.User.SecondName ?? null;
         var save = await _userManager.CreateAsync(user, user.Password);
         if (save.Succeeded)
         {
@@ -513,8 +522,6 @@ public class StudentServices  (
         student.User.Email = request.Email;
         student.User.UserName = request.Email; // Update UserName to match Email
         student.User.FirstName = request.FirstName;
-        student.User.SecondName = request.SecondName;
-        student.User.ThirdName = request.ThirdName;
         student.User.Country = request.Country;
         student.User.Governorate = request.Governorate;
         // Save photo if provided
@@ -666,14 +673,17 @@ public class StudentServices  (
     }
 
 
-    // Get student schedule in onlin courses plan by studentId , schoolClassId and date
-    public async Task<Result<classSchedule>> GetStudentScheduleAsync(int studyLevelId, int semesterId, int studentId  , CancellationToken cancellationToken = default)
+    // Get student schedule in onlin  plan by studentId 
+    public async Task<Result<classSchedule>> GetStudentScheduleAsync( int studentId  , CancellationToken cancellationToken = default)
     {
        
         var student = await dbContext.Students
             .Include(s => s.StudentCourses)
             .AsNoTracking()
-            .SingleOrDefaultAsync(s => s.Id == studentId && s.School_ClassId != null && s.StudentCourses.Any(), cancellationToken);
+            .SingleOrDefaultAsync(s => s.Id == studentId && s.School_ClassId != null 
+                                 && s.StudentCourses.Any() && s.ScheduleTimeId != null 
+                                 && s.StudyLevelId != null && s.SemesterId != null
+                                 && s.IsPayed , cancellationToken);
             
         if (student == null)
             return Result.Success(new classSchedule());
@@ -683,42 +693,10 @@ public class StudentServices  (
             .Select(sc => sc.CourseId )
             .ToList();
 
-        if (StudentCourses == null)
+        if (StudentCourses.Count == 0)
             return Result.Success(new classSchedule());
 
-        //var schedule = await dbContext.AcademicSchedules
-        //    .Include(s => s.ScheduleTeacherCourses)
-        //        .ThenInclude(stc => stc.Teacher)
-        //            .ThenInclude(t => t.User)
-        //    .Include(s => s.ScheduleTeacherCourses)
-        //        .ThenInclude(stc => stc.Course)
-        //    .Where(s => s.School_ClassId == schoolClassId && s.Date == scheduleDate
-        //    && s.ScheduleTeacherCourses.Any(l => StudentCourses.Contains(l.CourseId)))
-        //    .AsNoTracking()
-        //    .FirstOrDefaultAsync(cancellationToken);
 
-        //if (schedule == null)
-        //    return Result.Success(new classSchedule());
-
-        //var result = new classSchedule
-        //{
-        //    Id = schedule.Id,
-        //    Name = schedule.Name,
-        //    Date = schedule.Date,
-        //    Lectures = schedule.ScheduleTeacherCourses
-        //        .OrderBy(stc => stc.StartTime)
-        //        .Select(stc => new ScheduleDetails
-        //        {
-        //            Id = stc.Id,
-        //            TeacherName = $"{stc.Teacher.User.FirstName} {stc.Teacher.User.SecondName}",
-        //            CourseName = stc.Course.Name,
-        //            StartTime = stc.StartTime,
-        //            EndTime = stc.EndTime,
-        //            Duration = stc.Duration,
-        //            IsActive = stc.IsActive,
-        //            LectureLink = stc.LectureLink,
-        //        }).ToList()
-        //};
 
         var schedule = await dbContext.AcademicSchedules
          .Include(s => s.scheduleDayes)
@@ -728,10 +706,14 @@ public class StudentServices  (
          .Include(s => s.scheduleDayes)
              .ThenInclude(stc => stc.ScheduleTeacherCourses)
                 .ThenInclude(stc => stc.Course)
+                     .Include(s => s.StudyLevel)
+         .Include(s => s.scheduleTime)
+         .Include(s => s.Semester)
          .Include(i => i.AcademicYear)
          .AsNoTracking()
-         .Where(s => s.StudyLevelId == studyLevelId && s.SemesterId == semesterId && s.AcademicYear.IsCurrent == true )
-         .FirstOrDefaultAsync(cancellationToken);
+         .FirstOrDefaultAsync(s => s.StudyLevelId == student.StudyLevelId
+                           && s.SemesterId == student.SemesterId && s.AcademicYear.IsCurrent == true
+                           && s.ScheduleTimeId == student.ScheduleTimeId, cancellationToken);
 
         if (schedule == null)
             return Result.Success(new classSchedule());
@@ -740,6 +722,10 @@ public class StudentServices  (
         {
             Id = schedule.Id,
             Name = schedule.Name,
+            StudyLevel = schedule.StudyLevel!.Level,
+            Semester = schedule.Semester!.Name,
+            ScheduleTime = schedule.scheduleTime!.Name,
+            ScheduleTimeId = schedule.ScheduleTimeId,
             scheduleDayes = schedule.scheduleDayes
                // .OrderBy(sd => sd.DayName)
                 .Select(sd => new ScheduleDayesDto

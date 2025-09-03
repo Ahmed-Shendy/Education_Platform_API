@@ -5,6 +5,8 @@ public class Job_Discount
     public int Id { get; set; }
 
     public string Job { get; set; } = string.Empty;
+
+    [Precision(8, 2)]
     public decimal Discount { get; set; } = 0.0m;
 
     public int Mex_Students { get; set; }
@@ -17,7 +19,9 @@ public class Job_DiscountDisplay
 {
     public int Id { get; set; }
 
-    public string Job { get; set; } 
+    public string Job { get; set; }
+    [Precision(8, 2)]
+
     public decimal Discount { get; set; } = 0.0m;
 
     public int Mex_Students { get; set; }

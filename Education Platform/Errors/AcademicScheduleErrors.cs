@@ -24,6 +24,9 @@ public class AcademicScheduleErrors
     public static readonly Error AcademicScheduleDayDeleteError =
         new("academic_schedule.DayDeleteError", "Academic schedule day could not be deleted", StatusCodes.Status500InternalServerError);
 
+    // add AcademicScheduleLectureNotFoundError 
+    public static readonly Error AcademicScheduleLectureNotFoundError =
+        new("academic_schedule.LectureNotFound", "No academic schedule lecture was found with the provided ID", StatusCodes.Status404NotFound);
 
 
 

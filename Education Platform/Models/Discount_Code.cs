@@ -3,12 +3,16 @@
 public class Discount_Code
 {
     public int Id { get; set; }
-    public string Code { get; set; } 
+    public string Code { get; set; }
+    [Precision(8, 2)]
+
     public decimal Discount { get; set; } = 0.0m;
     public DateTime? ExpirationDate { get; set; } //= DateTime.UtcNow.AddYears(1); // Default to one year from now
     public bool IsActive { get; set; } = true; // Indicates if the discount code is currently active
-  
+    [Precision(8, 2)]
+
     public decimal Profit_Percentage { get; set; } = 0.0m; // Percentage of profit from the discount code
+    [Precision(8, 2)]
 
     public decimal total_Profit { get; set; } = 0.0m; // Total profit generated from this discount code
 
@@ -26,9 +30,13 @@ public class DiscountCodeDisplay
 {
     public int Id { get; set; }
     public string Code { get; set; }
+    [Precision(8, 2)]
+
     public decimal Discount { get; set; } = 0.0m;
     public DateTime? ExpirationDate { get; set; } //= DateTime.UtcNow.AddYears(1); // Default to one year from now
     public bool IsActive { get; set; } = true; // Indicates if the discount code is currently active
+    [Precision(8, 2)]
+
     public decimal Profit_Percentage { get; set; } = 0.0m; // Percentage of profit from the discount code
 
     public int? Max_Uses { get; set; } = 0; // Maximum number of times this code can be used

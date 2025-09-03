@@ -6,9 +6,7 @@ public class UpdateStudent
 {
     [Required]
     public string FirstName { get; set; }
-    [Required]
-    public string SecondName { get; set; }
-    public string? ThirdName { get; set; }
+
     [Required]
     public string Country { get; set; }
     [Required]

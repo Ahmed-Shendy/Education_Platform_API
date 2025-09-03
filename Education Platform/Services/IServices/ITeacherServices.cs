@@ -12,14 +12,18 @@ public interface ITeacherServices
     Task<Result<TeacherProfile>> GetTeacherProfileAsync(int teacherId, CancellationToken cancellationToken = default);
     Task<Result<List<TeacherCoursesRecourded>>> GetCoursesForTeacherInSchoolClassAsync(int teacherId, int schoolClassId, CancellationToken cancellationToken = default);
     Task<Result<List<ScheduleDayesTeacherDto>>> GetTeacherScheduleAsync(int teacherId, CancellationToken cancellationToken = default);
-    Task<Result<bool>> StartLectureAsync(StartLec request, CancellationToken cancellationToken = default);
+    Task<Result<bool>> AddLectureLinkAsync(StartLec request, CancellationToken cancellationToken = default);
 
     Task<List<TeacherCoursesInStudyLevel>> TeacherAllRecordedCourses(int teacherId, CancellationToken cancellationToken = default);
 
     Task<Result<List<Display_DeleteTeacher>>> GetAllDeletedTeachersAsync(CancellationToken cancellationToken = default);
     Task<Result<bool>> ActiveTeacherAsync(int TeacherId, CancellationToken cancellationToken = default);
 
+    Task<Result<bool>> DeleteLectureLinkAsync(int lecId, CancellationToken cancellationToken = default);
 
+
+    Task<Result<bool>> StartLectureAsync(int lecId, CancellationToken cancellationToken = default);
+    Task<Result<bool>> EndLectureAsync(int lecId, CancellationToken cancellationToken = default);
 
 
 

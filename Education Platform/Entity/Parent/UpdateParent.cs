@@ -14,6 +14,10 @@ public class UpdateParent
     [Required]
     public string Country { get; set; }
     [Required]
+    public string WhatsApp_number { get; set; }
+
+    [Required]
+
     public string Governorate { get; set; }
 
     [Required]
@@ -40,6 +44,8 @@ public class ParentInfo
     public string Governorate { get; set; }
 
     public string Email { get; set; }
+
+    public string WhatsApp_number { get; set; }
 
     public string Password { get; set; }
 

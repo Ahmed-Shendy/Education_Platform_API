@@ -63,7 +63,7 @@ public interface    IAdminServices
 
     Task<Result<StudyLevelWithSchoolClasses>> GetAllStudyLevelsWithSchoolClassesAsync(int studyLevelId, CancellationToken cancellationToken = default);
     Task<Result<SchoolClassDetails>> GetSchoolClassDetailsAsync(int schoolClassId, CancellationToken cancellationToken = default);
-    Task<Result<classSchedule>> GetClassScheduleAsync(int studyLevelId, int semesterId, int? YearId = null, CancellationToken cancellationToken = default);
+    Task<Result<classSchedule>> GetClassScheduleAsync(int studyLevelId, int semesterId, int ScheduleTimeId, int? YearId = null, CancellationToken cancellationToken = default);
 
     // *****
     Task<Result<PaginatedList<ParentJobDiscountRequestDto>>> GetAllParentJobDiscountRequestsAsync(RequestFilters filters, CancellationToken cancellationToken = default);

@@ -10,8 +10,14 @@ public class CreateCourse
     public string Description { get; set; }
     [Required]
     public decimal Price { get; set; }
+
     [Range(0, 1, ErrorMessage = "Discount percentage must be between 0 and 1.")]
-    public decimal? DiscountPercentage { get; set; } = 0;
+    public decimal DiscountPercentage { get; set; } = 0;
+    [Required]
+    public decimal OfflinePrice { get; set; }
+    [Required]
+    public decimal OfflineDiscountPercentage { get; set; } = 0;
+
     [Required]
 
     public int StageId { get; set; }

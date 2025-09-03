@@ -37,6 +37,9 @@ namespace Education_Platform.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("ScheduleTimeId")
+                        .HasColumnType("int");
+
                     b.Property<int>("SemesterId")
                         .HasColumnType("int");
 
@@ -46,6 +49,8 @@ namespace Education_Platform.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AcademicYearId");
+
+                    b.HasIndex("ScheduleTimeId");
 
                     b.HasIndex("SemesterId");
 
@@ -174,13 +179,23 @@ namespace Education_Platform.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("DiscountPercentage")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<decimal>("OfflineDiscountPercentage")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("OfflinePrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("SemesterId")
@@ -286,7 +301,8 @@ namespace Education_Platform.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("Discount")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
 
                     b.Property<DateTime?>("ExpirationDate")
                         .HasColumnType("datetime2");
@@ -298,13 +314,15 @@ namespace Education_Platform.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("Profit_Percentage")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
 
                     b.Property<int>("TeacherId")
                         .HasColumnType("int");
 
                     b.Property<decimal>("total_Profit")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
 
                     b.HasKey("Id");
 
@@ -312,6 +330,67 @@ namespace Education_Platform.Migrations
                         .IsUnique();
 
                     b.ToTable("discount_Codes");
+                });
+
+            modelBuilder.Entity("Education_Platform.Models.ErrorLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AdditionalData")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ExceptionType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RequestMethod")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RequestPath")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("StackTrace")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("StatusCode")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserEmail")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserIp")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExceptionType");
+
+                    b.HasIndex("OccurredAt");
+
+                    b.HasIndex("StatusCode");
+
+                    b.ToTable("ErrorLogs");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.Job_Discount", b =>
@@ -323,7 +402,8 @@ namespace Education_Platform.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<decimal>("Discount")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
 
                     b.Property<string>("Job")
                         .IsRequired()
@@ -363,6 +443,9 @@ namespace Education_Platform.Migrations
                     b.Property<string>("UserId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("WhatsApp_number")
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
@@ -454,10 +537,12 @@ namespace Education_Platform.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal?>("Discount")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<decimal>("Price")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
 
                     b.HasKey("PlanId", "StudylevelId");
 
@@ -531,6 +616,36 @@ namespace Education_Platform.Migrations
                     b.ToTable("ScheduleTeacherCourses");
                 });
 
+            modelBuilder.Entity("Education_Platform.Models.ScheduleTime", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ScheduleTimes");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Name = "صباحي"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Name = "مسائي"
+                        });
+                });
+
             modelBuilder.Entity("Education_Platform.Models.School_Class", b =>
                 {
                     b.Property<int>("Id")
@@ -542,11 +657,16 @@ namespace Education_Platform.Migrations
                     b.Property<int?>("Capacity")
                         .HasColumnType("int");
 
+                    b.Property<int>("CurrentStudent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int?>("StudyLevelId")
+                    b.Property<int>("StudyLevelId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -638,6 +758,12 @@ namespace Education_Platform.Migrations
                     b.Property<int?>("PlanId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Religion")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("ScheduleTimeId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("School_ClassId")
                         .HasColumnType("int");
 
@@ -661,6 +787,8 @@ namespace Education_Platform.Migrations
                     b.HasIndex("ParentId");
 
                     b.HasIndex("PlanId");
+
+                    b.HasIndex("ScheduleTimeId");
 
                     b.HasIndex("School_ClassId");
 
@@ -739,6 +867,9 @@ namespace Education_Platform.Migrations
                     b.Property<string>("Level")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("MaxStudntNumber")
+                        .HasColumnType("int");
 
                     b.Property<int?>("StageId")
                         .HasColumnType("int");
@@ -1161,6 +1292,11 @@ namespace Education_Platform.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Education_Platform.Models.ScheduleTime", "scheduleTime")
+                        .WithMany("academicSchedules")
+                        .HasForeignKey("ScheduleTimeId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Education_Platform.Models.Semester", "Semester")
                         .WithMany("AcademicSchedules")
                         .HasForeignKey("SemesterId")
@@ -1178,6 +1314,8 @@ namespace Education_Platform.Migrations
                     b.Navigation("Semester");
 
                     b.Navigation("StudyLevel");
+
+                    b.Navigation("scheduleTime");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.AcademicYearSemester", b =>
@@ -1406,7 +1544,9 @@ namespace Education_Platform.Migrations
                 {
                     b.HasOne("Education_Platform.Models.StudyLevel", "StudyLevel")
                         .WithMany("School_Classes")
-                        .HasForeignKey("StudyLevelId");
+                        .HasForeignKey("StudyLevelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("StudyLevel");
                 });
@@ -1426,6 +1566,11 @@ namespace Education_Platform.Migrations
                         .WithMany("Students")
                         .HasForeignKey("PlanId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Education_Platform.Models.ScheduleTime", "scheduleTime")
+                        .WithMany("students")
+                        .HasForeignKey("ScheduleTimeId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Education_Platform.Models.School_Class", "school_Class")
                         .WithMany("Students")
@@ -1464,6 +1609,8 @@ namespace Education_Platform.Migrations
                     b.Navigation("StudyLevel");
 
                     b.Navigation("User");
+
+                    b.Navigation("scheduleTime");
 
                     b.Navigation("school_Class");
                 });
@@ -1738,6 +1885,13 @@ namespace Education_Platform.Migrations
             modelBuilder.Entity("Education_Platform.Models.ScheduleTeacherCourse", b =>
                 {
                     b.Navigation("StudentAttendances");
+                });
+
+            modelBuilder.Entity("Education_Platform.Models.ScheduleTime", b =>
+                {
+                    b.Navigation("academicSchedules");
+
+                    b.Navigation("students");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.School_Class", b =>

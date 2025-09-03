@@ -65,13 +65,23 @@ public class TeacherController(ITeacherServices teacherServices) : ControllerBas
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     // use StartLectureAsync
-    [HttpPost("start-lecture")]
-    [Authorize(Roles = DefaultRoles.Teacher, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> StartLectureAsync([FromForm] StartLec request, CancellationToken cancellationToken = default)
+
+    [Authorize(Roles = $"{DefaultRoles.Teacher},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [HttpPost("start-lecture/{lecId:int}")]
+    public async Task<IActionResult> StartLectureAsync(int lecId, CancellationToken cancellationToken = default)
     {
-        var result = await teacherServices.StartLectureAsync(request, cancellationToken);
+        var result = await teacherServices.StartLectureAsync(lecId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
+    // use EndLectureAsync
+    [Authorize(Roles = $"{DefaultRoles.Teacher},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [HttpPost("end-lecture/{lecId:int}")]
+    public async Task<IActionResult> EndLectureAsync(int lecId, CancellationToken cancellationToken = default)
+    {
+        var result = await teacherServices.EndLectureAsync(lecId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+
 
 
 }

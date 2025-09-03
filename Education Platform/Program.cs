@@ -67,10 +67,26 @@ namespace Education_Platform
             app.UseCors("AllowLocalhost"); // Ensure CORS is configured in your services
             app.UseExceptionHandler(); // Ensure you have an error handling endpoint configured
             app.UseSession();
-            // app.UseStaticFiles();
+
+            app.Use(async (context, next) =>
+            {
+                context.Response.Headers.Add("X-Frame-Options", "SAMEORIGIN");
+                context.Response.Headers.Add("X-Content-Type-Options", "nosniff");
+                context.Response.Headers.Add("X-XSS-Protection", "1; mode=block");
+                await next();
+            });
             app.MapControllers();
             app.MapFileEndpoints();
 
+            //// تهيئة قاعدة البيانات 
+            //using (var scope = app.Services.CreateScope())
+            //{
+            //    var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            //    context.Database.EnsureCreated();
+            //}
+
+
+            app.Run();
             ////// Endpoint لتحميل الصور
             ////app.MapGet("/GetStaticFiles/images/{imageName}", async (string imageName) =>
             ////{
@@ -137,7 +153,7 @@ namespace Education_Platform
             ////    };
             ////}
 
-            app.Run();
+
         }
     }
 }

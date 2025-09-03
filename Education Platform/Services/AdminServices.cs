@@ -343,6 +343,7 @@ public class AdminServices(
         {
             Level = request.Name,
             StageId = request.StageId, // Assuming StageId is part of CreateStudyLevel
+            MaxStudntNumber = request.MaxStudntNumber
         };
         await _dbContext.StudyLevels.AddAsync(studyLevel, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
@@ -352,6 +353,7 @@ public class AdminServices(
     public async Task<Result<bool>> UpdateStudyLevelAsync(UpdateStudyLevel request, CancellationToken cancellationToken = default)
     {
         var studyLevel = await _dbContext.StudyLevels
+            .Include(sl => sl.School_Classes).ThenInclude(i => i.Students)
             .FirstOrDefaultAsync(sl => sl.Id == request.Id, cancellationToken);
         if (studyLevel == null)
         {
@@ -359,6 +361,25 @@ public class AdminServices(
         }
         // Update properties
         studyLevel.Level = request.Name;
+
+        if (studyLevel.MaxStudntNumber != request.MaxStudntNumber)
+        {
+            studyLevel.MaxStudntNumber = request.MaxStudntNumber;
+
+            // update school class capacity to new max student count
+
+            var schoolClasses = studyLevel.School_Classes;
+            foreach (var schoolClass in schoolClasses)
+            {
+                if (schoolClass.Students.Count() > request.MaxStudntNumber)
+                {
+                    return Result.Failure<bool>(StudyLevelErrors.StudyLevelUpdateErrorBecauseClassCapacityLessThanCurrentStudents);
+                }
+
+                schoolClass.Capacity = request.MaxStudntNumber;
+
+            }
+        }
         try
         {
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -736,7 +757,7 @@ public class AdminServices(
         var overlappingSchedules = await _dbContext.ScheduleTeacherCourses
             .FirstOrDefaultAsync(stc => stc.ScheduleDayesId == request.ScheduleDayesId &&
                              stc.StartTime < request.EndTime &&
-                             stc.EndTime > request.StartTime, cancellationToken);
+                             stc.EndTime > request.StartTime && stc.Id != request.Id, cancellationToken);
         if (overlappingSchedules != null)
         {
             return Result.Failure<bool>(AcademicScheduleErrors.InvalidScheduleTimeError);
@@ -758,7 +779,10 @@ public class AdminServices(
          .FirstOrDefaultAsync(t => t.Id == request.TeacherId, cancellationToken);
         var teacherAvailable = Teacher!.ScheduleTeacherCourses.Where(t => t.StartTime < request.EndTime 
                       && t.EndTime > request.StartTime && t.scheduleDayes.AcademicSchedule.AcademicYear.IsCurrent == true
-                       && (dayname != null ? t.scheduleDayes.DayName == dayname.DayName : false)).ToList();
+                       && (dayname != null ? t.scheduleDayes.DayName == dayname.DayName : false) 
+                       && t.Id != request.Id
+
+                       ).ToList();
         // If the teacher is not available, return an error
         if (teacherAvailable.Any())
         {
@@ -807,7 +831,8 @@ public class AdminServices(
         // Check if the schedule is elready exists for the given StudyLevelId, AcademicYearId, and SemesterId 
         var ScheduleDate = await _dbContext.AcademicSchedules
             .SingleOrDefaultAsync(s => s.StudyLevelId == request.StudyLevelId 
-            && s.AcademicYearId == request.AcademicYearId && s.SemesterId == request.SemesterId  , cancellationToken);
+            && s.AcademicYearId == request.AcademicYearId && s.SemesterId == request.SemesterId 
+            && s.ScheduleTimeId == request.ScheduleTimeId , cancellationToken);
         if (ScheduleDate != null)
         {
             return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleAlreadyExistsError);
@@ -833,7 +858,8 @@ public class AdminServices(
         // Ensure the schedule is not already exists for the given StudyLevelId, AcademicYearId, and SemesterId
         var existingSchedule = await _dbContext.AcademicSchedules
             .SingleOrDefaultAsync(s => s.Id != request.Id && s.StudyLevelId == request.StudyLevelId 
-            && s.AcademicYearId == request.AcademicYearId && s.SemesterId == request.SemesterId, cancellationToken);
+            && s.AcademicYearId == request.AcademicYearId 
+            && s.SemesterId == request.SemesterId && s.ScheduleTimeId == request.ScheduleTimeId, cancellationToken);
         if (existingSchedule != null)
         {
             return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleAlreadyExistsError);
@@ -1223,9 +1249,35 @@ public class AdminServices(
             // sent reject email to student
             var Email = student.Parent!.User.Email;
             var name = $"{student.User!.FirstName} {student.User.SecondName} {(student.User.ThirdName != null ? student.User.ThirdName : string.Empty)}".Trim();
-            var emailContent = $"Dear{student.User.SecondName}, \r\n\r\nThank you for submitting {student.User.FirstName} {student.User.SecondName}'s application to Edu-Smart. After careful review, we regret to inform you that we cannot approve the application at this time.";
-            var Subject = $" Application Decision {name}";
+           // var emailContent = $"Dear{student.User.SecondName}, \r\n\r\nThank you for submitting {student.User.FirstName} {student.User.SecondName}'s application to Edu-Smart. After careful review, we regret to inform you that we cannot approve the application at this time.";
+           //var Subject = $" Application Decision {name}";
 
+
+            var emailContent = $@"
+                Dear {name},
+
+                Thank you for submitting {student.User.FirstName} {student.User.SecondName}'s application to Edu-Smart. 
+                After careful review, we regret to inform you that we cannot approve the application at this time.
+
+                We encourage you to apply again in the future and wish you and your child all the best.
+
+                Best regards,
+                Edu-Smart Team
+
+                ---------------------------------------------------------
+
+                عزيزي ولي الأمر،
+
+                نشكر لكم تقديم طلب تسجيل الطالب {student.User.FirstName} {student.User.SecondName} في منصة Edu-Smart.  
+                وبعد المراجعة الدقيقة، يؤسفنا إبلاغكم بعدم الموافقة على الطلب في الوقت الحالي.  
+
+                نتمنى لكم ولطفلكم كل التوفيق، ونرحب بكم للتقديم مرة أخرى مستقبلًا.  
+
+                مع خالص التحية،  
+                فريق Edu-Smart
+                ";
+
+            var Subject = $"Application Decision – {name}";
 
 
             // Delete the photo if it exists
@@ -1302,8 +1354,34 @@ public class AdminServices(
             // send email to student or parent
             var Email = student.Parent!.User.Email;
             var name = $"{student.User!.FirstName} {student.User.SecondName} {(student.User.ThirdName != null ? student.User.ThirdName : string.Empty)}".Trim();
-            var emailContent = $"Welcome {student.User.SecondName}, \r\n\r\nWe are pleased to inform you that {student.User.FirstName} {student.User.SecondName}'s application to Edu-Smart has been approved.";
-            var Subject = $" Application Approved {name} -  at Edu-Smart";
+           //var emailContent = $"Welcome {student.User.SecondName}, \r\n\r\nWe are pleased to inform you that {student.User.FirstName} {student.User.SecondName}'s application to Edu-Smart has been approved.";
+           // var Subject = $" Application Approved {name} -  at Edu-Smart";
+            var emailContent = $@"
+                Welcome {name},
+
+                We are pleased to inform you that {student.User.FirstName} {student.User.SecondName}'s application to Edu-Smart has been approved. 
+                Your child is now officially part of our safe and engaging learning community.
+
+                We look forward to supporting your child's educational journey.
+
+                Best regards,
+                Edu-Smart Team
+
+                ---------------------------------------------------------
+
+                مرحبًا {name}،
+
+                يسعدنا إبلاغكم بأنه قد تم قبول طلب تسجيل الطالب {student.User.FirstName} {student.User.SecondName} في منصة Edu-Smart.  
+                وبهذا أصبح طفلكم جزءًا من مجتمعنا التعليمي الآمن والممتع.  
+
+                نتطلع إلى دعم رحلة طفلكم التعليمية بكل اهتمام.  
+
+                مع خالص التحية،  
+                فريق Edu-Smart
+                ";
+
+            var Subject = $"Application Approved – {name} at Edu-Smart";
+
             BackgroundJob.Enqueue(() => emailService.SendEmailAsync(Email, Subject, emailContent));
             return Result.Success(true);
         }
@@ -1354,12 +1432,9 @@ public class AdminServices(
                 .ThenInclude(s => s.User)
             .Include(sc => sc.Students)
                 .ThenInclude(s => s.Plan)
-            //.Include(sc => sc.teaherAndSchoolClasses)
-            //    .ThenInclude(tsc => tsc.Teacher)
-            //        .ThenInclude(t => t.User)
-            //.Include(sc => sc.teaherAndSchoolClasses)
-            //    .ThenInclude(tsc => tsc.Course)
-            //        .ThenInclude(t => t.Semester)
+            .Include(sc => sc.Students)
+                .ThenInclude(s => s.Parent)
+                  .ThenInclude(p => p.Phones)
             .AsNoTracking()
             .FirstOrDefaultAsync(sc => sc.Id == schoolClassId, cancellationToken);
 
@@ -1380,6 +1455,7 @@ public class AdminServices(
                 {
                     Id = s.Id,
                     Name = $"{s.User.FirstName} {s.User.SecondName} {(s.User.ThirdName ?? string.Empty)}".Trim(),
+                    ParentPhones = s.Parent.Phones.Select(i => i.Phone).ToList(),
                     Plan = s.Plan!.Name ?? null!,
                 }).ToList(),
 
@@ -1413,7 +1489,7 @@ public class AdminServices(
 
     // Get class schedule 
 
-    public async Task<Result<classSchedule>> GetClassScheduleAsync(int studyLevelId , int semesterId , int? YearId = null , CancellationToken cancellationToken = default)
+    public async Task<Result<classSchedule>> GetClassScheduleAsync(int studyLevelId , int semesterId, int ScheduleTimeId ,  int? YearId = null  , CancellationToken cancellationToken = default)
     {
 
         int YearIdValue;
@@ -1439,17 +1515,25 @@ public class AdminServices(
             .Include(s => s.scheduleDayes)
                 .ThenInclude(stc => stc.ScheduleTeacherCourses)
                    .ThenInclude(stc => stc.Course)
-            .Where(s => s.StudyLevelId == studyLevelId && s.SemesterId == semesterId &&  s.AcademicYearId == YearIdValue)
+            .Include(s => s.StudyLevel)
+            .Include(s => s.scheduleTime)
+            .Include(s => s.Semester)
             .AsNoTracking()
-            .FirstOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(s => s.StudyLevelId == studyLevelId && s.SemesterId == semesterId
+                        && s.AcademicYearId == YearIdValue && s.ScheduleTimeId == ScheduleTimeId, cancellationToken);
+            //.FirstOrDefaultAsync(cancellationToken);
 
         if (schedule == null)
             return Result.Success(new classSchedule());
 
         var result = new classSchedule
         {
-            Id = schedule.Id,
+            Id = schedule.Id,        
             Name = schedule.Name,
+            StudyLevel = schedule.StudyLevel!.Level,
+            Semester = schedule.Semester!.Name,
+            ScheduleTime = schedule.scheduleTime!.Name,
+            ScheduleTimeId = schedule.ScheduleTimeId,
             scheduleDayes = schedule.scheduleDayes
                 //.OrderBy(sd => sd.DayName)
                 .Select(sd => new ScheduleDayesDto

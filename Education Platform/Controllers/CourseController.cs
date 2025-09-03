@@ -65,8 +65,15 @@ public class CourseController(ICourseServices courseServices) : ControllerBase
     public async Task<IActionResult> GetVideoStreamAsync(int CourseDetailId , CancellationToken cancellationToken = default)
     {
         var result = await courseServices.GetVideoStream(CourseDetailId, cancellationToken);
-        return result.IsSuccess ? File(result.Value.FileStream, result.Value.ContentType)
-            : result.ToProblem();
+        if (result.IsSuccess)
+        {
+            // منع التحميل بإضافة Content-Disposition
+            Response.Headers.Append("Content-Disposition", "inline; filename=\"video.mp4\"");
+            return File(result.Value.FileStream, result.Value.ContentType);
+        }
+
+        return result.ToProblem();
+        //  return result.IsSuccess ? File(result.Value.FileStream, result.Value.ContentType)  : result.ToProblem();
     }
     // use GetOfflineCourseVideoStream
     [HttpGet("OfflineCourse-VideoStream/{CourseDetailId}/{studentId:int}")]
@@ -74,7 +81,15 @@ public class CourseController(ICourseServices courseServices) : ControllerBase
     public async Task<IActionResult> GetOfflineCourseVideoStream(int CourseDetailId, int studentId, CancellationToken cancellationToken = default)
     {
         var result = await courseServices.GetOfflineCourseVideoStream(CourseDetailId, studentId, cancellationToken);
-        return result.IsSuccess ? File(result.Value.FileStream, result.Value.ContentType) : result.ToProblem();
+        if (result.IsSuccess)
+        {
+            // منع التحميل بإضافة Content-Disposition
+            Response.Headers.Append("Content-Disposition", "inline; filename=\"video.mp4\"");
+            return File(result.Value.FileStream, result.Value.ContentType);
+        }
+
+        return result.ToProblem();
+        //return result.IsSuccess ? File(result.Value.FileStream, result.Value.ContentType) : result.ToProblem();
     }
     // add GetCartoonVideoStream
     [HttpGet("cartoon-video-stream/{CourseId:int}/{Lec:int}")]
@@ -83,7 +98,15 @@ public class CourseController(ICourseServices courseServices) : ControllerBase
     public async Task<IActionResult> GetCartoonVideoStream(int CourseId, int Lec, CancellationToken cancellationToken = default)
     {
         var result = await courseServices.GetCartoonVideoStream(CourseId, Lec, cancellationToken);
-        return result.IsSuccess ? File(result.Value.FileStream, result.Value.ContentType) : result.ToProblem();
+        if (result.IsSuccess)
+        {
+            // منع التحميل بإضافة Content-Disposition
+            Response.Headers.Append("Content-Disposition", "inline; filename=\"video.mp4\"");
+            return File(result.Value.FileStream, result.Value.ContentType);
+        }
+
+        return result.ToProblem();
+        // return result.IsSuccess ? File(result.Value.FileStream, result.Value.ContentType) : result.ToProblem();
     }
     // add GetCoursesByStudyLevelAsync
 
@@ -130,13 +153,13 @@ public class CourseController(ICourseServices courseServices) : ControllerBase
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
 
-    [HttpGet("OnlinOrOffline-courses-name-to-enroll/{studentId:int}/{planId:int}")]
-    [Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Parent},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> GetCoursesNameToEnrollAsync(int studentId, int planId, CancellationToken cancellationToken = default)
-    {
-        var result = await courseServices.GetCoursesNameToEnrollAsync(studentId , planId , cancellationToken);
-        return Ok(result);
-    }
+    //[HttpGet("OnlinOrOffline-courses-name-to-enroll/{studentId:int}/{planId:int}")]
+    //[Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Parent},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    //public async Task<IActionResult> GetCoursesNameToEnrollAsync(int studentId, int planId, CancellationToken cancellationToken = default)
+    //{
+    //    var result = await courseServices.GetCoursesNameToEnrollAsync(studentId , planId , cancellationToken);
+    //    return Ok(result);
+    //}
     // use GetCoursesByStudentIdAsync
     //[HttpGet("courses-by-student/{studentId:int}")]
     //[Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]

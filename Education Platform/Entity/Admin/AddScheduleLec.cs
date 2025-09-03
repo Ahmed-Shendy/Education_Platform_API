@@ -40,6 +40,12 @@ public class classSchedule
 {
     public int Id { get; set; } // Schedule ID
     public string Name { get; set; } = string.Empty; // Schedule name, e.g., "Monday Schedule"
+
+    public string? ScheduleTime { get; set; } = string.Empty; // e.g., "Morning", "Afternoon"
+    public int? ScheduleTimeId { get; set; }
+    public string StudyLevel { get; set; } = string.Empty; // e.g., "Grade 1", "Grade 2"
+    public string Semester { get; set; } = string.Empty; // e.g., "Fall 2023", "Spring 2024"
+
     public ICollection<ScheduleDayesDto> scheduleDayes { get; set; } = new List<ScheduleDayesDto>(); 
 }
 public class ScheduleDayesDto
@@ -82,6 +88,8 @@ public class classStudents
 {
     public int Id { get; set; } // Student ID
     public string Name { get; set; } = string.Empty; // Student name
+
+    public List<string>? ParentPhones { get; set; } = [];
     public string? Plan { get; set; }
 }
 

@@ -557,34 +557,11 @@ public class TeacherServices(
                 })).OrderBy(l => l.StartTime).ToList()
             }).ToList();
         return Result.Success(groupedSchedule);
-        //var TeacherSchedule = new List<ScheduleDayesTeacherDto>();
-        //foreach (var item in schedule)
-        //{
 
-        //    var TeacherDay = new ScheduleDayesTeacherDto
-        //    {
-        //        DayName = item.DayName,
-        //        Lectures = item.ScheduleTeacherCourses.Select(stc => new ScheduleDetailsTeacher
-        //        {
-        //            Id = stc.Id,
-        //            StudyLevel = stc.Course.StudyLevel.Level,
-        //            CourseName = stc.Course.Name,
-        //            StartTime = stc.StartTime,
-        //            EndTime = stc.EndTime,
-        //            Duration = stc.Duration,     // (stc.EndTime - stc.StartTime),
-        //            LectureLink = stc.LectureLink,
-        //            IsActive = stc.IsActive
-        //        }).OrderBy(l => l.StartTime).ToList()
-        //    };
-        //    TeacherSchedule.Add(TeacherDay);
-        //};
-        //TeacherSchedule.GroupBy(i => i.DayName);
-
-        //return Result.Success(TeacherSchedule);
     }
 
-    // Start a new lecture for a teacher
-    public async Task<Result<bool>> StartLectureAsync(StartLec request, CancellationToken cancellationToken = default)
+    // add lecture link 
+    public async Task<Result<bool>> AddLectureLinkAsync(StartLec request, CancellationToken cancellationToken = default)
     {
         if (request == null)
         {
@@ -602,20 +579,106 @@ public class TeacherServices(
 
         // Check if schedule exists
         var schedule = await dbContext.ScheduleTeacherCourses
+            .Include(s => s.scheduleDayes)
             .SingleOrDefaultAsync(s => s.Id == request.LecId , cancellationToken);
 
         if (schedule == null)
             return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleNotFoundError);
-        if (schedule.IsActive == true)
-            return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleAlreadyActiveError);
+       
+        //if (schedule.IsActive == true)
+        //    return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleAlreadyActiveError);
+
+        // DisActivate any other active lectures 
+
+        //var activeLectures = await dbContext.ScheduleTeacherCourses
+        //    .Include(s => s.scheduleDayes)
+        //    .Where(s => s.scheduleDayes.AcademicScheduleId == schedule.scheduleDayes.AcademicScheduleId && s.IsActive)
+        //    .ToListAsync(cancellationToken);
+        //foreach (var lecture in activeLectures)
+        //{
+        //    lecture.IsActive = false;
+
+        //}
 
         // Add lecture to the schedule
-        schedule.IsActive = true;
+       // schedule.IsActive = true;
         schedule.LectureLink = request.LectureLink;
+
+        
+        
+        // Update schedule in database
 
         await dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success(true);
     }
+    // delete lecture link
+    public async Task<Result<bool>> DeleteLectureLinkAsync(int lecId, CancellationToken cancellationToken = default)
+    {
+        var schedule = await dbContext.ScheduleTeacherCourses
+            .SingleOrDefaultAsync(s => s.Id == lecId, cancellationToken);
+        if (schedule == null)
+            return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleNotFoundError);
+
+        //if (string.IsNullOrEmpty(schedule.LectureLink))
+        //    return Result.Failure<bool>(TeacherErrors.LectureLinkNotFoundError);
+       
+        // Remove lecture link and deactivate the lecture
+        schedule.LectureLink = null;
+        schedule.IsActive = false;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Result.Success(true);
+    }
+
+    // start lecture 
+    public async Task<Result<bool>> StartLectureAsync(int lecId, CancellationToken cancellationToken = default)
+    {
+        var schedule = await dbContext.ScheduleTeacherCourses
+            .Include(s => s.scheduleDayes)
+
+            .SingleOrDefaultAsync(s => s.Id == lecId, cancellationToken);
+        if (schedule == null)
+            return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleLectureNotFoundError);
+        if (string.IsNullOrEmpty(schedule.LectureLink))
+            return Result.Failure<bool>(TeacherErrors.LectureLinkNotFoundError);
+        //if (schedule.IsActive == true)
+        //    return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleAlreadyActiveError);
+
+        // DisActivate any other active lectures 
+
+        var activeLectures = await dbContext.ScheduleTeacherCourses
+            .Include(s => s.scheduleDayes)
+            .Where(s => s.scheduleDayes.AcademicScheduleId == schedule.scheduleDayes.AcademicScheduleId && s.IsActive)
+            .ToListAsync(cancellationToken);
+        foreach (var lecture in activeLectures)
+        {
+            lecture.IsActive = false;
+
+        }
+
+
+        // Activate the lecture
+        schedule.IsActive = true;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Result.Success(true);
+    }
+    // end lecture
+    public async Task<Result<bool>> EndLectureAsync(int lecId, CancellationToken cancellationToken = default)
+    {
+        var schedule = await dbContext.ScheduleTeacherCourses
+            .SingleOrDefaultAsync(s => s.Id == lecId, cancellationToken);
+        if (schedule == null)
+            return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleNotFoundError);
+        if (string.IsNullOrEmpty(schedule.LectureLink))
+            return Result.Failure<bool>(TeacherErrors.LectureLinkNotFoundError);
+      
+        //if (schedule.IsActive == false)
+        //    return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleAlreadyEndError);
+        // Deactivate the lecture
+        schedule.IsActive = false;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Result.Success(true);
+    }
+
 
     // Display all Deleted Teachers
     public async Task<Result<List<Display_DeleteTeacher>>> GetAllDeletedTeachersAsync(CancellationToken cancellationToken = default)

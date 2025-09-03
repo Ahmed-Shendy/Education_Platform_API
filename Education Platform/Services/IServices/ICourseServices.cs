@@ -17,11 +17,11 @@ public interface ICourseServices
     //Task<Result<bool>> AddCourseToAcademicYearAsync(int courseId, int academicYearId, CancellationToken cancellationToken = default);
     Task<Result<UpdateCourseInfo>> GetCourseForUpdateAsync(int id, CancellationToken cancellationToken = default);
     Task<Result<bool>> CreateCourseDetailAsync(AddCourseDetail request, CancellationToken cancellationToken = default);
+    Task<Result<bool>> UpdateCourseDetailAsync(UpdateCourseDetail request, CancellationToken cancellationToken = default);
 
     Task<Result<FileStreamResult>> GetVideoStream(int CourseDetailId, CancellationToken cancellationToken = default);
     Task<Result<FileStreamResult>> GetOfflineCourseVideoStream(int CourseDetailId, int studentId, CancellationToken cancellationToken = default);
     Task<Result<FileStreamResult>> GetCartoonVideoStream(int CourseId, int Lec, CancellationToken cancellationToken = default);
-    Task<Result<bool>> UpdateCourseDetailAsync(UpdateCourseDetail request, CancellationToken cancellationToken = default);
 
     Task<List<Display_Course>> GetCoursesByStudyLevelAsync(int studyLevelId, CancellationToken cancellationToken = default);
 
@@ -37,8 +37,8 @@ public interface ICourseServices
 
     //Task<List<Display_CourseForStudent>> GetCoursesByStudentIdAsync(int studentId, CancellationToken cancellationToken = default);
     Task<Result<bool>> EnrollStudentInCourseAsync(int studentId, int courseId, CancellationToken cancellationToken = default);
-    Task<Result<List<Display_CourseForPlan>>> GetCoursesDetailsToEnrollAsync(EnrollStudentInPlanCourse request, CancellationToken cancellationToken = default);
-    Task<Result<bool>> EnrollStudentInCourseOnlineAsync(EnrollStudentInCourse request, CancellationToken cancellationToken = default);
+    Task<Result<Display_CourseForPlan>> GetCoursesDetailsToEnrollAsync(EnrollStudentInPlanCourse request, CancellationToken cancellationToken = default);
+    Task<Result<bool>> EnrollStudentInCourseAsync(EnrollStudentInCourse request, CancellationToken cancellationToken = default);
 
     Task<StudentInfoDto> GetAllCoursestByStudentIdAsync(int studentId, CancellationToken cancellationToken = default);
 

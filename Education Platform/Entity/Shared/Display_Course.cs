@@ -39,13 +39,18 @@ public class Display_CourseForStudent
 
 public class Display_CourseForPlan 
 {
-    public int Id { get; set; }
-    public string Name { get; set; }
-    public string? Description { get; set; } = string.Empty;
+    public string PlanName { get; set; } = string.Empty; // The name of the plan
+    public string studentName { get; set; } = string.Empty; // The name of the student
     public string StudyLevel { get; set; } = string.Empty; // The study level of the course
-
     public string semesterName { get; set; } = string.Empty; // The semester of the course
-    public decimal OldPrice { get; set; } = 0.0m;
+    public List<coursePrice> courses { get; set; } = new List<coursePrice>(); // List of courses with their prices
 
-    public decimal FinalPrice { get; set; } = 0.0m; // Price after applying any discounts
+}
+
+public class  coursePrice
+{
+    public int courseId { get; set; }
+    public string courseName { get; set; } = string.Empty;
+    public decimal oldPrice { get; set; }
+    public decimal finalPrice { get; set; }
 }

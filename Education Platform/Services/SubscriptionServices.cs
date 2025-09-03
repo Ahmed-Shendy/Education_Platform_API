@@ -41,15 +41,18 @@ public class SubscriptionServices(ApplicationDbContext applicationDbContext) : I
 
         return Result.Success(plans);
     }
-    // Get student price to pay for plan
+    // Get student price to pay for online school plan = 2
     public async Task<Result<ReturnPrice>> GetStudentPlanPriceAsync(GetPlanPrice request, CancellationToken cancellationToken = default)
     {
+        if (request.PlanId != 2)
+            return Result.Failure<ReturnPrice>(PlanErrors.PlanNotFoundError);   
+
         var returnPrice = new ReturnPrice(); // Initialize the returnPrice object
 
         var student = await _dbcontext.Students
             .Include(i => i.User)
-            .Include(i => i.Parent)
-               .ThenInclude(Parent => Parent.Job_Discount)
+            .Include(i => i.StudyLevel)
+            .Include(i => i.Semester)
             .SingleOrDefaultAsync(s => s.Id == request.studentId && s.ParentId == request.parentId && s.User.EmailConfirmed, cancellationToken);
         if (student == null)
             return Result.Failure<ReturnPrice>(StudentErrors.StudentNotFound);
@@ -60,7 +63,7 @@ public class SubscriptionServices(ApplicationDbContext applicationDbContext) : I
         var plan = await _dbcontext.Plans
             .Include(p => p.Plans_Levels)
             .ThenInclude(pl => pl.StudyLevel)
-            .SingleOrDefaultAsync(p => p.Id == request.PlanId, cancellationToken);
+            .SingleOrDefaultAsync(p => p.Id ==  2 , cancellationToken);
 
         if (plan == null)
             return Result.Failure<ReturnPrice>(PlanErrors.PlanNotFoundError);
@@ -70,83 +73,95 @@ public class SubscriptionServices(ApplicationDbContext applicationDbContext) : I
         if (planPrice == null)
             return Result.Failure<ReturnPrice>(PlanErrors.StudyLevelNotFoundError);
 
+        // get courses from the plan and the student level and semester and current academic year
+        var courses = await _dbcontext.Courses
+            .Include(i => i.CoursesPlans)//.ThenInclude(c => c.Plan)
+            .Include(c => c.AcademicYear)
+            .Where(c => c.CoursesPlans.Any(cp => cp.PlanId == 2) && c.StudyLevelId == student.StudyLevelId
+            && c.SemesterId == student.SemesterId && c.AcademicYear!.IsCurrent == true)
+            .AsNoTracking()
+            .Select(i => i.Name)
+            .ToListAsync(cancellationToken);
+
+
+
+
+        // Set the returnPrice properties
+        returnPrice.studentName = student.User.FirstName + " " + student.User.SecondName;
+        returnPrice.levelName = student.StudyLevel.Level;
         returnPrice.OldPrice = planPrice.Price; // Set the old price to the final price of the plan level
         returnPrice.FinalPrice = planPrice.Price - (planPrice.Price * planPrice.Discount) ?? 0.0m ;
-        //  var price = returnPrice.FinalPrice;
+        returnPrice.studyLevelId = student.StudyLevelId;
+        returnPrice.semsterId = student.SemesterId ?? 0;
+        returnPrice.semsterName = student.Semester != null ? student.Semester.Name : string.Empty;
 
-        // Check if the student is enrolled in the plan
-        //if (student.PlanId != request.PlanId)
-        //    return Result.Failure<ReturnPrice>(PlanErrors.StudentNotEnrolledInPlanError);
+        returnPrice.Courses = courses;
 
-        // check if parent have job discount
-        //var parent = await _dbcontext.Parents
-        //    .Include(p => p.Job_Discount)
-        //    .SingleOrDefaultAsync(p => p.Id == request.parentId, cancellationToken);
+        return Result.Success(returnPrice);
 
 
-        var parent = student.Parent; // Assuming Parent is a navigation property in Student
+        //var parent = student.Parent; // Assuming Parent is a navigation property in Student
 
-        if (parent == null)
-            return Result.Failure<ReturnPrice>(ParentErrors.ParentNotFoundError);
+        //if (parent == null)
+        //    return Result.Failure<ReturnPrice>(ParentErrors.ParentNotFoundError);
 
-        // Check if a discount code is provided
-        if (!string.IsNullOrEmpty(request.DiscountCode))
-        {
-            var discountCode = await _dbcontext.discount_Codes
-                .SingleOrDefaultAsync(dc => dc.Code == request.DiscountCode && dc.IsActive, cancellationToken);
-            if (discountCode == null)
-                return Result.Failure<ReturnPrice>(PlanErrors.InvalidJobDiscountError);
+        //// Check if a discount code is provided
+        //if (!string.IsNullOrEmpty(request.DiscountCode))
+        //{
+        //    var discountCode = await _dbcontext.discount_Codes
+        //        .SingleOrDefaultAsync(dc => dc.Code == request.DiscountCode && dc.IsActive, cancellationToken);
+        //    if (discountCode == null)
+        //        return Result.Failure<ReturnPrice>(PlanErrors.InvalidJobDiscountError);
 
-            if (discountCode.ExpirationDate < DateTime.Now)
-            {
-                // DisActivate the discount code if it has expired
-                discountCode.IsActive = false;
-                _dbcontext.discount_Codes.Update(discountCode);
-                await _dbcontext.SaveChangesAsync(cancellationToken);
-                return Result.Failure<ReturnPrice>(PlanErrors.InvalidJobDiscountError);
-            }
+        //    if (discountCode.ExpirationDate < DateTime.Now)
+        //    {
+        //        // DisActivate the discount code if it has expired
+        //        discountCode.IsActive = false;
+        //        _dbcontext.discount_Codes.Update(discountCode);
+        //        await _dbcontext.SaveChangesAsync(cancellationToken);
+        //        return Result.Failure<ReturnPrice>(PlanErrors.InvalidJobDiscountError);
+        //    }
 
-            if (discountCode.Max_Uses.HasValue && discountCode.Current_Uses >= discountCode.Max_Uses)
-            {
-                // DisActivate the discount code if it has expired
-                discountCode.IsActive = false;
-                _dbcontext.discount_Codes.Update(discountCode);
-                await _dbcontext.SaveChangesAsync(cancellationToken);
-                return Result.Failure<ReturnPrice>(PlanErrors.DiscountCodeMaxUsesReachedError);
-            }
-            discountCode.Current_Uses += 1; // Increment the usage count
-            
-            
-            //discountCode.total_Profit += returnPrice.FinalPrice * discountCode.Profit_Percentage ; 
-            
-            
-            _dbcontext.discount_Codes.Update(discountCode);
-            await _dbcontext.SaveChangesAsync(cancellationToken);
+        //    if (discountCode.Max_Uses.HasValue && discountCode.Current_Uses >= discountCode.Max_Uses)
+        //    {
+        //        // DisActivate the discount code if it has expired
+        //        discountCode.IsActive = false;
+        //        _dbcontext.discount_Codes.Update(discountCode);
+        //        await _dbcontext.SaveChangesAsync(cancellationToken);
+        //        return Result.Failure<ReturnPrice>(PlanErrors.DiscountCodeMaxUsesReachedError);
+        //    }
+        //    discountCode.Current_Uses += 1; // Increment the usage count
 
-            // Apply the discount code to the price
-         
-            returnPrice.FinalPrice = returnPrice.FinalPrice - (returnPrice.OldPrice * discountCode.Discount);
-            return Result.Success(returnPrice);
 
-        }
+        //    //discountCode.total_Profit += returnPrice.FinalPrice * discountCode.Profit_Percentage ; 
 
-        // If the parent has a job discount, apply it to the price
-        if (parent.IsJobDiscountAccepted && parent.Job_Discount != null)
-        {
-            var discount = parent.Job_Discount.Discount;
-            if (discount < 0 || discount > 1)
-                return Result.Failure<ReturnPrice>(PlanErrors.InvalidJobDiscountError);
-            // Calculate the discounted price
 
-            returnPrice.FinalPrice = returnPrice.FinalPrice - (returnPrice.OldPrice * discount );
-           
-            return Result.Success(returnPrice);
-        }
+        //    _dbcontext.discount_Codes.Update(discountCode);
+        //    await _dbcontext.SaveChangesAsync(cancellationToken);
+
+        //    // Apply the discount code to the price
+
+        //    returnPrice.FinalPrice = returnPrice.FinalPrice - (returnPrice.OldPrice * discountCode.Discount);
+        //    return Result.Success(returnPrice);
+
+        //}
+
+        //// If the parent has a job discount, apply it to the price
+        //if (parent.IsJobDiscountAccepted && parent.Job_Discount != null)
+        //{
+        //    var discount = parent.Job_Discount.Discount;
+        //    if (discount < 0 || discount > 1)
+        //        return Result.Failure<ReturnPrice>(PlanErrors.InvalidJobDiscountError);
+        //    // Calculate the discounted price
+
+        //    returnPrice.FinalPrice = returnPrice.FinalPrice - (returnPrice.OldPrice * discount );
+
+        //    return Result.Success(returnPrice);
+        //}
 
 
         // Assuming the Plan has a Price property
-       // returnPrice.FinalPrice = price;
-        return Result.Success(returnPrice);
+        // returnPrice.FinalPrice = price;
 
     }
     // Add this method to enrol student in onlin plan  
@@ -158,6 +173,7 @@ public class SubscriptionServices(ApplicationDbContext applicationDbContext) : I
 
         var student = await _dbcontext.Students
             .Include(i => i.StudentCourses)
+            .Include (i => i.StudyLevel)
             .Include(i => i.User)
             .SingleOrDefaultAsync(s => s.Id == request.studentId && s.ParentId == request.parentId && s.User.EmailConfirmed, cancellationToken);
 
@@ -185,12 +201,12 @@ public class SubscriptionServices(ApplicationDbContext applicationDbContext) : I
 
         student.PlanId = request.PlanId;
         student.IsPayed = true;
+        student.ScheduleTimeId = request.schedulTimeId;
 
         // Enroll the student in the courses associated with the plan
-   
-        // Enroll in the online plan
+
         var courses = await _dbcontext.Courses
-            .Include(i => i.CoursesPlans)//.ThenInclude(c => c.Plan)
+            .Include(i => i.CoursesPlans)
             .Include(c => c.AcademicYear)
             .Where(c => c.CoursesPlans.Any(cp => cp.PlanId == 2) && c.StudyLevelId == student.StudyLevelId
             && c.SemesterId == student.SemesterId &&  c.AcademicYear!.IsCurrent == true)
@@ -214,6 +230,30 @@ public class SubscriptionServices(ApplicationDbContext applicationDbContext) : I
             };
             enrollments.Add(enrollment);
         }
+        // add student to school class
+        var schoolClass = await _dbcontext.school_Classes
+          //   .Include(i => i.StudyLevel)
+            .FirstOrDefaultAsync(sc => sc.StudyLevelId == student.StudyLevelId && sc.CurrentStudent < sc.Capacity, cancellationToken);
+
+        if (schoolClass == null)
+        {
+            // create a new school class for the student level
+            var newClass = new School_Class
+            {
+                Name = $"Class_{student.StudyLevel.Level}_{DateTime.Now.Ticks}",
+                StudyLevelId = student.StudyLevelId,
+                CurrentStudent = 0,
+                Capacity = student.StudyLevel.MaxStudntNumber
+            };
+
+            await _dbcontext.school_Classes.AddAsync(newClass, cancellationToken);
+            schoolClass = newClass;
+        }
+
+        schoolClass.CurrentStudent++;
+        student.School_ClassId = schoolClass.Id;
+
+        // add the new enrollments to the database
         _dbcontext.Students.Update(student);
         await _dbcontext.StudentCourses.AddRangeAsync(enrollments , cancellationToken);
         await _dbcontext.SaveChangesAsync(cancellationToken);

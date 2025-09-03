@@ -8,10 +8,10 @@ public class CreateStudent
 {
     [Required]
     public string FirstName { get; set; }
-    [Required]
-    public string SecondName { get; set; }
-    public string? ThirdName { get; set; }
     public DateOnly BirthDate { get; set; }
+
+   // public string? Religion { get; set; }
+
 
     [Required]
     public int StageId { get; set; }

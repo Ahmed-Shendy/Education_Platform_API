@@ -27,6 +27,8 @@ public class CreateParent
 
     [Required]
     public string Password { get; set; }
+    [Required]
+    public string WhatsApp_number { get; set; }
 
     public List<string> AllPhones { get; set; } = [];
     public List<ParentJobDto>? Jobs { get; set; } = [];
@@ -42,6 +44,7 @@ public class ParentProfile
     public string SSN { get; set; } // Social Security Number
     public string? Country { get; set; }
     public string? Governorate { get; set; }
+    public string WhatsApp_number { get; set; }
 
     public decimal? Discount { get; set; }
     public string? Job { get; set; }

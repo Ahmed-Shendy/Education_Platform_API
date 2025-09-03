@@ -11,6 +11,10 @@ public class UpdateSchedule
     public int AcademicYearId { get; set; } // Foreign key to AcademicYear
 
     [Required]
+    public int ScheduleTimeId { get; set; } // Foreign key to ScheduleTime 
+
+
+    [Required]
     public int SemesterId { get; set; } // Foreign key to Semester
     [Required]
     public int StudyLevelId { get; set; } // Foreign key to StudyLevel

@@ -29,6 +29,7 @@ public class SharedServices(
     // display All StudyLevel
     public async Task<List<All_Study_levels>> GetAllStudyLevelsAsync()
     {
+       
         return _dbcontext.StudyLevels.AsNoTracking().Adapt<List<All_Study_levels>>();
     }
     // display All AcademicYear
@@ -237,6 +238,16 @@ public class SharedServices(
                 Id = c.Id,
                 Name = c.Name,
             }).ToListAsync(cancellationToken);
+    }
+
+    // display all Schadule Time (id , name)
+    public async Task<List<ScheduleTimeDTO>> GetAllScheduleTimesAsync(CancellationToken cancellationToken = default)
+    {
+        return await _dbcontext.ScheduleTimes.AsNoTracking().Select(at => new ScheduleTimeDTO
+        {
+            Id = at.Id,
+            Name = at.Name,
+        }).ToListAsync(cancellationToken);
     }
 
 }

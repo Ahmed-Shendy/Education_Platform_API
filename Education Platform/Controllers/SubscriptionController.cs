@@ -17,15 +17,15 @@ public class SubscriptionController(ISubscriptionServices subscriptionServices ,
     // use GetPlanDetailsAsync
 
 
-    [HttpGet("Onlin-plan-Details/{planId:int}")]
-    public async Task<IActionResult> GetPlanDetails(int planId ,CancellationToken cancellationToken)
-    {
-        var result = await subscriptionServices.GetOnlinPlanDetailsAsync(planId ,cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
-    }
+    //[HttpGet("Onlin-plan-Details/{planId:int}")]
+    //public async Task<IActionResult> GetPlanDetails(int planId ,CancellationToken cancellationToken)
+    //{
+    //    var result = await subscriptionServices.GetOnlinPlanDetailsAsync(planId ,cancellationToken);
+    //    return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    //}
 
 
-    [HttpPost("onlin-plan-finly-price")]
+    [HttpPost("onlin-School-finly-price")]
     [Authorize(Roles = $"{DefaultRoles.Parent},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public async Task<IActionResult> GetStudentPlanPrice([FromBody] GetPlanPrice request, CancellationToken cancellationToken)
     {
@@ -33,20 +33,27 @@ public class SubscriptionController(ISubscriptionServices subscriptionServices ,
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     // use EnrollStudentInPlanAsync
-    [HttpPost("enroll-student-in-Onlin-plan")]
+    [HttpPost("enroll-student-in-Onlin-School")]
     [Authorize(Roles = $"{DefaultRoles.Parent},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> EnrollStudentInOnlinPlanAsync([FromBody] EnrollStudentInPlan enrollStudentInPlan, CancellationToken cancellationToken)
+    public async Task<IActionResult> EnrollStudentInOnlinSchoolAsync([FromBody] EnrollStudentInPlan enrollStudentInPlan, CancellationToken cancellationToken)
     {
         var result = await subscriptionServices.EnrollStudentInOnlinPlanAsync(enrollStudentInPlan, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
-    // use GetCoursesDetailsToEnrollAsync 
-    [HttpPost("Price-in-Courses-plans")]
+ 
+    [HttpPost("All-Courses-plans-to-Enroll")]
     [Authorize(Roles = $"{DefaultRoles.Parent},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 
     public async Task<IActionResult> CoursesDetailsToEnrollAsync([FromBody] EnrollStudentInPlanCourse request, CancellationToken cancellationToken)
     {
         var result = await courseServices.GetCoursesDetailsToEnrollAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    [HttpPost("enroll-student-Course")]
+    [Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Admin},{DefaultRoles.Parent}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> EnrollStudentInCourseAsync(EnrollStudentInCourse enrollStudentInCourse, CancellationToken cancellationToken = default)
+    {
+        var result = await courseServices.EnrollStudentInCourseAsync(enrollStudentInCourse, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
 
