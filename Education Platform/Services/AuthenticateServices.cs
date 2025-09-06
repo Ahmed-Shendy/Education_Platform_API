@@ -8,6 +8,7 @@ using Hangfire;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using System.Security.Cryptography;
 
 namespace Education_Platform.Services;
@@ -19,6 +20,7 @@ public class AuthenticateServices(
     SignInManager<User> signInManager ,
     IHttpContextAccessor httpContextAccessor,
      IEmailService emailService,
+     IOptions<JwtOptions> options,
     ILogger<ParentServices> logger) : IAuthenticateServices
 {
     private readonly ApplicationDbContext dbContext = applicationDbContext;
@@ -28,14 +30,16 @@ public class AuthenticateServices(
     private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
     private readonly IEmailService emailService = emailService;
     private readonly ILogger<ParentServices> logger = logger;
+    private readonly JwtOptions _options = options.Value;
 
     private readonly int RefreshTokenDays = 14;
 
     public async Task<Result<UserRespones>> LoginAsync(userLogin userLogin, CancellationToken cancellationToken = default)
     {
 
-        var user = await dbContext.Users.
-             Include(i => i.Parent).Include(i => i.Teacher).Include(i => i.Student).Include(i => i.Admin)
+        var user = await dbContext.Users
+             .Include(i => i.RefreshTokens)
+             .Include(i => i.Parent).Include(i => i.Teacher).Include(i => i.Student).Include(i => i.Admin)
             .SingleOrDefaultAsync(i => i.Email == userLogin.Email, cancellationToken);
 
         if (user is null)
@@ -78,8 +82,47 @@ public class AuthenticateServices(
                 return Result.Failure<UserRespones>(UserErrors.UserNotFoundError);
             }
         }
-        SetUserId(user, result, userRoles);
 
+        // get user id from table parent or teacher or student or admin
+       // SetUserId(user, result, userRoles);
+        if (userRoles.Any(i => i == DefaultRoles.Parent))
+        {
+            result.Id = user.Parent!.Id;
+        }
+        else if (userRoles.Any(i => i == DefaultRoles.Teacher))
+        {
+            result.Id = user.Teacher!.Id;
+        }
+        else if (userRoles.Any(i => i == DefaultRoles.Student))
+        {
+
+            // check if student is active at anther divce
+
+            if (user.Student!.IsActive == true && user.Student.ExpiredAt > DateTime.UtcNow)
+            {
+                return Result.Failure<UserRespones>(UserErrors.ActiveAnotherDivce);
+            }
+            else
+            {
+                result.Id = user.Student!.Id;
+                user.Student.IsActive = true;
+                user.Student.ExpiredAt = DateTime.UtcNow.AddMinutes(_options.ExpiryMinutes); // set ExpiredAt to 30 minutes from now
+            }
+        }
+        else
+        {
+            result.Id = user.Admin!.Id;
+        }
+
+
+        // delete old refresh token
+        var oldRefreshTokens = user.RefreshTokens.ToList();
+        if (oldRefreshTokens.Any())
+        {
+            dbContext.RemoveRange(oldRefreshTokens);
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
 
         var (token, expiresIn) = Token.GenerateToken(result, userRoles);
         result.Token = token;
@@ -93,7 +136,6 @@ public class AuthenticateServices(
             ExpiresOn = result.RefreshTokenExpiretion,
         });
         await dbContext.SaveChangesAsync(cancellationToken);
-        throw new NullReferenceException();
         return Result.Success(result);
     }
 
@@ -107,7 +149,8 @@ public class AuthenticateServices(
 
 
         var user = await dbContext.Users
-            . Include(i => i.Parent).Include(i => i.Teacher).Include(i => i.Student).Include(i => i.Admin)
+            .Include(i => i.RefreshTokens)
+            .Include(i => i.Parent).Include(i => i.Teacher).Include(i => i.Student).Include(i => i.Admin)
             .SingleOrDefaultAsync(i => i.Email == UserEmail, cancellationToken);
 
         if (user is null)
@@ -120,8 +163,19 @@ public class AuthenticateServices(
         if (userRefreshToken is null)
             return Result.Failure<UserRespones>(UserErrors.InvalidToken);
 
-        // ***to stop Refresh token
-        userRefreshToken.RevokedOn = DateTime.UtcNow;
+        // ***to stop Refresh token and remove it from database***
+        //userRefreshToken.RevokedOn = DateTime.UtcNow;
+        //user.RefreshTokens.Remove(userRefreshToken);
+
+        // delete old refresh token
+        var oldRefreshTokens = user.RefreshTokens.ToList();
+        if (oldRefreshTokens.Any())
+        {
+            dbContext.RemoveRange(oldRefreshTokens);
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
 
         var result = new UserRespones();
         result.Email = user.Email;
@@ -136,6 +190,8 @@ public class AuthenticateServices(
         var userRoles = (await userManager.GetRolesAsync(user)).ToList();
 
         SetUserId(user, result, userRoles);
+        if (result.Id == -1)
+            return Result.Failure<UserRespones>(UserErrors.ActiveAnotherDivce);
 
         var (newtoken, expiresIn) = Token.GenerateToken(result, userRoles);
         result.Token = newtoken;
@@ -166,7 +222,11 @@ public class AuthenticateServices(
         }
         else if (userRoles.Any(i => i == DefaultRoles.Student))
         {
+
             result.Id = user.Student!.Id;
+           // user.Student.IsActive = true;
+            user.Student.ExpiredAt = DateTime.UtcNow.AddMinutes(_options.ExpiryMinutes); // set ExpiredAt to 30 minutes from now
+          
         }
         else
         {
@@ -244,6 +304,34 @@ public class AuthenticateServices(
 
         await userManager.UpdateAsync(user);
 
+        return Result.Success();
+    }
+
+    public async Task<Result> LogoutAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        var user = await dbContext.Users
+             .Include(i => i.RefreshTokens)
+             .Include(i => i.Student)
+            .SingleOrDefaultAsync(i => i.Id == userId, cancellationToken);
+        if (user is null)
+            return Result.Failure(UserErrors.UserNotFoundError);
+        var userRoles = (await userManager.GetRolesAsync(user)).ToList();
+        // if user student set isactive = false and ExpiredAt = null
+        if (userRoles.Any(i => i == DefaultRoles.Student))
+        {
+            if (user.Student != null)
+            {
+                user.Student.IsActive = false;
+                user.Student.ExpiredAt = null;
+            }
+        }
+        // delete all refresh token
+        var oldRefreshTokens = user.RefreshTokens.ToList();
+        if (oldRefreshTokens.Any())
+        {
+            dbContext.RemoveRange(oldRefreshTokens);
+        }
+        await dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
 

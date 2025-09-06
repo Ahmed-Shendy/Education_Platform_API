@@ -18,6 +18,9 @@ public class Student
     [DefaultValue(false)]
     public bool IsPayed { get; set; } = false; // Indicates if the student has paid their fees
 
+    public DateTime? ExpiredAt { get; set; } 
+    public bool? IsActive { get; set; } // Indicates if the student's account is active
+
     // Navigation properties
     public string UserId { get; set; }
     public User User { get; set; }

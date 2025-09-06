@@ -156,7 +156,7 @@ public class AdminServices(
         admin = request.Adapt(admin);
         admin.User!.Email = request.Email;
         admin.User.UserName = request.Email;
-        admin.User.FirstName = request.FirstName;   
+        admin.User.FirstName = request.FirstName;
         admin.User.SecondName = request.SecondName;
         admin.User.ThirdName = request.ThirdName;
 
@@ -330,7 +330,7 @@ public class AdminServices(
         }
         catch (Exception ex)
         {
-          //  _logger.LogError(ex, "Error deleting study level");
+            //  _logger.LogError(ex, "Error deleting study level");
             return Result.Failure<bool>(StudyLevelErrors.StudyLevelDeleteError);
         }
     }
@@ -579,21 +579,21 @@ public class AdminServices(
         return Result.Success(true);
     }
     //add Teacher to  Course
-    public async Task<Result<bool>> AddTeacherToCourseAsync(int TeacherId , int courseId, CancellationToken cancellationToken = default)
+    public async Task<Result<bool>> AddTeacherToCourseAsync(int TeacherId, int courseId, CancellationToken cancellationToken = default)
     {
         var teacher = await _dbContext.Teachers
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.Id == TeacherId, cancellationToken);
         if (teacher == null)
-            {
+        {
             return Result.Failure<bool>(TeacherErrors.TeacherNotFoundError);
         }
-     
+
         if (teacher.IsDeleted == true)
         {
             return Result.Failure<bool>(TeacherErrors.TeacherWasDeletedFoundError);
         }
-    
+
         // Check if the teacher is already assigned to the course
         var teacherCourses = await _dbContext.TeacherCourses
             .FirstOrDefaultAsync(t => t.TeacherId == TeacherId && t.CourseId == courseId, cancellationToken);
@@ -611,14 +611,14 @@ public class AdminServices(
         var StudyLevelId = course!.StudyLevelId;
 
         var TeacherLevels = await _dbContext.TeacherStudyLevels
-            .FirstOrDefaultAsync(tsl => tsl.TeacherId == TeacherId 
+            .FirstOrDefaultAsync(tsl => tsl.TeacherId == TeacherId
                                && tsl.StudyLevelId == StudyLevelId, cancellationToken);
         if (TeacherLevels == null)
         {
             var TeacherLevel = new TeacherStudyLevel
             {
                 TeacherId = TeacherId,
-                StudyLevelId =  StudyLevelId
+                StudyLevelId = StudyLevelId
             };
             await _dbContext.TeacherStudyLevels.AddAsync(TeacherLevel, cancellationToken);
         }
@@ -628,10 +628,10 @@ public class AdminServices(
             TeacherId = TeacherId,
             CourseId = courseId
         };
-        
-        try 
+
+        try
         {
-            
+
             await _dbContext.TeacherCourses.AddAsync(teacherCourse, cancellationToken);
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
@@ -640,7 +640,7 @@ public class AdminServices(
         {
             return Result.Failure<bool>(TeacherErrors.TeacherAssignToCourseError);
         }
-        
+
     }
     // delete Teacher from  Course
     public async Task<Result<bool>> DeleteTeacherFromCourseAsync(int teacherId, int courseId, CancellationToken cancellationToken = default)
@@ -659,8 +659,8 @@ public class AdminServices(
 
         var teacherCourseLevel = await _dbContext.TeacherCourses
            .Include(t => t.Course)
-           .FirstOrDefaultAsync(tc => tc.TeacherId == teacherId && tc.CourseId != courseId && 
-                                   tc.Course.StudyLevelId == teacherCourse.Course.StudyLevelId , cancellationToken);
+           .FirstOrDefaultAsync(tc => tc.TeacherId == teacherId && tc.CourseId != courseId &&
+                                   tc.Course.StudyLevelId == teacherCourse.Course.StudyLevelId, cancellationToken);
 
         if (teacherCourseLevel == null)
         {
@@ -690,8 +690,8 @@ public class AdminServices(
     // add ScheduleTeacherCourse
     public async Task<Result<bool>> AddLecToScheduleAsync(AddScheduleLec request, CancellationToken cancellationToken = default)
     {
-       
-     
+
+
         // Check if the schedule time is valid
         if (request.StartTime >= request.EndTime)
         {
@@ -721,16 +721,16 @@ public class AdminServices(
                    .ThenInclude(i => i.AcademicYear)
              .AsNoTracking()
             .FirstOrDefaultAsync(t => t.Id == request.TeacherId, cancellationToken);
-        var teacherAvailable = Teacher!.ScheduleTeacherCourses.Where(t => t.StartTime < request.EndTime 
+        var teacherAvailable = Teacher!.ScheduleTeacherCourses.Where(t => t.StartTime < request.EndTime
                              && t.EndTime > request.StartTime && t.scheduleDayes.AcademicSchedule.AcademicYear.IsCurrent == true
-                              && (dayname != null ? t.scheduleDayes.DayName == dayname.DayName : false) ).ToList();
+                              && (dayname != null ? t.scheduleDayes.DayName == dayname.DayName : false)).ToList();
         // If the teacher is not available, return an error
         if (teacherAvailable.Any())
         {
             return Result.Failure<bool>(TeacherErrors.TeacherNotAvailableError);
         }
 
-       
+
         var scheduleTeacherCourse = request.Adapt<ScheduleTeacherCourse>();
         scheduleTeacherCourse.Duration = request.EndTime - request.StartTime; // Calculate duration
         await _dbContext.ScheduleTeacherCourses.AddAsync(scheduleTeacherCourse, cancellationToken);
@@ -746,7 +746,7 @@ public class AdminServices(
         {
             return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleNotFoundError);
         }
-      
+
         // Check if the schedule time is valid
         if (request.StartTime >= request.EndTime)
         {
@@ -777,9 +777,9 @@ public class AdminServices(
                     .ThenInclude(i => i.AcademicYear)
          .AsNoTracking()
          .FirstOrDefaultAsync(t => t.Id == request.TeacherId, cancellationToken);
-        var teacherAvailable = Teacher!.ScheduleTeacherCourses.Where(t => t.StartTime < request.EndTime 
+        var teacherAvailable = Teacher!.ScheduleTeacherCourses.Where(t => t.StartTime < request.EndTime
                       && t.EndTime > request.StartTime && t.scheduleDayes.AcademicSchedule.AcademicYear.IsCurrent == true
-                       && (dayname != null ? t.scheduleDayes.DayName == dayname.DayName : false) 
+                       && (dayname != null ? t.scheduleDayes.DayName == dayname.DayName : false)
                        && t.Id != request.Id
 
                        ).ToList();
@@ -830,9 +830,9 @@ public class AdminServices(
 
         // Check if the schedule is elready exists for the given StudyLevelId, AcademicYearId, and SemesterId 
         var ScheduleDate = await _dbContext.AcademicSchedules
-            .SingleOrDefaultAsync(s => s.StudyLevelId == request.StudyLevelId 
-            && s.AcademicYearId == request.AcademicYearId && s.SemesterId == request.SemesterId 
-            && s.ScheduleTimeId == request.ScheduleTimeId , cancellationToken);
+            .SingleOrDefaultAsync(s => s.StudyLevelId == request.StudyLevelId
+            && s.AcademicYearId == request.AcademicYearId && s.SemesterId == request.SemesterId
+            && s.ScheduleTimeId == request.ScheduleTimeId, cancellationToken);
         if (ScheduleDate != null)
         {
             return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleAlreadyExistsError);
@@ -857,8 +857,8 @@ public class AdminServices(
         schedule = request.Adapt(schedule);
         // Ensure the schedule is not already exists for the given StudyLevelId, AcademicYearId, and SemesterId
         var existingSchedule = await _dbContext.AcademicSchedules
-            .SingleOrDefaultAsync(s => s.Id != request.Id && s.StudyLevelId == request.StudyLevelId 
-            && s.AcademicYearId == request.AcademicYearId 
+            .SingleOrDefaultAsync(s => s.Id != request.Id && s.StudyLevelId == request.StudyLevelId
+            && s.AcademicYearId == request.AcademicYearId
             && s.SemesterId == request.SemesterId && s.ScheduleTimeId == request.ScheduleTimeId, cancellationToken);
         if (existingSchedule != null)
         {
@@ -909,7 +909,7 @@ public class AdminServices(
     // Add schedule Day
     public async Task<Result<bool>> CreateScheduleDayAsync(CreateScheduleDay request, CancellationToken cancellationToken = default)
     {
-       
+
         // Check if the day already exists for the given schedule
         var existingDay = await _dbContext.scheduleDayes
             .FirstOrDefaultAsync(sd => sd.AcademicScheduleId == request.AcademicScheduleId && sd.DayName == request.DayName, cancellationToken);
@@ -933,7 +933,7 @@ public class AdminServices(
         }
         // Check if the day already exists for the given schedule
         var existingDay = await _dbContext.scheduleDayes
-            .FirstOrDefaultAsync(sd => sd.Id != request.Id && sd.AcademicScheduleId == scheduleDay.AcademicScheduleId 
+            .FirstOrDefaultAsync(sd => sd.Id != request.Id && sd.AcademicScheduleId == scheduleDay.AcademicScheduleId
             && sd.DayName == request.DayName, cancellationToken);
         if (existingDay != null)
         {
@@ -1134,11 +1134,11 @@ public class AdminServices(
         {
             return Result.Failure<bool>(StudentErrors.StudentNotEnrolledInOnlinePlan);
         }
-        if ( (student.PlanId != 2 && student.PlanId != 3 ) || student.IsPayed == false)
+        if ((student.PlanId != 2 && student.PlanId != 3) || student.IsPayed == false)
         {
             return Result.Failure<bool>(StudentErrors.StudentNotEnrolledInOnlinePlan);
         }
-        
+
         //if (student.IsPayed == false)
         //{
         //    return Result.Failure<bool>(StudentErrors.StudentNotEnrolledInOnlinePlan);
@@ -1249,8 +1249,8 @@ public class AdminServices(
             // sent reject email to student
             var Email = student.Parent!.User.Email;
             var name = $"{student.User!.FirstName} {student.User.SecondName} {(student.User.ThirdName != null ? student.User.ThirdName : string.Empty)}".Trim();
-           // var emailContent = $"Dear{student.User.SecondName}, \r\n\r\nThank you for submitting {student.User.FirstName} {student.User.SecondName}'s application to Edu-Smart. After careful review, we regret to inform you that we cannot approve the application at this time.";
-           //var Subject = $" Application Decision {name}";
+            // var emailContent = $"Dear{student.User.SecondName}, \r\n\r\nThank you for submitting {student.User.FirstName} {student.User.SecondName}'s application to Edu-Smart. After careful review, we regret to inform you that we cannot approve the application at this time.";
+            //var Subject = $" Application Decision {name}";
 
 
             var emailContent = $@"
@@ -1354,8 +1354,8 @@ public class AdminServices(
             // send email to student or parent
             var Email = student.Parent!.User.Email;
             var name = $"{student.User!.FirstName} {student.User.SecondName} {(student.User.ThirdName != null ? student.User.ThirdName : string.Empty)}".Trim();
-           //var emailContent = $"Welcome {student.User.SecondName}, \r\n\r\nWe are pleased to inform you that {student.User.FirstName} {student.User.SecondName}'s application to Edu-Smart has been approved.";
-           // var Subject = $" Application Approved {name} -  at Edu-Smart";
+            //var emailContent = $"Welcome {student.User.SecondName}, \r\n\r\nWe are pleased to inform you that {student.User.FirstName} {student.User.SecondName}'s application to Edu-Smart has been approved.";
+            // var Subject = $" Application Approved {name} -  at Edu-Smart";
             var emailContent = $@"
                 Welcome {name},
 
@@ -1489,7 +1489,7 @@ public class AdminServices(
 
     // Get class schedule 
 
-    public async Task<Result<classSchedule>> GetClassScheduleAsync(int studyLevelId , int semesterId, int ScheduleTimeId ,  int? YearId = null  , CancellationToken cancellationToken = default)
+    public async Task<Result<classSchedule>> GetClassScheduleAsync(int studyLevelId, int semesterId, int ScheduleTimeId, int? YearId = null, CancellationToken cancellationToken = default)
     {
 
         int YearIdValue;
@@ -1521,14 +1521,14 @@ public class AdminServices(
             .AsNoTracking()
             .FirstOrDefaultAsync(s => s.StudyLevelId == studyLevelId && s.SemesterId == semesterId
                         && s.AcademicYearId == YearIdValue && s.ScheduleTimeId == ScheduleTimeId, cancellationToken);
-            //.FirstOrDefaultAsync(cancellationToken);
+        //.FirstOrDefaultAsync(cancellationToken);
 
         if (schedule == null)
             return Result.Success(new classSchedule());
 
         var result = new classSchedule
         {
-            Id = schedule.Id,        
+            Id = schedule.Id,
             Name = schedule.Name,
             StudyLevel = schedule.StudyLevel!.Level,
             Semester = schedule.Semester!.Name,
@@ -1546,6 +1546,7 @@ public class AdminServices(
                         {
                             Id = stc.Id,
                             TeacherName = $"{stc.Teacher.User.FirstName} {stc.Teacher.User.SecondName}",
+                            TeacherId = stc.TeacherId,
                             CourseName = stc.Course.Name,
                             StartTime = stc.StartTime,
                             EndTime = stc.EndTime,
@@ -2341,12 +2342,146 @@ public class AdminServices(
         }
         catch (Exception ex)
         {
-           // _logger.LogError(ex, "Error updating academic year status");
+            // _logger.LogError(ex, "Error updating academic year status");
             return Result.Failure<bool>(AcademicYearErrors.AcademicYearUpdateError);
         }
     }
 
+    // display all Admins 
+    public async Task<Result<List<AdminDisplayDto>>> GetAllAdminsAsync(int SuperAdminId, CancellationToken cancellationToken = default)
+    {
+        if (SuperAdminId != 111)
+        {
+            return Result.Failure<List<AdminDisplayDto>>(UserErrors.UnAuthorized);
+        }
+        var admins = await _dbContext.Admins
+            .Include(a => a.User)
+            .AsNoTracking()
+            .Select(a => new AdminDisplayDto
+            {
+                Id = a.Id,
+                Name = $"{a.User.FirstName} {a.User.SecondName} {(a.User.ThirdName ?? string.Empty)}".Trim(),
+                Email = a.User.Email,
+                //Photo = string.IsNullOrEmpty(a.User.Photo) ? null :
+                //        $"{_httpContextAccessor.HttpContext!.Request.Scheme}://{_httpContextAccessor.HttpContext.Request.Host}/GetStaticFiles/images/{a.User.Photo}",
+            })
+            .ToListAsync(cancellationToken);
+        //if (admins == null || !admins.Any())
+        //{
+        //    return Result.Failure<List<AdminDisplayDto>>(UserErrors.UserNotFoundError);
+        //}
+
+        return Result.Success(admins);
+    }
+    // delete Admin by Id
+    public async Task<Result<bool>> DeleteAdminByIdAsync(int adminId, int SuperAdminId, CancellationToken cancellationToken = default)
+    {
+        if (SuperAdminId != 111)
+        {
+            return Result.Failure<bool>(UserErrors.UnAuthorized);
+        }
+        var admin = await _dbContext.Admins
+            .Include(a => a.User)
+            .SingleOrDefaultAsync(a => a.Id == adminId, cancellationToken);
+        if (admin == null)
+        {
+            return Result.Failure<bool>(UserErrors.UserNotFoundError);
+        }
+        try
+        {
+            // First, delete the Admin record
+            _dbContext.Admins.Remove(admin);
+            // Then, delete the associated User record
+            if (admin.User != null)
+            {
+                var userDeletionResult = await _userManager.DeleteAsync(admin.User);
+                if (!userDeletionResult.Succeeded)
+                {
+                    return Result.Failure<bool>(UserErrors.UserDeleteError);
+                }
+            }
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return Result.Success(true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error deleting admin");
+            return Result.Failure<bool>(UserErrors.UserDeleteError);
+        }
 
 
+    }
+
+    // Admin Deshboard Data
+    public async Task<Result<AdminDeshboardDto>> GetAdminDeshboardDataAsync(CancellationToken cancellationToken = default)
+    {
+        var deshboardData = new AdminDeshboardDto();
+
+        // set Total Students in each plan
+        deshboardData.TotalStudentsInPlans = await _dbContext.Plans
+            .Include(p => p.Students).ThenInclude(List => List.User)
+            .AsNoTracking()
+            .Select(p => new TotalStudnetInPlanDto
+            {
+                PlanName = p.Name,
+                TotalStudents = p.Students.Count(s => s.IsPayed && s.User.EmailConfirmed)
+            })
+            .ToListAsync(cancellationToken);
+        // set Total Teachers
+        deshboardData.TotalTeachers = await _dbContext.Teachers
+            .AsNoTracking()
+            .CountAsync(t => t.IsDeleted == false, cancellationToken);
+
+        // set Total Students in each country
+        deshboardData.TotalStudentsInCountries = await _dbContext.Students
+            .Include(s => s.User)
+            .AsNoTracking()
+            .Where(s => s.IsPayed && s.User.EmailConfirmed)
+            .GroupBy(s => s.User.Country)
+            .Select(g => new TotalStudentInCountryDto
+            {
+                Country = g.Key,
+                StudentCount = g.Count()
+            })
+            .OrderByDescending(c => c.StudentCount)
+            .ToListAsync(cancellationToken);
+        // set Total Students in each study level
+        deshboardData.TotalStudentInLevels = await _dbContext.StudyLevels
+            .Include(sl => sl.Students).ThenInclude(s => s.User)
+            .AsNoTracking()
+            .Select(sl => new TotalStudentInLevelDto
+            {
+                LevelName = sl.Level,
+                TotalStudents = sl.Students.Count(s => s.IsPayed && s.User.EmailConfirmed)
+            })
+            .ToListAsync(cancellationToken);
+
+
+        return Result.Success(deshboardData);
+    }
+}
+// create class AdminDeshboardDto
+public class AdminDeshboardDto
+{
+    public int TotalTeachers { get; set; }
+    public List<TotalStudnetInPlanDto> TotalStudentsInPlans { get; set; } = new();
+    public List<TotalStudentInCountryDto> TotalStudentsInCountries { get; set; } = new();
+    public List<TotalStudentInLevelDto> TotalStudentInLevels { get; set; } = new();
+}
+public class TotalStudentInLevelDto
+{
+    public string LevelName { get; set; } = null!;
+    public int TotalStudents { get; set; }
 }
 
+public class TotalStudnetInPlanDto
+{
+    public string PlanName { get; set; } = null!;
+    public int TotalStudents { get; set; }
+}
+
+public class TotalStudentInCountryDto
+{
+    public string Country { get; set; } = null!;
+    public int StudentCount { get; set; }
+}

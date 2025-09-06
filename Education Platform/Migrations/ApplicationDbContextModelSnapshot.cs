@@ -341,11 +341,9 @@ namespace Education_Platform.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("AdditionalData")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("ExceptionType")
-                        .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Message")
@@ -356,11 +354,9 @@ namespace Education_Platform.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("RequestMethod")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("RequestPath")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Source")
@@ -368,18 +364,15 @@ namespace Education_Platform.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("StackTrace")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<int?>("StatusCode")
                         .HasColumnType("int");
 
                     b.Property<string>("UserEmail")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("UserIp")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
@@ -732,6 +725,12 @@ namespace Education_Platform.Migrations
 
                     b.Property<int?>("AcademicYearId")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("ExpiredAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool?>("IsActive")
+                        .HasColumnType("bit");
 
                     b.Property<bool?>("IsDisabled")
                         .ValueGeneratedOnAdd()

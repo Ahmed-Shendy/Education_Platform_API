@@ -49,7 +49,9 @@ public class UserErrors
 
     public static readonly Error EmailNotConfirmed =
        new("User.EmailNotConfirmed", "your Email Not Confirmed From Admin", StatusCodes.Status404NotFound);
-
+    // add ActiveAnotherDivce
+    public static readonly Error ActiveAnotherDivce =
+       new("User.ActiveAtentherDivce", "⚠️ لا يمكنك تسجيل الدخول. لقد قمت بالفعل بتسجيل الدخول من جهاز آخر. يرجى تسجيل الخروج أولاً", StatusCodes.Status404NotFound);
 
     // add UserAlreadyConfirmedError
     public static readonly Error UserAlreadyConfirmedError =
@@ -60,33 +62,8 @@ public class UserErrors
     //add FileUploadError
     public static readonly Error FileUploadError =
         new("user.FileUploadError", "Error uploading file", StatusCodes.Status500InternalServerError);
+    
+    public static readonly Error UnAuthorized =
+        new("user.UnAuthorized", "You are not authorized to perform this action", StatusCodes.Status401Unauthorized);
 
-}
-
-// create JobError
-public class JobError
-{
-    public static readonly Error JobNotFoundError =
-        new("job.NotFound", "No job was found with the provided ID", StatusCodes.Status404NotFound);
-
-    public static readonly Error JobDiscountRequestNotFound =
-        new("job.DiscountRequestNotFound", "No job discount request was found for the provided parent", StatusCodes.Status404NotFound);
-
-    public static readonly Error JobDiscountRequestAlreadyProcessed =
-        new("job.DiscountRequestAlreadyProcessed", "This job discount request has already been processed", StatusCodes.Status400BadRequest);
-
-    public static readonly Error JobDiscountRequestNotSaved =
-        new("job.DiscountRequestNotSaved", "Job discount request could not be saved", StatusCodes.Status500InternalServerError);
-
-    public static readonly Error JobDiscountRequestUpdateError =
-        new("job.DiscountRequestUpdateError", "Job discount request could not be updated", StatusCodes.Status500InternalServerError);
-
-    public static readonly Error JobDiscountRequestDeleteError =
-        new("job.DiscountRequestDeleteError", "Job discount request could not be deleted", StatusCodes.Status500InternalServerError);
-
-    public static readonly Error ProofFileNotFound =
-        new("job.ProofFileNotFound", "Proof of employment file was not found", StatusCodes.Status404NotFound);
-
-    public static readonly Error InvalidJobDiscountStatus =
-        new("job.InvalidDiscountStatus", "Invalid status for job discount request", StatusCodes.Status400BadRequest);
 }

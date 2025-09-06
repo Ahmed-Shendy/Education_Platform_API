@@ -59,6 +59,7 @@ public class ScheduleDetails
 {
     public int Id { get; set; }
     public string? TeacherName { get; set; }
+    public int? TeacherId { get; set; }
     public string CourseName { get; set; }
     public TimeOnly StartTime { get; set; }
     public TimeOnly EndTime { get; set; }
@@ -115,4 +116,12 @@ public class ScheduleDetailsTeacher
     public string? LectureLink { get; set; } // Link to the lecture video or resource
     public bool IsActive { get; set; } = false; // Indicates if the schedule is active
 
+}
+
+
+public class AdminDisplayDto
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = null!;
+    public string Email { get; set; } = null!;
 }

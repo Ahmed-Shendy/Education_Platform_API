@@ -739,6 +739,7 @@ public class StudentServices  (
                         {
                             Id = stc.Id,
                             TeacherName = $"{stc.Teacher!.User.FirstName} {stc.Teacher.User.SecondName}",
+                            TeacherId = stc.TeacherId,
                             CourseName = stc.Course!.Name,
                             StartTime = stc.StartTime,
                             EndTime = stc.EndTime,

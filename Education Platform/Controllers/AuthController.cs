@@ -1,6 +1,8 @@
 ﻿using Education_Platform.Entity.Student;
 using Education_Platform.Entity.User;
 using Education_Platform.Services.IServices;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Education_Platform.Controllers;
@@ -19,6 +21,15 @@ public class AuthController(IAuthenticateServices authenticateServices) : Contro
 
 
     }
+    // use LogoutAsync
+    [HttpPost("Logout/{userId}")]
+    [Authorize( AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> LogoutAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        var result = await authenticateServices.LogoutAsync(userId, cancellationToken);
+        return result.IsSuccess ? Ok() : result.ToProblem();
+    }
+
     [HttpPost("Get-RefreshToken")]
     public async Task<IActionResult> RefreshToken(UserRefreshToken request, CancellationToken cancellationToken = default)
     {

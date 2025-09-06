@@ -638,4 +638,26 @@ public class AdminController (
         var result = await teacherServices.ActiveTeacherAsync(TeacherId , cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
+    // use GetAllAdminsAsync
+    [HttpGet("All-Admins/{SuperAdminId:int}")]
+    public async Task<IActionResult> GetAllAdmins(int SuperAdminId , CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.GetAllAdminsAsync(SuperAdminId ,cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    // use DeleteAdminByIdAsync
+    [HttpDelete("delete-admin/{id:int}/{SuperAdminId:int}")]
+    public async Task<IActionResult> DeleteAdminByIdAsync(int id, int SuperAdminId, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.DeleteAdminByIdAsync(id, SuperAdminId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    // use GetAdminDeshboardDataAsync 
+    [ProducesResponseType(typeof(AdminDeshboardDto), StatusCodes.Status200OK)]
+    [HttpGet("admin-deshboard")]
+    public async Task<IActionResult> GetAdminDeshboardDataAsync( CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.GetAdminDeshboardDataAsync( cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
 }

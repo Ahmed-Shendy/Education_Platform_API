@@ -95,4 +95,9 @@ public interface    IAdminServices
 
     Task<Result<bool>> DeleteTeacherFromCourseAsync(int teacherId, int courseId, CancellationToken cancellationToken = default);
 
+    Task<Result<List<AdminDisplayDto>>> GetAllAdminsAsync(int SuperAdminId, CancellationToken cancellationToken = default);
+    Task<Result<bool>> DeleteAdminByIdAsync(int adminId, int SuperAdminId, CancellationToken cancellationToken = default);
+    Task<Result<AdminDeshboardDto>> GetAdminDeshboardDataAsync(CancellationToken cancellationToken = default);
+
+
 }

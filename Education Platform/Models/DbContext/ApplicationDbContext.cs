@@ -22,6 +22,9 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
 
     // Main entities
 
+
+    public DbSet<RefreshToken> refreshTokens { get; set; }
+
     public DbSet<ErrorLog> ErrorLogs { get; set; }
     public DbSet<ScheduleTime> ScheduleTimes { get; set; }
 
