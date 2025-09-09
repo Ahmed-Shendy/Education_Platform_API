@@ -59,55 +59,55 @@ public class CourseController(ICourseServices courseServices) : ControllerBase
     //}
 
 
-    [HttpGet("Get-CourseVideo/{CourseDetailId:int}")]
-    [Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Admin},{DefaultRoles.Teacher}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    //[HttpGet("Get-CourseVideo/{CourseDetailId:int}")]
+    //[Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Admin},{DefaultRoles.Teacher}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 
-    public async Task<IActionResult> GetVideoStreamAsync(int CourseDetailId , CancellationToken cancellationToken = default)
-    {
-        var result = await courseServices.GetVideoStream(CourseDetailId, cancellationToken);
-        if (result.IsSuccess)
-        {
-            // منع التحميل بإضافة Content-Disposition
-            Response.Headers.Append("Content-Disposition", "inline; filename=\"video.mp4\"");
-            return File(result.Value.FileStream, result.Value.ContentType);
-        }
+    //public async Task<IActionResult> GetVideoStreamAsync(int CourseDetailId , CancellationToken cancellationToken = default)
+    //{
+    //    var result = await courseServices.GetVideoStream(CourseDetailId, cancellationToken);
+    //    if (result.IsSuccess)
+    //    {
+    //        // منع التحميل بإضافة Content-Disposition
+    //        Response.Headers.Append("Content-Disposition", "inline; filename=\"video.mp4\"");
+    //        return File(result.Value.FileStream, result.Value.ContentType);
+    //    }
 
-        return result.ToProblem();
-        //  return result.IsSuccess ? File(result.Value.FileStream, result.Value.ContentType)  : result.ToProblem();
-    }
+    //    return result.ToProblem();
+    //    //  return result.IsSuccess ? File(result.Value.FileStream, result.Value.ContentType)  : result.ToProblem();
+    //}
     // use GetOfflineCourseVideoStream
-    [HttpGet("OfflineCourse-VideoStream/{CourseDetailId}/{studentId:int}")]
-    [Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Parent},{DefaultRoles.Teacher}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> GetOfflineCourseVideoStream(int CourseDetailId, int studentId, CancellationToken cancellationToken = default)
-    {
-        var result = await courseServices.GetOfflineCourseVideoStream(CourseDetailId, studentId, cancellationToken);
-        if (result.IsSuccess)
-        {
-            // منع التحميل بإضافة Content-Disposition
-            Response.Headers.Append("Content-Disposition", "inline; filename=\"video.mp4\"");
-            return File(result.Value.FileStream, result.Value.ContentType);
-        }
+    //[HttpGet("OfflineCourse-VideoStream/{CourseDetailId}/{studentId:int}")]
+    //[Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Parent},{DefaultRoles.Teacher}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    //public async Task<IActionResult> GetOfflineCourseVideoStream(int CourseDetailId, int studentId, CancellationToken cancellationToken = default)
+    //{
+    //    var result = await courseServices.GetOfflineCourseVideoStream(CourseDetailId, studentId, cancellationToken);
+    //    if (result.IsSuccess)
+    //    {
+    //        // منع التحميل بإضافة Content-Disposition
+    //        Response.Headers.Append("Content-Disposition", "inline; filename=\"video.mp4\"");
+    //        return File(result.Value.FileStream, result.Value.ContentType);
+    //    }
 
-        return result.ToProblem();
-        //return result.IsSuccess ? File(result.Value.FileStream, result.Value.ContentType) : result.ToProblem();
-    }
+    //    return result.ToProblem();
+    //    //return result.IsSuccess ? File(result.Value.FileStream, result.Value.ContentType) : result.ToProblem();
+    //}
     // add GetCartoonVideoStream
-    [HttpGet("cartoon-video-stream/{CourseId:int}/{Lec:int}")]
-    [Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Admin},{DefaultRoles.Teacher}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    //[HttpGet("cartoon-video-stream/{CourseId:int}/{Lec:int}")]
+    //[Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Admin},{DefaultRoles.Teacher}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 
-    public async Task<IActionResult> GetCartoonVideoStream(int CourseId, int Lec, CancellationToken cancellationToken = default)
-    {
-        var result = await courseServices.GetCartoonVideoStream(CourseId, Lec, cancellationToken);
-        if (result.IsSuccess)
-        {
-            // منع التحميل بإضافة Content-Disposition
-            Response.Headers.Append("Content-Disposition", "inline; filename=\"video.mp4\"");
-            return File(result.Value.FileStream, result.Value.ContentType);
-        }
+    //public async Task<IActionResult> GetCartoonVideoStream(int CourseId, int Lec, CancellationToken cancellationToken = default)
+    //{
+    //    var result = await courseServices.GetCartoonVideoStream(CourseId, Lec, cancellationToken);
+    //    if (result.IsSuccess)
+    //    {
+    //        // منع التحميل بإضافة Content-Disposition
+    //        Response.Headers.Append("Content-Disposition", "inline; filename=\"video.mp4\"");
+    //        return File(result.Value.FileStream, result.Value.ContentType);
+    //    }
 
-        return result.ToProblem();
-        // return result.IsSuccess ? File(result.Value.FileStream, result.Value.ContentType) : result.ToProblem();
-    }
+    //    return result.ToProblem();
+    //    // return result.IsSuccess ? File(result.Value.FileStream, result.Value.ContentType) : result.ToProblem();
+    //}
     // add GetCoursesByStudyLevelAsync
 
     //[HttpGet("Courses-StudyLevel/{studyLevelId}")]

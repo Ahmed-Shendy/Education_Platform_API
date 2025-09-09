@@ -127,5 +127,11 @@ public class CourseVideosDisplayDto
 {
     public int CourseId { get; set; }
     public string CourseName { get; set; } = string.Empty;
-    public List<int> Lectures { get; set; } = new();
+    public List<CoursesLecsturesDto> Lectures { get; set; } = new();
+}
+
+public class CoursesLecsturesDto
+{
+    public int Lecture { get; set; }
+    public string videoName { get; set; }
 }

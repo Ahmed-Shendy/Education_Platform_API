@@ -721,6 +721,10 @@ public class AdminServices(
                    .ThenInclude(i => i.AcademicYear)
              .AsNoTracking()
             .FirstOrDefaultAsync(t => t.Id == request.TeacherId, cancellationToken);
+        if (Teacher == null)
+        {
+            return Result.Failure<bool>(TeacherErrors.TeacherNotFoundError);
+        }
         var teacherAvailable = Teacher!.ScheduleTeacherCourses.Where(t => t.StartTime < request.EndTime
                              && t.EndTime > request.StartTime && t.scheduleDayes.AcademicSchedule.AcademicYear.IsCurrent == true
                               && (dayname != null ? t.scheduleDayes.DayName == dayname.DayName : false)).ToList();
@@ -777,11 +781,14 @@ public class AdminServices(
                     .ThenInclude(i => i.AcademicYear)
          .AsNoTracking()
          .FirstOrDefaultAsync(t => t.Id == request.TeacherId, cancellationToken);
+        if (Teacher == null)
+        {
+            return Result.Failure<bool>(TeacherErrors.TeacherNotFoundError);
+        }
         var teacherAvailable = Teacher!.ScheduleTeacherCourses.Where(t => t.StartTime < request.EndTime
                       && t.EndTime > request.StartTime && t.scheduleDayes.AcademicSchedule.AcademicYear.IsCurrent == true
                        && (dayname != null ? t.scheduleDayes.DayName == dayname.DayName : false)
                        && t.Id != request.Id
-
                        ).ToList();
         // If the teacher is not available, return an error
         if (teacherAvailable.Any())
@@ -2357,6 +2364,7 @@ public class AdminServices(
         var admins = await _dbContext.Admins
             .Include(a => a.User)
             .AsNoTracking()
+            .Where (a => a.Id != SuperAdminId) // Exclude Super Admin from the list
             .Select(a => new AdminDisplayDto
             {
                 Id = a.Id,

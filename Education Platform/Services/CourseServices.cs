@@ -524,7 +524,7 @@ public class CourseServices(
         return Result.Success(true);
     }
 
-    // get course Lectures by courseId and class_id
+    // get course Lectures by courseId 
     public async Task<List<Display_CourseLecture>> GetCourseLecturesAsync(int courseId, CancellationToken cancellationToken = default)
     {
         // Get teacher's course
@@ -546,7 +546,7 @@ public class CourseServices(
         var request = httpContextAccessor.HttpContext?.Request;
 
         var courseDetails = await _dbContext.CourseDetails
-            .Include(i => i.Course)
+            .Include(i => i.Course).ThenInclude(c => c.courseCartoon_Videos)
             .AsNoTracking()
             .Where(i => i.CourseId == courseId)
             .Select(i => new Display_CourseLecture
@@ -556,6 +556,9 @@ public class CourseServices(
                 CourseName = i.Course.Name,
                 TeacherName = Course != null ? $"{Course.Teacher.User.FirstName} {Course.Teacher.User.SecondName} {(Course.Teacher.User.ThirdName != null ? Course.Teacher.User.ThirdName : string.Empty)}".Trim() : null,
                 Lecture = i.Lecture,
+                LectureVideo = i.Video ,
+                LectureCartonVideo = i.Course.courseCartoon_Videos.FirstOrDefault(c => c.Lecture == i.Lecture) != null ? i.Course.courseCartoon_Videos.FirstOrDefault(c => c.Lecture == i.Lecture)!.Cartoon_video : null,
+                //  $"{request!.Scheme}://{request.Host}/GetStaticFiles/videos/{i.Course.courseCartoon_Videos.FirstOrDefault(c => c.Lecture == i.Lecture)!.Cartoon_video}" : null,
                 SummaryFile = i.Summary != null ? $"{request!.Scheme}://{request.Host}/GetStaticFiles/files/{i.Summary}" : null,
  
             })//.DistinctBy(i => i.Lecture)
@@ -608,36 +611,18 @@ public class CourseServices(
         {
             CourseId = course.Id,
             CourseName = course.Name,
-            Lectures = course.courseCartoon_Videos.Select(c => c.Lecture).Order().ToList()
+            // Lectures = course.courseCartoon_Videos.Select(c => c.Lecture).Order().ToList()
+            Lectures = course.courseCartoon_Videos.Select(c => new CoursesLecsturesDto
+            {
+                Lecture = c.Lecture,
+                videoName = c.Cartoon_video,
+            })
+            .OrderBy(x => x.Lecture) // الترتيب حسب Lecture
+            .ToList()
+
         };
 
-        //var lectures = course.CourseDetails
-        //    .OrderBy(cd => cd.Lecture)
-        //    .Select(cd => new LectureVideoDto
-        //    {
-        //        Lecture = cd.Lecture,
-        //        SummaryFile = !string.IsNullOrEmpty(cd.Summary)
-        //            ? $"{request!.Scheme}://{request.Host}/GetStaticFiles/files/{cd.Summary}"
-        //            : null,
-        //        VideoFile = !string.IsNullOrEmpty(cd.Video)
-        //            ? $"{request!.Scheme}://{request.Host}/GetStaticFiles/videos/{cd.Video}"
-        //            : null
-        //    })
-        //    .ToList();
-
-        //var cartoonVideos = course.courseCartoon_Videos
-        //    .OrderBy(cv => cv.Lecture)
-        //    .Select(cv => new CartoonVideoDto
-        //    {
-        //        Lecture = cv.Lecture,
-        //        VideoFile = !string.IsNullOrEmpty(cv.Cartoon_video)
-        //            ? $"{request!.Scheme}://{request.Host}/GetStaticFiles/videos/{cv.Cartoon_video}"
-        //            : null
-        //    })
-        //    .ToList();
-
-
-
+  
         return Result.Success(result);
     }
 

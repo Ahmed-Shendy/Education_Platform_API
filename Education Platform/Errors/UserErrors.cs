@@ -65,5 +65,13 @@ public class UserErrors
     
     public static readonly Error UnAuthorized =
         new("user.UnAuthorized", "You are not authorized to perform this action", StatusCodes.Status401Unauthorized);
+    // add userShoudActiveToUseThisEndpoint
+    public static readonly Error userShoudActiveToUseThisEndpoint =
+        new("user.userShoudActiveToUseThisEndpoint", "Your account is not active. Please contact support.", StatusCodes.Status403Forbidden);
+
+
+
+
+
 
 }

@@ -22,11 +22,11 @@ public class AuthController(IAuthenticateServices authenticateServices) : Contro
 
     }
     // use LogoutAsync
-    [HttpPost("Logout/{userId}")]
-    [Authorize( AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> LogoutAsync(string userId, CancellationToken cancellationToken = default)
+    [HttpPost("Logout")]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> LogoutAsync(UserLogout request, CancellationToken cancellationToken = default)
     {
-        var result = await authenticateServices.LogoutAsync(userId, cancellationToken);
+        var result = await authenticateServices.LogoutAsync(request, cancellationToken);
         return result.IsSuccess ? Ok() : result.ToProblem();
     }
 

@@ -16,6 +16,9 @@ public class Display_CourseLecture
     public string CourseName { get; set; }
     public string? TeacherName { get; set; }
     public int Lecture { get; set; }
+    public string? LectureVideo { get; set; } = null;
+
+    public string? LectureCartonVideo { get; set; } = null;
     public string? SummaryFile { get; set; } = null;
 
     //public List<Display_CourseLectureDetail> Lectures { get; set; } = new List<Display_CourseLectureDetail>();

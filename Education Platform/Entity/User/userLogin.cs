@@ -12,3 +12,12 @@ public class userLogin
     [StringLength(50, MinimumLength = 8, ErrorMessage = "Password must be at least 8 to 50 characters long")]
     public string Password { get; set; }
 }
+
+public class  UserLogout
+{
+    [Required]
+    public string UserId { get; set; }
+    [Required]
+    public string RefToken { get; set; }
+
+}

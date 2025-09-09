@@ -15,10 +15,74 @@ public static class FileServices
             await HandleFileRequest(fileName, "files", forceDownload: false));
 
         // Files download endpoint
-        app.MapGet("/DownloadStaticFiles/files/{fileName}", async (string fileName) =>
-            await HandleFileRequest(fileName, "files", forceDownload: true));
+        //app.MapGet("/DownloadStaticFiles/files/{fileName}", async (string fileName) =>
+        //    await HandleFileRequest(fileName, "files", forceDownload: true));
+
+        // Videos endpoint view - مع المصادقة
+        app.MapGet("/GetStaticFiles/videos/{videoName}", async (HttpContext context, string videoName) =>
+            await HandleVideoRequestWithAuth(context, videoName, "videos"));
     }
 
+    private static async Task<IResult> HandleVideoRequestWithAuth(HttpContext context, string videoName, string subfolder)
+    {
+        try
+        {
+            // التحقق من وجود التوكن في header أو query parameter
+            var token = context.Request.Headers["Authorization"].FirstOrDefault()?.Replace("Bearer ", "")
+                        ?? context.Request.Query["token"].FirstOrDefault();
+
+            if (string.IsNullOrEmpty(token) || !ValidateToken(token))
+            {
+                return Results.Unauthorized();
+            }
+
+            var filePath = Path.Combine(RootPath, subfolder, videoName);
+
+            if (!File.Exists(filePath))
+                return Results.NotFound("الملف غير موجود");
+
+            var contentType = GetContentType(videoName);
+
+            // إرجاع الفيديو للعرض فقط بدون تحميل
+            return Results.File(filePath, contentType, enableRangeProcessing: true);
+        }
+        catch (Exception ex)
+        {
+            return Results.Problem($"حدث خطأ: {ex.Message}");
+        }
+    }
+    // Endpoint بدون توكن
+    private static async Task<IResult> HandleVideoRequestWithoutAuth(HttpContext context, string videoName, string subfolder)
+    {
+        try
+        {
+            var filePath = Path.Combine(RootPath, subfolder, videoName);
+
+            if (!File.Exists(filePath))
+                return Results.NotFound("الملف غير موجود");
+
+            var contentType = GetContentType(videoName);
+
+            // إرجاع الفيديو للعرض فقط بدون تحميل
+            return Results.File(filePath, contentType, enableRangeProcessing: true);
+        }
+        catch (Exception ex)
+        {
+            return Results.Problem($"حدث خطأ: {ex.Message}");
+        }
+    }
+    private static async Task<IResult> HandleVideoRequestFast(HttpContext context, string videoName, string subfolder)
+    {
+        var filePath = Path.Combine(RootPath, subfolder, videoName);
+
+        if (!File.Exists(filePath))
+            return Results.NotFound();
+
+        var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read,
+                                        4096, FileOptions.Asynchronous | FileOptions.SequentialScan);
+
+        return Results.File(fileStream, GetContentType(videoName), enableRangeProcessing: true);
+    }
     private static async Task<IResult> HandleFileRequest(string fileName, string subfolder, bool forceDownload)
     {
         try
@@ -27,9 +91,6 @@ public static class FileServices
 
             if (!File.Exists(filePath))
                 return Results.NotFound("الملف غير موجود");
-
-            // Add any authorization checks here
-            // if (!UserCanAccessFile(fileName)) return Results.Forbid();
 
             var contentType = GetContentType(fileName);
 
@@ -61,9 +122,27 @@ public static class FileServices
             ".txt" => "text/plain",
             ".csv" => "text/csv",
             ".mp4" => "video/mp4",
+            ".webm" => "video/webm",
+            ".avi" => "video/x-msvideo",
+            ".mov" => "video/quicktime",
             ".mp3" => "audio/mpeg",
             _ => "application/octet-stream"
         };
+    }
+
+    // دالة للتحقق من صحة التوكن
+    private static bool ValidateToken(string token)
+    {
+        // هنا يجب تنفيذ منطق التحقق من صحة التوكن
+        // يمكن استخدام JWT validation أو التحقق من قاعدة البيانات
+
+        // مثال بسيط (يجب استبداله بمنطق التحقق الفعلي)
+        return !string.IsNullOrEmpty(token) && token.Length > 10;
+
+        // في التطبيق الحقيقي، يمكن استخدام:
+        // - JWT validation
+        // - التحقق من قاعدة البيانات
+        // - التحقق من صلاحية التوكن
     }
 
     // Example authorization method (implement your logic)

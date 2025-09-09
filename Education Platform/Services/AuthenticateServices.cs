@@ -108,6 +108,12 @@ public class AuthenticateServices(
                 user.Student.IsActive = true;
                 user.Student.ExpiredAt = DateTime.UtcNow.AddMinutes(_options.ExpiryMinutes); // set ExpiredAt to 30 minutes from now
             }
+            // delete old refresh token
+            var oldRefreshTokens = user.RefreshTokens.ToList();
+            if (oldRefreshTokens.Any())
+            {
+                dbContext.RemoveRange(oldRefreshTokens);
+            }
         }
         else
         {
@@ -115,14 +121,8 @@ public class AuthenticateServices(
         }
 
 
-        // delete old refresh token
-        var oldRefreshTokens = user.RefreshTokens.ToList();
-        if (oldRefreshTokens.Any())
-        {
-            dbContext.RemoveRange(oldRefreshTokens);
-        }
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+
 
         var (token, expiresIn) = Token.GenerateToken(result, userRoles);
         result.Token = token;
@@ -164,17 +164,10 @@ public class AuthenticateServices(
             return Result.Failure<UserRespones>(UserErrors.InvalidToken);
 
         // ***to stop Refresh token and remove it from database***
-        //userRefreshToken.RevokedOn = DateTime.UtcNow;
+        userRefreshToken.RevokedOn = DateTime.UtcNow;
         //user.RefreshTokens.Remove(userRefreshToken);
 
-        // delete old refresh token
-        var oldRefreshTokens = user.RefreshTokens.ToList();
-        if (oldRefreshTokens.Any())
-        {
-            dbContext.RemoveRange(oldRefreshTokens);
-        }
-
-        await dbContext.SaveChangesAsync(cancellationToken);
+        
 
 
         var result = new UserRespones();
@@ -189,9 +182,30 @@ public class AuthenticateServices(
 
         var userRoles = (await userManager.GetRolesAsync(user)).ToList();
 
-        SetUserId(user, result, userRoles);
-        if (result.Id == -1)
-            return Result.Failure<UserRespones>(UserErrors.ActiveAnotherDivce);
+        // SetUserId(user, result, userRoles);
+        if (userRoles.Any(i => i == DefaultRoles.Parent))
+        {
+            result.Id = user.Parent!.Id;
+        }
+        else if (userRoles.Any(i => i == DefaultRoles.Teacher))
+        {
+            result.Id = user.Teacher!.Id;
+        }
+        else if (userRoles.Any(i => i == DefaultRoles.Student))
+        {
+            if (user.Student!.IsActive == false)
+                return Result.Failure<UserRespones>(UserErrors.userShoudActiveToUseThisEndpoint);
+
+            result.Id = user.Student!.Id;
+            user.Student.ExpiredAt = DateTime.UtcNow.AddMinutes(_options.ExpiryMinutes); // set ExpiredAt to 30 minutes from now
+            // delete old refresh token
+            user.RefreshTokens.Remove(userRefreshToken);
+        }
+        else
+        {
+            result.Id = user.Admin!.Id;
+        }
+        
 
         var (newtoken, expiresIn) = Token.GenerateToken(result, userRoles);
         result.Token = newtoken;
@@ -307,12 +321,12 @@ public class AuthenticateServices(
         return Result.Success();
     }
 
-    public async Task<Result> LogoutAsync(string userId, CancellationToken cancellationToken = default)
+    public async Task<Result> LogoutAsync(UserLogout request , CancellationToken cancellationToken = default)
     {
         var user = await dbContext.Users
              .Include(i => i.RefreshTokens)
              .Include(i => i.Student)
-            .SingleOrDefaultAsync(i => i.Id == userId, cancellationToken);
+            .SingleOrDefaultAsync(i => i.Id == request.UserId, cancellationToken);
         if (user is null)
             return Result.Failure(UserErrors.UserNotFoundError);
         var userRoles = (await userManager.GetRolesAsync(user)).ToList();
@@ -324,14 +338,26 @@ public class AuthenticateServices(
                 user.Student.IsActive = false;
                 user.Student.ExpiredAt = null;
             }
+            // delete all refresh token
+            var oldRefreshTokens = user.RefreshTokens.ToList();
+            if (oldRefreshTokens.Any())
+            {
+                dbContext.RemoveRange(oldRefreshTokens);
+            }
+            await dbContext.SaveChangesAsync(cancellationToken);
         }
-        // delete all refresh token
-        var oldRefreshTokens = user.RefreshTokens.ToList();
-        if (oldRefreshTokens.Any())
+        else
         {
-            dbContext.RemoveRange(oldRefreshTokens);
+            var userRefreshToken = user.RefreshTokens.
+           SingleOrDefault(x => x.Token == request.RefToken && x.IsActive);
+            if (userRefreshToken != null)
+            {
+                // ***to stop Refresh token and remove it from database***
+                // userRefreshToken.RevokedOn = DateTime.UtcNow;
+                user.RefreshTokens.Remove(userRefreshToken);
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
         }
-        await dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }
 

@@ -3,6 +3,7 @@ using Education_Platform.Services;
 using Hangfire;
 using HangfireBasicAuthenticationFilter;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.FileProviders;
 using OfficeOpenXml;
 
 namespace Education_Platform
@@ -67,6 +68,8 @@ namespace Education_Platform
             app.UseCors("AllowLocalhost"); // Ensure CORS is configured in your services
             app.UseExceptionHandler(); // Ensure you have an error handling endpoint configured
             app.UseSession();
+
+            // app.UseStaticFiles(); // For the wwwroot folder
 
             app.Use(async (context, next) =>
             {
