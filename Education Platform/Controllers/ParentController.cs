@@ -107,6 +107,7 @@ public class ParentController ( IParentServices parentServices , IstudentService
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     // ParentProfileAsync enpint
+    [ProducesResponseType(typeof(ParentProfile), StatusCodes.Status200OK)]
     [HttpGet("profile/{parentId}")]
     [Authorize(Roles = $"{DefaultRoles.Admin},{DefaultRoles.Parent}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public async Task<IActionResult> ParentProfileAsync(int parentId, CancellationToken cancellationToken = default)

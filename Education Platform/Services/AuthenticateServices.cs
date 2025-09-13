@@ -32,7 +32,7 @@ public class AuthenticateServices(
     private readonly ILogger<ParentServices> logger = logger;
     private readonly JwtOptions _options = options.Value;
 
-    private readonly int RefreshTokenDays = 14;
+    private readonly int RefreshTokenDays = 1;
 
     public async Task<Result<UserRespones>> LoginAsync(userLogin userLogin, CancellationToken cancellationToken = default)
     {
@@ -68,7 +68,7 @@ public class AuthenticateServices(
         if (user.Photo != null)
         {
             var request = _httpContextAccessor.HttpContext?.Request;
-            result.Photo = $"{request!.Scheme}://{request.Host}/GetStaticFiles/images/{user.Photo}";
+            result.Photo = $"{request!.Scheme}://{request.Host}/images/{user.Photo}";
         }
 
 
@@ -158,7 +158,7 @@ public class AuthenticateServices(
 
 
         var userRefreshToken = user.RefreshTokens.
-            SingleOrDefault(x => x.Token == request.RefrehToken && x.IsActive);
+            FirstOrDefault(x => x.Token == request.RefrehToken && x.IsActive);
 
         if (userRefreshToken is null)
             return Result.Failure<UserRespones>(UserErrors.InvalidToken);
@@ -177,7 +177,7 @@ public class AuthenticateServices(
         if (user.Photo != null)
         {
             var requests = _httpContextAccessor.HttpContext?.Request;
-            result.Photo = $"{requests!.Scheme}://{requests.Host}/GetStaticFiles/images/{user.Photo}";
+            result.Photo = $"{requests!.Scheme}://{requests.Host}/images/{user.Photo}";
         }
 
         var userRoles = (await userManager.GetRolesAsync(user)).ToList();
@@ -199,7 +199,8 @@ public class AuthenticateServices(
             result.Id = user.Student!.Id;
             user.Student.ExpiredAt = DateTime.UtcNow.AddMinutes(_options.ExpiryMinutes); // set ExpiredAt to 30 minutes from now
             // delete old refresh token
-            user.RefreshTokens.Remove(userRefreshToken);
+            //user.RefreshTokens.Remove(userRefreshToken);
+            //userRefreshToken.RevokedOn = DateTime.UtcNow; // ensure token is revoked
         }
         else
         {
@@ -220,7 +221,7 @@ public class AuthenticateServices(
             ExpiresOn = result.RefreshTokenExpiretion
         });
         await dbContext.SaveChangesAsync(cancellationToken);
-        await userManager.UpdateAsync(user);
+       // await userManager.UpdateAsync(user);
 
         return Result.Success(result);
     }
@@ -338,26 +339,30 @@ public class AuthenticateServices(
                 user.Student.IsActive = false;
                 user.Student.ExpiredAt = null;
             }
-            // delete all refresh token
-            var oldRefreshTokens = user.RefreshTokens.ToList();
-            if (oldRefreshTokens.Any())
-            {
-                dbContext.RemoveRange(oldRefreshTokens);
-            }
+            // user.RefreshTokens.Clear();
+            //// delete all refresh token
+            //var oldRefreshTokens = user.RefreshTokens.ToList();
+            //if (oldRefreshTokens.Any())
+            //{
+            //    dbContext.RemoveRange(oldRefreshTokens);
+            //}
+
+            // حفظ تغييرات الطالب أولاً
             await dbContext.SaveChangesAsync(cancellationToken);
         }
-        else
-        {
-            var userRefreshToken = user.RefreshTokens.
-           SingleOrDefault(x => x.Token == request.RefToken && x.IsActive);
-            if (userRefreshToken != null)
-            {
-                // ***to stop Refresh token and remove it from database***
-                // userRefreshToken.RevokedOn = DateTime.UtcNow;
-                user.RefreshTokens.Remove(userRefreshToken);
-                await dbContext.SaveChangesAsync(cancellationToken);
-            }
-        }
+
+        var userRefreshToken = user.RefreshTokens.
+             FirstOrDefault(x => x.Token == request.RefToken );
+      
+        if (userRefreshToken == null)
+            return Result.Failure(UserErrors.InvalidToken);
+
+        // ***to stop Refresh token and remove it from database***
+         userRefreshToken.RevokedOn = DateTime.UtcNow;
+        //user.RefreshTokens.Remove(userRefreshToken);
+        // حفظ التغييرات الخاصة بـ token
+        await dbContext.SaveChangesAsync(cancellationToken);
+
         return Result.Success();
     }
 

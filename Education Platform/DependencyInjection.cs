@@ -60,7 +60,8 @@ public static class DependencyInjection
         services.AddScoped<IPlanServices, PlanServices>();
         services.AddSingleton<IErrorLogService, ErrorLogService>();
 
-
+        // إضافة الخدمة الخلفية لتنظيف الـ RefreshTokens
+        services.AddHostedService<RefreshTokenCleanupService>();
 
         // use global exception handler
         services.AddExceptionHandler<GlobalExceptionHandler>();

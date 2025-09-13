@@ -8,6 +8,8 @@ using Education_Platform.Models;
 using Education_Platform.Services.IServices;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 
 namespace Education_Platform.Services;
@@ -26,6 +28,7 @@ public class TeacherServices(
     private readonly string _imagesPath = $"{webHostEnvironment.WebRootPath}/images";
     private readonly string _filesPath = $"{webHostEnvironment.WebRootPath}/files";
 
+   
 
     // Method to create a teacher
     public async Task<Result<bool>> CreateTeacherAsync(CreateTeacher request, CancellationToken cancellationToken = default)
@@ -55,12 +58,27 @@ public class TeacherServices(
             {
                 try
                 {
-                    var path = Path.Combine(_imagesPath, request.PhotoPath.FileName);
+                    
+
+
+                    // اسم الملف بدون الامتداد + استبدال المسافات
+                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(request.PhotoPath.FileName).Replace(" ", "_");
+
+                    // الامتداد
+                    string extension = Path.GetExtension(request.PhotoPath.FileName).ToLower();
+
+                    // التاريخ + الساعة والدقيقة
+                    string today = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
+
+                    // تركيب الاسم الجديد
+                    string FileName = $"{fileNameWithoutExt}_{today}{extension}";
+
+                    var path = Path.Combine(_imagesPath, FileName);
                     if (request.PhotoPath != null)
                     {
                         using var stream = File.Create(path);
                         await request.PhotoPath.CopyToAsync(stream, cancellationToken);
-                        user.Photo = request.PhotoPath.FileName;
+                        user.Photo = FileName;
                     }
                 }
                 catch (Exception ex)
@@ -76,10 +94,22 @@ public class TeacherServices(
             {
                 try
                 {
-                    var cvPath = Path.Combine(_filesPath, request.CVPath.FileName);
+                    
+              
+                    // اسم الملف بدون الامتداد + استبدال المسافات
+                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(request.CVPath.FileName).Replace(" ", "_");
+                    // الامتداد
+                    string extension = Path.GetExtension(request.CVPath.FileName).ToLower();
+                    // التاريخ + الساعة والدقيقة
+                    string today = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
+                    // تركيب الاسم الجديد
+                    string FileName = $"{fileNameWithoutExt}_{today}{extension}";
+
+
+                    var cvPath = Path.Combine(_filesPath, FileName);
                     using var cvStream = File.Create(cvPath);
                     await request.CVPath.CopyToAsync(cvStream, cancellationToken);
-                    teacher.CV = request.CVPath.FileName;
+                    teacher.CV = FileName;
                 }
                 catch (Exception ex)
                 {
@@ -94,10 +124,21 @@ public class TeacherServices(
             {
                 try
                 {
-                    var birthCertPath = Path.Combine(_filesPath, request.BirthCertificate.FileName);
+                   
+                    
+                    // اسم الملف بدون الامتداد + استبدال المسافات
+                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(request.BirthCertificate.FileName).Replace(" ", "_");
+                    // الامتداد
+                    string extension = Path.GetExtension(request.BirthCertificate.FileName).ToLower();
+                    // التاريخ + الساعة والدقيقة
+                    string today = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
+                    // تركيب الاسم الجديد
+                    string FileName = $"{fileNameWithoutExt}_{today}{extension}";
+
+                    var birthCertPath = Path.Combine(_filesPath, FileName);
                     using var birthCertStream = File.Create(birthCertPath);
                     await request.BirthCertificate.CopyToAsync(birthCertStream, cancellationToken);
-                    teacher.BirthCertificate = request.BirthCertificate.FileName;
+                    teacher.BirthCertificate = FileName;
                 }
                 catch (Exception ex)
                 {
@@ -198,15 +239,28 @@ public class TeacherServices(
         if (request.PhotoPath != null && request.PhotoPath.Length > 0)
         {
             // Delete old photo if exists
-            var oldPhotoPath = Path.Combine(_imagesPath, teacher.User.Photo!);
-            if (File.Exists(oldPhotoPath))
+            if (teacher.User.Photo != null)
             {
-                File.Delete(oldPhotoPath);
+                var oldPhotoPath = Path.Combine(_imagesPath, teacher.User.Photo!);
+                if (File.Exists(oldPhotoPath))
+                {
+                    File.Delete(oldPhotoPath);
+                }
             }
-            var path = Path.Combine(_imagesPath, request.PhotoPath.FileName);
+           
+            // اسم الملف بدون الامتداد + استبدال المسافات
+            string fileNameWithoutExt = Path.GetFileNameWithoutExtension(request.PhotoPath.FileName).Replace(" ", "_");
+            // الامتداد
+            string extension = Path.GetExtension(request.PhotoPath.FileName).ToLower();
+            // التاريخ + الساعة والدقيقة
+            string today = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
+            // تركيب الاسم الجديد
+            string FileName = $"{fileNameWithoutExt}_{today}{extension}";
+
+            var path = Path.Combine(_imagesPath, FileName);
             using var stream = File.Create(path);
             await request.PhotoPath.CopyToAsync(stream, cancellationToken);
-            teacher.User.Photo = request.PhotoPath.FileName;
+            teacher.User.Photo = FileName;
         }
         else
         {
@@ -217,15 +271,28 @@ public class TeacherServices(
         if (request.CVPath != null && request.CVPath.Length > 0)
         {
             // Delete old CV if exists
-            var oldCvPath = Path.Combine(_filesPath, teacher.CV);
-            if (File.Exists(oldCvPath))
+            if (teacher.CV != null)
             {
-                File.Delete(oldCvPath);
+                var oldCvPath = Path.Combine(_filesPath, teacher.CV);
+                if (File.Exists(oldCvPath))
+                {
+                    File.Delete(oldCvPath);
+                }
             }
-            var cvPath = Path.Combine(_filesPath, request.CVPath.FileName);
+            
+            // اسم الملف بدون الامتداد + استبدال المسافات
+            string fileNameWithoutExt = Path.GetFileNameWithoutExtension(request.CVPath.FileName).Replace(" ", "_");
+            // الامتداد
+            string extension = Path.GetExtension(request.CVPath.FileName).ToLower();
+            // التاريخ + الساعة والدقيقة
+            string today = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
+            // تركيب الاسم الجديد
+            string FileName = $"{fileNameWithoutExt}_{today}{extension}";
+
+            var cvPath = Path.Combine(_filesPath, FileName);
             using var cvStream = File.Create(cvPath);
             await request.CVPath.CopyToAsync(cvStream, cancellationToken);
-            teacher.CV = request.CVPath.FileName;
+            teacher.CV = FileName;
         }
         else
         {
@@ -405,20 +472,20 @@ public class TeacherServices(
             Country = teacher.User.Country,
             Governorate = teacher.User.Governorate,
             Photo = string.IsNullOrEmpty(teacher.User.Photo) ? null :
-                                        $"{Link!.Scheme}://{Link.Host}/GetStaticFiles/images/{teacher.User.Photo}",
+                                        $"{Link!.Scheme}://{Link.Host}/images/{teacher.User.Photo}",
             Gender = teacher.User.Gender,
             Status = teacher.Status,
-            BirthCertificate = $"{Link!.Scheme}://{Link.Host}/GetStaticFiles/files/{teacher.BirthCertificate}",
-            CV = $"{Link!.Scheme}://{Link.Host}/GetStaticFiles/files/{teacher.CV}",
+            BirthCertificate = $"{Link!.Scheme}://{Link.Host}/files/{teacher.BirthCertificate}",
+            CV = $"{Link!.Scheme}://{Link.Host}/files/{teacher.CV}",
             Employer = teacher.Employer,
-            teacher_Discount_Code = teacher.discount_Code != null ? new Teacher_Discount_Code
-            {
-                discount_Code = teacher.discount_Code.Code,
-                IsActive = teacher.discount_Code.IsActive,
-                Profit_Percentage = teacher.discount_Code.Profit_Percentage,
-                Current_Uses = teacher.discount_Code.Current_Uses,
-                total_Profit = teacher.discount_Code.total_Profit
-            } : null,
+            //teacher_Discount_Code = teacher.discount_Code != null ? new Teacher_Discount_Code
+            //{
+            //    discount_Code = teacher.discount_Code.Code,
+            //    IsActive = teacher.discount_Code.IsActive,
+            //    Profit_Percentage = teacher.discount_Code.Profit_Percentage,
+            //    Current_Uses = teacher.discount_Code.Current_Uses,
+            //    total_Profit = teacher.discount_Code.total_Profit
+            //} : null,
             TeacherPhones = teacher.TeacherPhones.Select(tp => tp.PhoneNumber).ToList(),
             //RecourdedsCourses = teacher.TeacherCourses.Where( c => c.School_ClassId == null && c.Course.CoursesPlans.Any(i => i.PlanId == 1))
             //               .Select(i => new TeacherCoursesRecourded
@@ -518,21 +585,22 @@ public class TeacherServices(
 
 
         //// Check if teacher exists
-        //var teacher = await dbContext.Teachers.FindAsync(teacherId, cancellationToken);
-        //if (teacher == null)
-        //    return Result.Failure<classSchedule>(TeacherErrors.TeacherNotFoundError);
+        var teacher = await dbContext.Teachers.FindAsync(teacherId, cancellationToken);
+        if (teacher == null)
+            return Result.Failure< List < ScheduleDayesTeacherDto>> (TeacherErrors.TeacherNotFoundError);
 
         // Get schedule for the teacher on the specified date
-        var schedule = await dbContext.scheduleDayes
-          .Include(s => s.AcademicSchedule)
+        var schedule = await dbContext.ScheduleTeacherCourses
+          .Include(s => s.scheduleDayes)
+            .ThenInclude(s => s.AcademicSchedule)
               .ThenInclude(stc => stc.AcademicYear)
 
-           .Include(i => i.ScheduleTeacherCourses)
-                 .ThenInclude(stc => stc.Course)
+           
+                 .Include(stc => stc.Course)
                    .ThenInclude(StudyLevel => StudyLevel.StudyLevel)
           .AsNoTracking()
-          .Where(s => s.ScheduleTeacherCourses.Any(i => i.TeacherId == teacherId)
-          && s.AcademicSchedule.AcademicYear.IsCurrent == true)
+          .Where(s => s.TeacherId == teacherId
+          && s.scheduleDayes.AcademicSchedule.AcademicYear.IsCurrent == true)
           .ToListAsync(cancellationToken);
 
         if (schedule == null)
@@ -540,11 +608,11 @@ public class TeacherServices(
 
         // Group by DayName
         var groupedSchedule = schedule
-            .GroupBy(s => s.DayName)
+            .GroupBy(s => s.scheduleDayes.DayName)
             .Select(g => new ScheduleDayesTeacherDto
             {
                 DayName = g.Key,
-                Lectures = g.SelectMany(item => item.ScheduleTeacherCourses.Select(stc => new ScheduleDetailsTeacher
+                Lectures = g.Select(stc => new ScheduleDetailsTeacher
                 {
                     Id = stc.Id,
                     StudyLevel = stc.Course.StudyLevel.Level,
@@ -552,9 +620,9 @@ public class TeacherServices(
                     StartTime = stc.StartTime,
                     EndTime = stc.EndTime,
                     Duration = stc.Duration, // (stc.EndTime - stc.StartTime),
-                    LectureLink = stc.LectureLink,
+                    LectureLink = stc.LectureLink ?? null,
                     IsActive = stc.IsActive
-                })).OrderBy(l => l.StartTime).ToList()
+                }).OrderBy(l => l.StartTime).ToList()
             }).ToList();
         return Result.Success(groupedSchedule);
 
@@ -711,7 +779,62 @@ public class TeacherServices(
         return Result.Success(true);
     }
 
+    // Display all levels for Teacher and class and student in each class by teacherId in Table ScheduleTeacherCourse
 
+    public async Task<Result<List<TeacherClassesDto>>> GetTeacherClassesAndStudentsAsync(int teacherId, CancellationToken cancellationToken = default)
+    {
+        var teacherClasses = await dbContext.ScheduleTeacherCourses
+            .AsNoTracking()
+            .Include(stc => stc.Course)
+                .ThenInclude(c => c.StudyLevel)
+                    .ThenInclude(sl => sl.School_Classes)
+                        .ThenInclude(sc => sc.Students)
+                            .ThenInclude(s => s.User)
+            .Where(stc => stc.TeacherId == teacherId)
+            .ToListAsync(cancellationToken);
 
+        if (!teacherClasses.Any())
+            return Result.Success(new List<TeacherClassesDto>());
+
+        var groupedByLevel = teacherClasses
+            .GroupBy(stc => stc.Course?.StudyLevel?.Level ?? "غير محدد")
+            .Select(levelGroup => new TeacherClassesDto
+            {
+                StudyLevel = levelGroup.Key,
+                Courses = levelGroup
+                    .Where(stc => stc.Course != null)
+                    .Select(stc => new CourseDetailsDto
+                    {
+                        CourseId = stc.Course!.Id,
+                        CourseName = stc.Course.Name ?? "غير معروف"
+                    })
+                    .DistinctBy(c => c.CourseId)
+                    .OrderBy(c => c.CourseName)
+                    .ToList(),
+                Classes = levelGroup
+                    .SelectMany(stc => stc.Course?.StudyLevel?.School_Classes ?? [])
+                    .DistinctBy(sc => sc.Id)
+                    .Select(schoolClass => new ClassDetailsDto
+                    {
+                        ClassId = schoolClass.Id,
+                        ClassName = schoolClass.Name ?? "غير معروف",
+                        Students = schoolClass.Students?
+                            .Where(s => s.User != null)
+                            .Select(s => new StudentDetailsDto
+                            {
+                                StudentName = $"{s.User!.FirstName} {s.User.SecondName} {s.User.ThirdName ?? string.Empty}".Trim()
+                            })
+                            .OrderBy(s => s.StudentName)
+                            .ToList() ?? new List<StudentDetailsDto>()
+                    })
+                    .OrderBy(c => c.ClassName)
+                    .ToList()
+            })
+            .OrderBy(l => l.StudyLevel)
+            .ToList();
+
+        return Result.Success(groupedByLevel);
+    }
 
 }
+

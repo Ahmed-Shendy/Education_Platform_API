@@ -19,9 +19,9 @@ public interface ICourseServices
     Task<Result<bool>> CreateCourseDetailAsync(AddCourseDetail request, CancellationToken cancellationToken = default);
     Task<Result<bool>> UpdateCourseDetailAsync(UpdateCourseDetail request, CancellationToken cancellationToken = default);
 
-    Task<Result<FileStreamResult>> GetVideoStream(int CourseDetailId, CancellationToken cancellationToken = default);
-    Task<Result<FileStreamResult>> GetOfflineCourseVideoStream(int CourseDetailId, int studentId, CancellationToken cancellationToken = default);
-    Task<Result<FileStreamResult>> GetCartoonVideoStream(int CourseId, int Lec, CancellationToken cancellationToken = default);
+   // Task<Result<FileStreamResult>> GetVideoStream(int CourseDetailId, CancellationToken cancellationToken = default);
+  //  Task<Result<FileStreamResult>> GetOfflineCourseVideoStream(int CourseDetailId, int studentId, CancellationToken cancellationToken = default);
+   // Task<Result<FileStreamResult>> GetCartoonVideoStream(int CourseId, int Lec, CancellationToken cancellationToken = default);
 
     Task<List<Display_Course>> GetCoursesByStudyLevelAsync(int studyLevelId, CancellationToken cancellationToken = default);
 

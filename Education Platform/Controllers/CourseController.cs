@@ -130,7 +130,7 @@ public class CourseController(ICourseServices courseServices) : ControllerBase
     // add AddCourseCartonVideoAsync
     [HttpPost("add-cartoon-video")]
     [Authorize(Roles = $"{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> AddCourseCartonVideoAsync([FromForm] AddCartoVideo request, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> AddCourseCartonVideoAsync(AddCartoVideo request, CancellationToken cancellationToken = default)
     {
         var result = await courseServices.AddCourseCartonVideoAsync(request, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
@@ -147,7 +147,7 @@ public class CourseController(ICourseServices courseServices) : ControllerBase
     }
     [HttpPut("update-cartoon-video")]
     [Authorize(Roles = $"{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> UpdateCourseCartonVideoAsync([FromForm] AddCartoVideo request, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> UpdateCourseCartonVideoAsync( AddCartoVideo request, CancellationToken cancellationToken = default)
     {
         var result = await courseServices.UpdateCourseCartonVideoAsync(request, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();

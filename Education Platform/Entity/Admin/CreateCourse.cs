@@ -15,7 +15,8 @@ public class CreateCourse
     public decimal DiscountPercentage { get; set; } = 0;
     [Required]
     public decimal OfflinePrice { get; set; }
-    [Required]
+    [Range(0, 1, ErrorMessage = "Discount percentage must be between 0 and 1.")]
+
     public decimal OfflineDiscountPercentage { get; set; } = 0;
 
     [Required]

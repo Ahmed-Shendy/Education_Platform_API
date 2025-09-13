@@ -159,7 +159,7 @@ public class PlanServices(ApplicationDbContext applicationDbContext ,
                     Id = ct.TeacherId,
                     Name = $"{ct.Teacher.User.FirstName} {ct.Teacher.User.SecondName} {(ct.Teacher.User.ThirdName != null ? ct.Teacher.User.ThirdName : string.Empty)}".Trim(),
                     photo = string.IsNullOrEmpty(ct.Teacher.User.Photo) ? null
-                        : $"{_httpContextAccessor.HttpContext?.Request.Scheme}://{_httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/images/{ct.Teacher.User.Photo}"
+                        : $"{_httpContextAccessor.HttpContext?.Request.Scheme}://{_httpContextAccessor.HttpContext?.Request.Host}/images/{ct.Teacher.User.Photo}"
                 }).ToList(),
             }).OrderBy(j => j.SemesterId).ToList(),
             

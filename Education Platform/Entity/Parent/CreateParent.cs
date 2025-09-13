@@ -46,9 +46,9 @@ public class ParentProfile
     public string? Governorate { get; set; }
     public string WhatsApp_number { get; set; }
 
-    public decimal? Discount { get; set; }
-    public string? Job { get; set; }
-    public int? Mex_Students { get; set; }
+    //public decimal? Discount { get; set; }
+    //public string? Job { get; set; }
+    //public int? Mex_Students { get; set; }
 
     public int Students_Count { get; set; } = 0;
 
@@ -57,7 +57,7 @@ public class ParentProfile
     public ICollection<ParentJobProfile>? Jobs { get; set; } = [];
     public List<StudentApplication> Children { get; set; } = [];
 
-    public ICollection<AllJob_Discount>? allJob_Discount { get; set; } = []; // For the current job discount
+  //  public ICollection<AllJob_Discount>? allJob_Discount { get; set; } = []; // For the current job discount
 
 }
 public class ParentJobProfile

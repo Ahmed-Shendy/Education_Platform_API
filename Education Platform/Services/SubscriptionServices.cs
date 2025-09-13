@@ -173,7 +173,7 @@ public class SubscriptionServices(ApplicationDbContext applicationDbContext) : I
 
         var student = await _dbcontext.Students
             .Include(i => i.StudentCourses)
-            .Include (i => i.StudyLevel)
+            .Include (i => i.StudyLevel).ThenInclude(u => u.School_Classes)
             .Include(i => i.User)
             .SingleOrDefaultAsync(s => s.Id == request.studentId && s.ParentId == request.parentId && s.User.EmailConfirmed, cancellationToken);
 
@@ -182,7 +182,7 @@ public class SubscriptionServices(ApplicationDbContext applicationDbContext) : I
             return Result.Failure<bool>(StudentErrors.StudentNotFound);
 
         // Check if student is payed for the plan
-        if (student.IsPayed == true)
+        if (student.IsPayed == true && request.PlanId == student.PlanId)
             return Result.Failure<bool>(StudentErrors.StudentAlreadyEnrolledInPlanError);
 
 
@@ -232,26 +232,32 @@ public class SubscriptionServices(ApplicationDbContext applicationDbContext) : I
         }
         // add student to school class
         var schoolClass = await _dbcontext.school_Classes
-          //   .Include(i => i.StudyLevel)
-            .FirstOrDefaultAsync(sc => sc.StudyLevelId == student.StudyLevelId && sc.CurrentStudent < sc.Capacity, cancellationToken);
+            .Include(i => i.Students)
+            .FirstOrDefaultAsync(sc => sc.StudyLevelId == student.StudyLevelId && sc.Students.Count() < sc.Capacity, cancellationToken);
 
         if (schoolClass == null)
         {
+            int classNumber = student.StudyLevel.School_Classes.Count() + 1;
             // create a new school class for the student level
             var newClass = new School_Class
             {
-                Name = $"Class_{student.StudyLevel.Level}_{DateTime.Now.Ticks}",
+                Name = $"Class_{student.StudyLevel.Level}/{classNumber}",
                 StudyLevelId = student.StudyLevelId,
                 CurrentStudent = 0,
                 Capacity = student.StudyLevel.MaxStudntNumber
             };
 
+            
+            student.school_Class = newClass;
+            newClass.CurrentStudent++;
             await _dbcontext.school_Classes.AddAsync(newClass, cancellationToken);
-            schoolClass = newClass;
-        }
 
-        schoolClass.CurrentStudent++;
-        student.School_ClassId = schoolClass.Id;
+        }
+        else
+        {
+            schoolClass.CurrentStudent = schoolClass.Students.Count() + 1;
+            student.School_ClassId = schoolClass.Id;
+        }
 
         // add the new enrollments to the database
         _dbcontext.Students.Update(student);

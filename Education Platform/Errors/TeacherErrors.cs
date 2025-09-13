@@ -45,7 +45,9 @@ public class TeacherErrors
     // add LectureLinkNotFoundError
     public static readonly Error LectureLinkNotFoundError =
         new("lectureLink.NotFound", "No lecture link was found with this id", StatusCodes.Status404NotFound);
-
+    // add TeacherNotFoundError
+    public static readonly Error TeacherEmailAlreadyExistsError =
+        new("teacher.EmailAlreadyExists", "A teacher with this email already exists", StatusCodes.Status400BadRequest);
 
 
 }

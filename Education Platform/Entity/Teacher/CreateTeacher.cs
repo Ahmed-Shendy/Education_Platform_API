@@ -45,7 +45,7 @@ public class TeacherProfile
     public string CV { get; set; }
     public string Employer { get; set; }
     
-    public Teacher_Discount_Code? teacher_Discount_Code { get; set; } // Navigation property to the discount code created by the teacher 
+   // public Teacher_Discount_Code? teacher_Discount_Code { get; set; } // Navigation property to the discount code created by the teacher 
     public ICollection<string> TeacherPhones { get; set; } = new List<string>();
    // public ICollection<TeacherStudyLvelandClasses> teaherAndSchoolClasses { get; set; } = new List<TeacherStudyLvelandClasses>();
    // public ICollection<TeacherCoursesRecourded> RecourdedsCourses { get; set; } = new List<TeacherCoursesRecourded>();
@@ -112,4 +112,30 @@ public class AddTeacherToCourse
     public int TeacherId { get; set; }
 
 }
- 
+
+public class TeacherClassesDto
+{
+    public string StudyLevel { get; set; } = string.Empty;
+    public List<ClassDetailsDto> Classes { get; set; } = new();
+    public List<CourseDetailsDto> Courses { get; set; } = new();
+}
+
+public class ClassDetailsDto
+{
+    public int ClassId { get; set; }
+    public string ClassName { get; set; } = string.Empty;
+    public List<StudentDetailsDto> Students { get; set; } = new();
+}
+
+public class CourseDetailsDto
+{
+    public int CourseId { get; set; }
+    public string CourseName { get; set; } = string.Empty;
+}
+
+public class StudentDetailsDto
+{
+    //public int StudentId { get; set; }
+    public string StudentName { get; set; } = string.Empty;
+    // public string? Photo { get; set; }
+}

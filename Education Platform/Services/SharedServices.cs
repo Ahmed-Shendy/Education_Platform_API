@@ -84,7 +84,7 @@ public class SharedServices(
         {
             Id = t.Id,
             Name = $"{t.User.FirstName} {t.User.SecondName} {(t.User.ThirdName != null ? t.User.ThirdName : string.Empty)}".Trim(),
-            ImageUrl = $"{requests!.Scheme}://{requests.Host}/GetStaticFiles/images/{t.User.Photo}"
+            ImageUrl = $"{requests!.Scheme}://{requests.Host}/images/{t.User.Photo}"
         }).ToList();
     }
     // display teacher by name and School_ClassId
@@ -108,7 +108,7 @@ public class SharedServices(
         {
             Id = t.Id,
             Name = $"{t.User.FirstName} {t.User.SecondName} {(t.User.ThirdName != null ? t.User.ThirdName : string.Empty)}".Trim(),
-            ImageUrl = $"{requests!.Scheme}://{requests.Host}/GetStaticFiles/images/{t.User.Photo}"
+            ImageUrl = $"{requests!.Scheme}://{requests.Host}/images/{t.User.Photo}"
         }).ToList();
     }
     // all teachers in school class by School_ClassId
@@ -124,7 +124,7 @@ public class SharedServices(
         {
             Id = t.Id,
             Name = $"{t.User.FirstName} {t.User.SecondName} {(t.User.ThirdName != null ? t.User.ThirdName : string.Empty)}".Trim(),
-            ImageUrl = $"{requests!.Scheme}://{requests.Host}/GetStaticFiles/images/{t.User.Photo}"
+            ImageUrl = $"{requests!.Scheme}://{requests.Host}/images/{t.User.Photo}"
         }).ToList();
     }
     // all teachers in Study level by studyLevelId
@@ -145,7 +145,7 @@ public class SharedServices(
         {
             Id = tsl.Teacher.Id,
             Name = $"{tsl.Teacher.User.FirstName} {tsl.Teacher.User.SecondName} {(tsl.Teacher.User.ThirdName != null ? tsl.Teacher.User.ThirdName : string.Empty)}".Trim(),
-            ImageUrl = $"{requests!.Scheme}://{requests.Host}/GetStaticFiles/images/{tsl.Teacher.User.Photo}"
+            ImageUrl = $"{requests!.Scheme}://{requests.Host}/images/{tsl.Teacher.User.Photo}"
         }).ToList();
     }
     // all teachers  by courseId
@@ -165,7 +165,7 @@ public class SharedServices(
         {
             Id = tc.Teacher.Id,
             Name = $"{tc.Teacher.User.FirstName} {tc.Teacher.User.SecondName} {(tc.Teacher.User.ThirdName != null ? tc.Teacher.User.ThirdName : string.Empty)}".Trim(),
-            ImageUrl = $"{requests!.Scheme}://{requests.Host}/GetStaticFiles/images/{tc.Teacher.User.Photo}"
+            ImageUrl = $"{requests!.Scheme}://{requests.Host}/images/{tc.Teacher.User.Photo}"
         }).ToList();
     }
 
@@ -183,7 +183,7 @@ public class SharedServices(
         {
             Id = s.Id,
             Name = $"{s.User.FirstName} {s.User.SecondName} {(s.User.ThirdName != null ? s.User.ThirdName : string.Empty)}".Trim(),
-            ImageUrl = $"{requests!.Scheme}://{requests.Host}/GetStaticFiles/images/{s.User.Photo}"
+            ImageUrl = $"{requests!.Scheme}://{requests.Host}/images/{s.User.Photo}"
         }).ToList();
     }
 
@@ -199,7 +199,7 @@ public class SharedServices(
         {
             Id = s.Id,
             Name = $"{s.User.FirstName} {s.User.SecondName} {(s.User.ThirdName != null ? s.User.ThirdName : string.Empty)}".Trim(),
-            ImageUrl = $"{requests!.Scheme}://{requests.Host}/GetStaticFiles/images/{s.User.Photo}"
+            ImageUrl = $"{requests!.Scheme}://{requests.Host}/images/{s.User.Photo}"
         }).ToList();
     }
 

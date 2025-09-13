@@ -103,12 +103,22 @@ public class StudentServices  (
             {
                 try
                 {
-                    var path = Path.Combine(_imagesPath, request.PhotoPath.FileName);
+                    
+                    // اسم الملف بدون الامتداد + استبدال المسافات
+                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(request.PhotoPath.FileName).Replace(" ", "_");
+                    // الامتداد
+                    string extension = Path.GetExtension(request.PhotoPath.FileName).ToLower();
+                    // التاريخ + الساعة والدقيقة
+                    string today = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
+                    // تركيب الاسم الجديد
+                    string FileName = $"{fileNameWithoutExt}_{today}{extension}";
+
+                    var path = Path.Combine(_imagesPath, FileName);
                     if (request.PhotoPath != null)
                     {
                         using var stream = File.Create(path);
                         await request.PhotoPath.CopyToAsync(stream, cancellationToken);
-                       user.Photo = request.PhotoPath.FileName;
+                       user.Photo = FileName;
                     }
                 }
                 catch (Exception ex)
@@ -123,10 +133,20 @@ public class StudentServices  (
             //save last_educational_qualifications
             if (request.Last_educational_qualifications != null && request.Last_educational_qualifications.Length > 0)
             {
-                var path = Path.Combine(_filesPath, request.Last_educational_qualifications.FileName);
+                
+                // اسم الملف بدون الامتداد + استبدال المسافات
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(request.Last_educational_qualifications.FileName).Replace(" ", "_");
+                // الامتداد
+                string extension = Path.GetExtension(request.Last_educational_qualifications.FileName).ToLower();
+                // التاريخ + الساعة والدقيقة
+                string today = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
+                // تركيب الاسم الجديد
+                string FileName = $"{fileNameWithoutExt}_{today}{extension}";
+
+                var path = Path.Combine(_filesPath, FileName);
                 using var stream = File.Create(path);
                 await request.Last_educational_qualifications.CopyToAsync(stream, cancellationToken);
-                student.Last_educational_qualification = request.Last_educational_qualifications.FileName;
+                student.Last_educational_qualification = FileName;
             }
             // save student stage
 
@@ -220,12 +240,22 @@ public class StudentServices  (
             {
                 try
                 {
-                    var path = Path.Combine(_imagesPath, request.PhotoPath.FileName);
+                    
+                    // اسم الملف بدون الامتداد + استبدال المسافات
+                    string fileNameWithoutExt = Path.GetFileNameWithoutExtension(request.PhotoPath.FileName).Replace(" ", "_");
+                    // الامتداد
+                    string extension = Path.GetExtension(request.PhotoPath.FileName).ToLower();
+                    // التاريخ + الساعة والدقيقة
+                    string today = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
+                    // تركيب الاسم الجديد
+                    string FileName = $"{fileNameWithoutExt}_{today}{extension}";
+
+                    var path = Path.Combine(_imagesPath, FileName);
                     if (request.PhotoPath != null)
                     {
                         using var stream = File.Create(path);
                         await request.PhotoPath.CopyToAsync(stream, cancellationToken);
-                        user.Photo = request.PhotoPath.FileName;
+                        user.Photo = FileName;
                     }
                 }
                 catch (Exception ex)
@@ -239,18 +269,39 @@ public class StudentServices  (
             //save last_educational_qualifications
             if (request.Last_educational_qualifications != null && request.Last_educational_qualifications.Length > 0)
             {
-                var path = Path.Combine(_filesPath, request.Last_educational_qualifications.FileName);
+                
+                // اسم الملف بدون الامتداد + استبدال المسافات
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(request.Last_educational_qualifications.FileName).Replace(" ", "_");
+                // الامتداد
+                string extension = Path.GetExtension(request.Last_educational_qualifications.FileName).ToLower();
+                // التاريخ + الساعة والدقيقة
+                string today = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
+                // تركيب الاسم الجديد
+                string FileName = $"{fileNameWithoutExt}_{today}{extension}";
+
+                var path = Path.Combine(_filesPath, FileName);
                 using var stream = File.Create(path);
                 await request.Last_educational_qualifications.CopyToAsync(stream, cancellationToken);
-                student.Last_educational_qualification = request.Last_educational_qualifications.FileName;
+                student.Last_educational_qualification = FileName;
             }
             //save medical_reports
             if (request.Medical_reports != null && request.Medical_reports.Length > 0)
             {
-                var path = Path.Combine(_filesPath, request.Medical_reports.FileName);
+                
+                // اسم الملف بدون الامتداد + استبدال المسافات
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(request.Medical_reports.FileName).Replace(" ", "_");
+                // الامتداد
+                string extension = Path.GetExtension(request.Medical_reports.FileName).ToLower();
+                // التاريخ + الساعة والدقيقة
+                string today = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
+                // تركيب الاسم الجديد
+                string FileName = $"{fileNameWithoutExt}_{today}{extension}";
+
+
+                var path = Path.Combine(_filesPath, FileName);
                 using var stream = File.Create(path);
                 await request.Medical_reports.CopyToAsync(stream, cancellationToken);
-                student.Medical_reports = request.Medical_reports.FileName;
+                student.Medical_reports = FileName;
             }
 
             await dbContext.Students.AddAsync(student, cancellationToken);
@@ -283,7 +334,7 @@ public class StudentServices  (
                 ParentId = s.ParentId,
                 Name = $"{s.User.FirstName} {s.User.SecondName} {(s.User.ThirdName != null ? s.User.ThirdName : string.Empty)}".Trim(),
                 Photo = string.IsNullOrEmpty(s.User.Photo) ? null
-                    : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/images/{s.User.Photo}",
+                    : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/images/{s.User.Photo}",
                 Stage = s.Stage!.Name,
                 Study_Level = s.StudyLevel!.Level,
 
@@ -307,11 +358,11 @@ public class StudentServices  (
 
         var requests = httpContextAccessor.HttpContext?.Request;
         result.Last_educational_qualifications = string.IsNullOrEmpty(student.Last_educational_qualification) ? null
-                    : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/files/{student.Last_educational_qualification}";
+                    : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/files/{student.Last_educational_qualification}";
         result.PhotoPath = string.IsNullOrEmpty(student.User.Photo) ? null
-                    : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/images/{student.User.Photo}";
+                    : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/images/{student.User.Photo}";
         result.Medical_report = string.IsNullOrEmpty(student.Medical_reports) ? null
-                  : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/files/{student.Medical_reports}";
+                  : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/files/{student.Medical_reports}";
 
         result.StageId = student.StageId;
         result.StageName = student.Stage!.Name;
@@ -397,6 +448,7 @@ public class StudentServices  (
         {
                
             // delete old photo
+            
             if (student.User.Photo != null)
             {
                 var photoPath = Path.Combine(_imagesPath, student.User.Photo!);
@@ -406,12 +458,23 @@ public class StudentServices  (
                 }
             }
             // save new photo
-            var path = Path.Combine(_imagesPath, request.PhotoPath.FileName);
+          
+            // اسم الملف بدون الامتداد + استبدال المسافات
+            string fileNameWithoutExt = Path.GetFileNameWithoutExtension(request.PhotoPath.FileName).Replace(" ", "_");
+            // الامتداد
+            string extension = Path.GetExtension(request.PhotoPath.FileName).ToLower();
+            // التاريخ + الساعة والدقيقة
+            string today = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
+            // تركيب الاسم الجديد
+            string FileName = $"{fileNameWithoutExt}_{today}{extension}";
+
+            var path = Path.Combine(_imagesPath, FileName);
             if (request.PhotoPath != null)
             {
+
                 using var stream = File.Create(path);
                 await request.PhotoPath.CopyToAsync(stream, cancellationToken);
-                student.User.Photo = request.PhotoPath.FileName;
+                student.User.Photo = FileName;
             }
 
         }
@@ -429,10 +492,20 @@ public class StudentServices  (
             }
 
             // save new value
-            var path = Path.Combine(_filesPath, request.Last_educational.FileName);
+           
+            // اسم الملف بدون الامتداد + استبدال المسافات
+            string fileNameWithoutExt = Path.GetFileNameWithoutExtension(request.Last_educational.FileName).Replace(" ", "_");
+            // الامتداد
+            string extension = Path.GetExtension(request.Last_educational.FileName).ToLower();
+            // التاريخ + الساعة والدقيقة
+            string today = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
+            // تركيب الاسم الجديد
+            string FileName = $"{fileNameWithoutExt}_{today}{extension}";
+
+            var path = Path.Combine(_filesPath,FileName );
             using var stream = File.Create(path);
             await request.Last_educational.CopyToAsync(stream, cancellationToken);
-            student.Last_educational_qualification = request.Last_educational.FileName;
+            student.Last_educational_qualification = FileName;
         }
 
         // save Medical_reportsFile
@@ -448,10 +521,20 @@ public class StudentServices  (
                 }
             }
             // add new value
-            var path = Path.Combine(_filesPath, request.Medical_reportsFile.FileName);
+            
+            // اسم الملف بدون الامتداد + استبدال المسافات
+            string fileNameWithoutExt = Path.GetFileNameWithoutExtension(request.Medical_reportsFile.FileName).Replace(" ", "_");
+            // الامتداد
+            string extension = Path.GetExtension(request.Medical_reportsFile.FileName).ToLower();
+            // التاريخ + الساعة والدقيقة
+            string today = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
+            // تركيب الاسم الجديد
+            string FileName = $"{fileNameWithoutExt}_{today}{extension}";
+
+            var path = Path.Combine(_filesPath, FileName);
             using var stream = File.Create(path);
             await request.Medical_reportsFile.CopyToAsync(stream, cancellationToken);
-            student.Medical_reports = request.Medical_reportsFile.FileName;
+            student.Medical_reports = FileName;
         }
 
 
@@ -473,9 +556,35 @@ public class StudentServices  (
     // display student information
     public async Task<Result<StudentInfo>> StudentInfoAsync( int studnetId, CancellationToken cancellationToken = default)
     {
-        var student = await dbContext.Students.Include(s => s.User)
-            .AsNoTracking().SingleOrDefaultAsync(i => i.Id == studnetId);
-        var result  = student!.User.Adapt<StudentInfo>();
+        var student = await dbContext.Students
+         .Include(s => s.User)
+         .AsNoTracking()
+         .SingleOrDefaultAsync(i => i.Id == studnetId, cancellationToken);
+
+        // التحقق من وجود الطالب
+        if (student == null)
+        {
+            return Result.Failure<StudentInfo>(StudentErrors.StudentNotFound);
+        }
+
+        // التحقق من وجود بيانات المستخدم
+        if (student.User == null)
+        {
+            return Result.Failure<StudentInfo>(UserErrors.UserNotFoundError);
+        }
+
+        var result = student.User.Adapt<StudentInfo>();
+
+        // بناء رابط الصورة بشكل آمن
+        if (!string.IsNullOrEmpty(student.User.Photo))
+        {
+            var httpContext = httpContextAccessor.HttpContext;
+            if (httpContext != null && httpContext.Request != null)
+            {
+                result.Photo = $"{httpContext.Request.Scheme}://{httpContext.Request.Host}/images/{student.User.Photo}";
+            }
+        }
+
         return Result.Success(result);
     }
 
@@ -529,15 +638,31 @@ public class StudentServices  (
         {
             try
             {
-                var path = Path.Combine(_imagesPath, request.PhotoPath.FileName);
-                var oldPath = Path.Combine(_imagesPath, student.User.Photo!);
-                if (File.Exists(oldPath))
-                {
-                    File.Delete(oldPath);
-                }
+                if (student.User.Photo != null)
+                   {
+                    // delete old photo
+                     var oldPath = Path.Combine(_imagesPath, student.User.Photo!);
+                    if (File.Exists(oldPath))
+                    {
+                        File.Delete(oldPath);
+                    }
+                  }
+               
+              
+
+                // اسم الملف بدون الامتداد + استبدال المسافات
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(request.PhotoPath.FileName).Replace(" ", "_");
+                // الامتداد
+                string extension = Path.GetExtension(request.PhotoPath.FileName).ToLower();
+                // التاريخ + الساعة والدقيقة
+                string today = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
+                // تركيب الاسم الجديد
+                string FileName = $"{fileNameWithoutExt}_{today}{extension}";
+
+                var path = Path.Combine(_imagesPath, FileName);
                 using var stream = File.Create(path);
                 await request.PhotoPath.CopyToAsync(stream, cancellationToken);
-                student.User.Photo = request.PhotoPath!.FileName;
+                student.User.Photo = FileName;
             }
             catch (Exception ex)
             {
@@ -641,11 +766,11 @@ public class StudentServices  (
         var profile = new StudentProfile
         {
             Last_educational_qualification = string.IsNullOrEmpty(student.Last_educational_qualification) ? null
-                : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/files/{student.Last_educational_qualification}",
+                : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/files/{student.Last_educational_qualification}",
             Medical_reports = string.IsNullOrEmpty(student.Medical_reports) ? null
-                : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/files/{student.Medical_reports}",
+                : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/files/{student.Medical_reports}",
             Photo = string.IsNullOrEmpty(student.User.Photo) ? null
-                : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/images/{student.User.Photo}",
+                : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/images/{student.User.Photo}",
             Phone_Number = student.Phone_Number,
             IsDisabled = student.IsDisabled,
             Email = student.User.Email,

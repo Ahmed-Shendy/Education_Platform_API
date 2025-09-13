@@ -354,10 +354,11 @@ public class ParentServices(
     {
 
         var parent = await _dbContext.Parents
+            .AsNoTracking()
             .Include(p => p.User)
             .Include(p => p.Jobs)
             .Include(p => p.Phones)
-            .Include(p => p.Job_Discount)
+           // .Include(p => p.Job_Discount)
             .SingleOrDefaultAsync(p => p.Id == parentId, cancellationToken);
         if (parent == null)
         {
@@ -365,6 +366,7 @@ public class ParentServices(
         }
         // get student info by parentId
         var Children = await _dbContext.Students
+            .AsNoTracking()
              .Include(s => s.User)
             .Include(s => s.Stage)
             .Include(s => s.StudyLevel)
@@ -394,26 +396,26 @@ public class ParentServices(
             
             Study_Level = s.StudyLevel!.Level ?? null,
             Photo = string.IsNullOrEmpty(s.User.Photo) ? null
-                    : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/GetStaticFiles/images/{s.User.Photo}",
+                    : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/images/{s.User.Photo}",
         }).ToList();
 
-        // job Discount
-        result.Students_Count = result.Children.Count();
-        if (parent.Job_Discount != null)
-        {
-            result.Job = parent.Job_Discount.Job;
-            result.Discount = parent.Job_Discount.Discount;
-            result.Mex_Students = parent.Job_Discount.Mex_Students;
-        }
-        // all job Discount
-        result.allJob_Discount = await _dbContext.job_Discounts
-            .Select(j => new AllJob_Discount
-            {
-                id = j.Id,
-                Job = j.Job,
-                Discount = j.Discount,
-                Mex_Students = j.Mex_Students
-            }).ToListAsync(cancellationToken);
+        //// job Discount
+        //result.Students_Count = result.Children.Count();
+        //if (parent.Job_Discount != null)
+        //{
+        //    result.Job = parent.Job_Discount.Job;
+        //    result.Discount = parent.Job_Discount.Discount;
+        //    result.Mex_Students = parent.Job_Discount.Mex_Students;
+        //}
+        //// all job Discount
+        //result.allJob_Discount = await _dbContext.job_Discounts
+        //    .Select(j => new AllJob_Discount
+        //    {
+        //        id = j.Id,
+        //        Job = j.Job,
+        //        Discount = j.Discount,
+        //        Mex_Students = j.Mex_Students
+        //    }).ToListAsync(cancellationToken);
 
         return Result.Success(result);
     }
@@ -435,12 +437,22 @@ public class ParentServices(
         try
         {
             // save file to the files directory
-            var filePath = Path.Combine(_filesPath, uploadParentFile.ProofEmploymentFile.FileName);
+
+            // اسم الملف بدون الامتداد + استبدال المسافات
+            string fileNameWithoutExt = Path.GetFileNameWithoutExtension(uploadParentFile.ProofEmploymentFile .FileName).Replace(" ", "_");
+            // الامتداد
+            string extension = Path.GetExtension(uploadParentFile.ProofEmploymentFile.FileName).ToLower();
+            // التاريخ + الساعة والدقيقة
+            string today = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
+            // تركيب الاسم الجديد
+            string FileName = $"{fileNameWithoutExt}_{today}{extension}";
+
+            var filePath = Path.Combine(_filesPath, FileName);
             using var FileStream = File.Create(filePath);
             await uploadParentFile.ProofEmploymentFile.CopyToAsync(FileStream, cancellationToken);
  
             
-            parent.ProofEmployment = uploadParentFile.ProofEmploymentFile.FileName;
+            parent.ProofEmployment = FileName;
             parent.Job_DiscountIdApply = uploadParentFile.JobDiscountId;
             parent.Job_DiscountNameApply = uploadParentFile.JobDiscountName;
 

@@ -20,7 +20,7 @@ public class ContactUsServices(
     // Add User Problem 
     public async Task<Result<bool>> AddProblemAsync(UserProblem request , string userid, CancellationToken cancellationToken = default)
     {
-       if (string.IsNullOrEmpty(request.Problem) || request.Problem.Length < 10)
+       if (string.IsNullOrEmpty(request.Problem))
        {
             return Result.Failure<bool>(ContactUsErrors.ContactUsNotFoundError);
         }
@@ -59,7 +59,8 @@ public class ContactUsServices(
                 Problem = List.Problem,
                 Response = List.Response
             })
-            .ToListAsync();
+            .OrderByDescending(c => c.CreatedAt)
+            .ToListAsync(cancellationToken);
         //if (userProblems.Count == 0)
         //{
         //    return Result.Failure<List<GetUserProblem>>(ContactUsErrors.ContactUsNotFoundError);
@@ -109,7 +110,7 @@ public class ContactUsServices(
                 userEmail = List.User.Email,
                 userName = $"{List.User.FirstName} {List.User.SecondName}",
                 Photo = List.User.Photo != null
-                    ? $"{request!.Scheme}://{request.Host}/GetStaticFiles/images/{List.User.Photo}"
+                    ? $"{request!.Scheme}://{request.Host}/images/{List.User.Photo}"
                     : null!
 
             })
@@ -135,7 +136,7 @@ public class ContactUsServices(
                 userEmail = List.User.Email,
                 userName = $"{List.User.FirstName} {List.User.SecondName}",
                 Photo = List.User.Photo != null
-                    ? $"{request!.Scheme}://{request.Host}/GetStaticFiles/images/{List.User.Photo}"
+                    ? $"{request!.Scheme}://{request.Host}/images/{List.User.Photo}"
                     : null!
             })
             .ToListAsync(cancellationToken);

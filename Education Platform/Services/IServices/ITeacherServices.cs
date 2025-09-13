@@ -24,6 +24,7 @@ public interface ITeacherServices
 
     Task<Result<bool>> StartLectureAsync(int lecId, CancellationToken cancellationToken = default);
     Task<Result<bool>> EndLectureAsync(int lecId, CancellationToken cancellationToken = default);
+    Task<Result<List<TeacherClassesDto>>> GetTeacherClassesAndStudentsAsync(int teacherId, CancellationToken cancellationToken = default);
 
 
 

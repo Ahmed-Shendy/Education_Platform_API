@@ -29,16 +29,38 @@ namespace Education_Platform
 
 
             builder.Services.AddSession();
-            
+
             var app = builder.Build();
 
-            // Configure the HTTP request pipeline.
-            //if (app.Environment.IsDevelopment())
-            //{
-            //    app.UseSwagger();
-            //    app.UseSwaggerUI();
-            //}
-            // Enable Swagger in all environments
+            // 🔹 1. Security Headers - الأول
+            app.Use(async (context, next) =>
+            {
+                context.Response.Headers.Add("X-Frame-Options", "SAMEORIGIN");
+                context.Response.Headers.Add("X-Content-Type-Options", "nosniff");
+                context.Response.Headers.Add("X-XSS-Protection", "1; mode=block");
+                await next();
+            });
+
+            // 🔹 2. HTTPS Redirection
+            app.UseHttpsRedirection();
+
+            // 🔹 3. Static Files - مهم جداً أن يكون قبل ال API Controllers
+            app.UseStaticFiles(); // يخدم wwwroot/images/ مباشرة
+
+            // 🔹 4. CORS
+            app.UseCors("AllowLocalhost");
+
+            // 🔹 5. Authentication & Authorization
+            app.UseAuthentication();
+            app.UseAuthorization();
+
+            // 🔹 6. Session
+            app.UseSession();
+
+            // 🔹 7. Exception Handling
+            app.UseExceptionHandler();
+
+            // 🔹 8. Swagger
             app.UseSwagger();
             app.UseSwaggerUI(c =>
             {
@@ -46,8 +68,7 @@ namespace Education_Platform
                 c.RoutePrefix = "swagger";
             });
 
-            app.UseHttpsRedirection();
-
+            // 🔹 9. Hangfire Dashboard
             app.UseHangfireDashboard("/jobs", new DashboardOptions
             {
                 Authorization =
@@ -58,104 +79,26 @@ namespace Education_Platform
                         Pass = app.Configuration.GetValue<string>("HangfireSettings:Password")
                     }
                 ],
-                DashboardTitle = "Education Platform Dashboard",
-                //IsReadOnlyFunc = (DashboardContext conext) => true
+                DashboardTitle = "Education Platform Dashboard"
             });
 
-            app.UseAuthentication();
-            app.UseAuthorization();
+            //// 🔹 10. Custom File Endpoints - قبل ال Controllers
+            //app.MapFileEndpoints();
+
+            // 🔹 11. API Controllers
             app.MapControllers();
-            app.UseCors("AllowLocalhost"); // Ensure CORS is configured in your services
-            app.UseExceptionHandler(); // Ensure you have an error handling endpoint configured
-            app.UseSession();
 
-            // app.UseStaticFiles(); // For the wwwroot folder
+            // 🔹 12. Fallback to React - يجب أن يكون الأخير دائماً
+            app.MapFallbackToFile("index.html");
 
-            app.Use(async (context, next) =>
-            {
-                context.Response.Headers.Add("X-Frame-Options", "SAMEORIGIN");
-                context.Response.Headers.Add("X-Content-Type-Options", "nosniff");
-                context.Response.Headers.Add("X-XSS-Protection", "1; mode=block");
-                await next();
-            });
-            app.MapControllers();
-            app.MapFileEndpoints();
-
-            // تهيئة قاعدة البيانات 
+            // 🔹 13. Database Initialization
             using (var scope = app.Services.CreateScope())
             {
                 var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
                 context.Database.EnsureCreated();
             }
 
-
             app.Run();
-            ////// Endpoint لتحميل الصور
-            ////app.MapGet("/GetStaticFiles/images/{imageName}", async (string imageName) =>
-            ////{
-            ////    var imagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "images", imageName);
-
-            ////    if (!System.IO.File.Exists(imagePath))
-            ////        return Results.NotFound("الصورة غير موجودة");
-
-            ////    // يمكنك إضافة تحقق من الصلاحيات هنا
-            ////    // if (!UserCanAccessImage(imageName)) return Results.Forbid();
-
-
-            ////    // تحديد نوع الملف تلقائياً
-            ////    var contentType = GetContentType(imageName);
-            ////    return Results.File(imagePath, contentType);
-            ////});
-
-            ////// Endpoint لـعرض الملفات (بدون تحميل)
-            ////app.MapGet("/GetStaticFiles/files/{fileName}", async (string fileName) =>
-            ////{
-            ////    var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "files", fileName);
-
-            ////    if (!System.IO.File.Exists(filePath))
-            ////        return Results.NotFound("الملف غير موجود");
-
-            ////    // تحديد نوع المحتوى تلقائياً
-            ////    var contentType = GetContentType(fileName);
-
-            ////    // إرجاع الملف للعرض في المتصفح (بدون إجبار التحميل)
-            ////    return Results.File(filePath, contentType);
-            ////});
-            ////// Endpoint لتحميل الملفات
-            ////app.MapGet("/DownloadStaticFiles/files/{fileName}", async (string fileName) =>
-            ////{
-            ////    var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "files", fileName);
-
-            ////    if (!System.IO.File.Exists(filePath))
-            ////        return Results.NotFound("الملف غير موجود");
-
-            ////    // يمكنك إضافة تحقق من الصلاحيات هنا
-            ////    // if (!UserCanAccessFile(fileName)) return Results.Forbid();
-
-            ////    // تحديد نوع الملف تلقائياً مع إجبار التحميل
-            ////    var contentType = GetContentType(fileName);
-            ////    return Results.File(filePath, contentType, fileDownloadName: fileName);
-            ////});
-
-            ////// دالة مساعدة لتحديد نوع المحتوى
-            ////string GetContentType(string fileName)
-            ////{
-            ////    var extension = Path.GetExtension(fileName).ToLowerInvariant();
-            ////    return extension switch
-            ////    {
-            ////        ".jpg" or ".jpeg" => "image/jpeg",
-            ////        ".png" => "image/png",
-            ////        ".gif" => "image/gif",
-            ////        ".pdf" => "application/pdf",
-            ////        ".doc" => "application/msword",
-            ////        ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            ////        ".xls" => "application/vnd.ms-excel",
-            ////        ".xlsx" => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            ////        ".zip" => "application/zip",
-            ////        _ => "application/octet-stream" // نوع افتراضي
-            ////    };
-            ////}
-
 
         }
     }

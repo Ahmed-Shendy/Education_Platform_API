@@ -18,7 +18,7 @@ public class TeacherController(ITeacherServices teacherServices) : ControllerBas
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     [HttpPut("Update-teacher")]
-    [Authorize(Roles = DefaultRoles.Admin, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [Authorize(Roles = DefaultRoles.Teacher, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public async Task<IActionResult> UpdateTeacher([FromForm] UpdateTeacher teacher, CancellationToken cancellationToken = default)
     {
         var result = await teacherServices.UpdateTeacherAsync(teacher, cancellationToken);
@@ -81,7 +81,15 @@ public class TeacherController(ITeacherServices teacherServices) : ControllerBas
         var result = await teacherServices.EndLectureAsync(lecId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
-
+    // use GetTeacherClassesAndStudentsAsync
+    [ProducesResponseType(typeof(List<TeacherClassesDto>), StatusCodes.Status200OK)]
+    [Authorize(Roles = $"{DefaultRoles.Teacher},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [HttpGet("teacher-classes-and-students/{teacherId:int}")]
+    public async Task<IActionResult> GetTeacherClassesAndStudentsAsync(int teacherId, CancellationToken cancellationToken = default)
+    {
+        var result = await teacherServices.GetTeacherClassesAndStudentsAsync(teacherId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
 
 
 }

@@ -1207,7 +1207,7 @@ public class AdminServices(
             ParentId = s.ParentId,
             Name = $"{s.User.FirstName} {s.User.SecondName} {(s.User.ThirdName != null ? s.User.ThirdName : string.Empty)}".Trim(),
             Photo = string.IsNullOrEmpty(s.User.Photo) ? null
-                : $"{httpContextAccessor.HttpContext!.Request.Scheme}://{httpContextAccessor.HttpContext.Request.Host}/GetStaticFiles/images/{s.User.Photo}",
+                : $"{httpContextAccessor.HttpContext!.Request.Scheme}://{httpContextAccessor.HttpContext.Request.Host}/images/{s.User.Photo}",
             Stage = s.Stage!.Name,
             Study_Level = s.StudyLevel!.Level,
         });
@@ -1299,6 +1299,7 @@ public class AdminServices(
             // Delete the last educational qualification file if it exists
             if (!string.IsNullOrEmpty(student.Last_educational_qualification))
             {
+
                 var lastEduPath = Path.Combine(_filesPath, student.Last_educational_qualification);
                 if (File.Exists(lastEduPath))
                 {
@@ -1745,9 +1746,18 @@ public class AdminServices(
                 //var uniqueFileName = $"{ssn}_{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
                 //var filePath = Path.Combine(uploadPath, uniqueFileName);
 
-                // انشاء الملف باسم الطالب 
+               
+                // اسم الملف بدون الامتداد + استبدال المسافات
+                string fileNameWithoutExt = Path.GetFileNameWithoutExtension(file.FileName).Replace(" ", "_");
+                // الامتداد
+                string extension = Path.GetExtension(file.FileName).ToLower();
+                // التاريخ + الساعة والدقيقة
+                string today = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
+                // تركيب الاسم الجديد
+                string FileName = $"{fileNameWithoutExt}_{today}{extension}";
 
-                var filePath = Path.Combine(uploadPath, file.FileName);
+                var filePath = Path.Combine(uploadPath, FileName);
+               
 
                 // حفظ الملف
                 using (var fileStream = new FileStream(filePath, FileMode.Create))
@@ -1758,7 +1768,7 @@ public class AdminServices(
                 // تحديث بيانات الطالب
                 if (isImage)
                 {
-                    user.Photo = file.FileName;
+                    user.Photo = FileName;
                 }
                 else
                 {
@@ -1767,7 +1777,7 @@ public class AdminServices(
 
                 result.UploadedFiles.Add(new UploadedFileInfo
                 {
-                    OriginalName = file.FileName,
+                    OriginalName = FileName,
                     SavedPath = filePath,
                     SSN = ssn,
                     FileType = isImage ? "image" : "file"
@@ -1817,7 +1827,7 @@ public class AdminServices(
             {
                 ParentId = p.Id,
                 ParentName = $"{p.User.FirstName} {p.User.SecondName} {(p.User.ThirdName ?? string.Empty)}".Trim(),
-                ProofFile = $"{request!.Scheme}://{request.Host}/GetStaticFiles/files/{p.ProofEmployment}",
+                ProofFile = $"{request!.Scheme}://{request.Host}/files/{p.ProofEmployment}",
                 JobDiscountId = p.Job_DiscountIdApply,
                 JobDiscountName = p.Job_DiscountNameApply ?? null,
             });
@@ -2024,7 +2034,7 @@ public class AdminServices(
                     Id = s.Id,
                     Name = $"{s.User.FirstName} {s.User.SecondName} {(s.User.ThirdName ?? string.Empty)}".Trim(),
                     Photo = string.IsNullOrEmpty(s.User.Photo) ? null :
-                        $"{_httpContextAccessor.HttpContext!.Request.Scheme}://{_httpContextAccessor.HttpContext.Request.Host}/GetStaticFiles/images/{s.User.Photo}",
+                        $"{_httpContextAccessor.HttpContext!.Request.Scheme}://{_httpContextAccessor.HttpContext.Request.Host}/images/{s.User.Photo}",
 
                 }).ToList()
         }).ToList();
@@ -2062,7 +2072,7 @@ public class AdminServices(
                             Id = s.Student.Id,
                             Name = $"{s.Student.User.FirstName} {s.Student.User.SecondName} {(s.Student.User.ThirdName ?? string.Empty)}".Trim(),
                             Photo = string.IsNullOrEmpty(s.Student.User.Photo) ? null :
-                                        $"{_httpContextAccessor.HttpContext!.Request.Scheme}://{_httpContextAccessor.HttpContext.Request.Host}/GetStaticFiles/images/{s.Student.User.Photo}",
+                                        $"{_httpContextAccessor.HttpContext!.Request.Scheme}://{_httpContextAccessor.HttpContext.Request.Host}/images/{s.Student.User.Photo}",
                         }).ToList()
                     }).ToList()
             }).ToList();
