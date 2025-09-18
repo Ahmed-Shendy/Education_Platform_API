@@ -53,17 +53,17 @@ public class SharedServices(
     {
 
         var schoolClasses = await _dbcontext.school_Classes
-            .Where(sc => sc.StudyLevelId == studyLevelId).AsNoTracking()
-            .ToListAsync(cancellationToken);
- 
-
-        var displayClasses = schoolClasses.Select(sc => new Display_School_Class
+        .Where(sc => sc.StudyLevelId == studyLevelId)
+        .Select(sc => new Display_School_Class
         {
             Id = sc.Id,
             Name = sc.Name,
+            Capacity = sc.Capacity ?? null
+        })
+        .AsNoTracking()
+        .ToListAsync(cancellationToken);
 
-        }).ToList();
-        return displayClasses;
+        return schoolClasses;
     }
 
 

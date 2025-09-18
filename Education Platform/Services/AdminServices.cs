@@ -86,7 +86,8 @@ public class AdminServices(
             _logger.LogError(ex, "Error saving admin");
             // Clean up user if admin creation fails
             await _userManager.DeleteAsync(user);
-            return Result.Failure<bool>(UserErrors.UserCreationFailed);
+            // to save Exception in database
+            throw new Exception("Error saving admin", ex);
         }
     }
 
@@ -160,16 +161,10 @@ public class AdminServices(
         admin.User.SecondName = request.SecondName;
         admin.User.ThirdName = request.ThirdName;
 
-        try
-        {
+        
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error updating admin");
-            return Result.Failure<bool>(UserErrors.UserUpdateError);
-        }
+      
     }
 
     public async Task<Result<bool>> DeleteAdminAsync(int id, CancellationToken cancellationToken = default)
@@ -183,8 +178,7 @@ public class AdminServices(
             return Result.Failure<bool>(UserErrors.UserNotFoundError);
         }
 
-        try
-        {
+        
             // Delete admin first to avoid reference issues
             _dbContext.Admins.Remove(admin);
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -202,12 +196,7 @@ public class AdminServices(
             }
 
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error deleting admin");
-            return Result.Failure<bool>(UserErrors.UserDeleteError);
-        }
+   
     }
     // add AcademicYear
     public async Task<Result<bool>> CreateAcademicYearAsync(CreateAcademicYear request, CancellationToken cancellationToken = default)
@@ -298,17 +287,11 @@ public class AdminServices(
         {
             return Result.Failure<bool>(StageErrors.StageNotFoundError);
         }
-        try
-        {
+       
             _dbContext.Stages.Remove(stage);
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error deleting stage");
-            return Result.Failure<bool>(StageErrors.StageDeleteError);
-        }
+      
     }
 
 
@@ -322,17 +305,11 @@ public class AdminServices(
         {
             return Result.Failure<bool>(StudyLevelErrors.StudyLevelNotFoundError);
         }
-        try
-        {
+       
             _dbContext.StudyLevels.Remove(studyLevel);
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            //  _logger.LogError(ex, "Error deleting study level");
-            return Result.Failure<bool>(StudyLevelErrors.StudyLevelDeleteError);
-        }
+     
     }
 
 
@@ -380,16 +357,10 @@ public class AdminServices(
 
             }
         }
-        try
-        {
+        
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            // _logger.LogError(ex, "Error updating study level");
-            return Result.Failure<bool>(StudyLevelErrors.StudyLevelUpdateError);
-        }
+      
     }
     // add Plan_Levels
     public async Task<Result<bool>> CreatePlan_LevelsAsync(CreatePlan_Levels request, CancellationToken cancellationToken = default)
@@ -424,16 +395,10 @@ public class AdminServices(
         // Update properties
         planLevels.Price = request.Price;
         planLevels.Discount = request.Discount ?? 0; // Assuming Discount is part of UpdatePlan_Levels
-        try
-        {
+       
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error updating plan levels");
-            return Result.Failure<bool>(PlanLevelsErrors.PlanLevelsUpdateError);
-        }
+    
     }
 
 
@@ -629,17 +594,12 @@ public class AdminServices(
             CourseId = courseId
         };
 
-        try
-        {
+       
 
             await _dbContext.TeacherCourses.AddAsync(teacherCourse, cancellationToken);
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch
-        {
-            return Result.Failure<bool>(TeacherErrors.TeacherAssignToCourseError);
-        }
+      
 
     }
     // delete Teacher from  Course
@@ -879,16 +839,9 @@ public class AdminServices(
         schedule.StudyLevelId = request.StudyLevelId;
 
         _logger.LogInformation($"Schedule with ID {request.Id} updated successfully.");
-        try
-        {
-            await _dbContext.SaveChangesAsync(cancellationToken);
+         await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error updating schedule");
-            return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleUpdateError);
-        }
+      
     }
 
     // Delete Schedule
@@ -900,17 +853,10 @@ public class AdminServices(
         {
             return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleNotFoundError);
         }
-        try
-        {
-            _dbContext.AcademicSchedules.Remove(schedule);
+         _dbContext.AcademicSchedules.Remove(schedule);
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error deleting schedule");
-            return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleDeleteError);
-        }
+    
     }
 
     // Add schedule Day
@@ -948,16 +894,10 @@ public class AdminServices(
         }
         // Update properties
         scheduleDay = request.Adapt(scheduleDay);
-        try
-        {
+        
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error updating schedule day");
-            return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleDayUpdateError);
-        }
+ 
     }
     // Delete schedule Day
     public async Task<Result<bool>> DeleteScheduleDayAsync(int id, CancellationToken cancellationToken = default)
@@ -968,17 +908,11 @@ public class AdminServices(
         {
             return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleDayNotFoundError);
         }
-        try
-        {
+    
             _dbContext.scheduleDayes.Remove(scheduleDay);
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error deleting schedule day");
-            return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleDayDeleteError);
-        }
+   
     }
 
 
@@ -1005,16 +939,9 @@ public class AdminServices(
         // Update properties
         jobDiscount.Discount = request.Discount;
         jobDiscount.Mex_Students = request.Mex_Students;
-        try
-        {
-            await _dbContext.SaveChangesAsync(cancellationToken);
-            return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error updating job discount");
-            return Result.Failure<bool>(JobDiscountErrors.JobDiscountUpdateError);
-        }
+         await _dbContext.SaveChangesAsync(cancellationToken);
+         return Result.Success(true);
+    
     }
     // Delete JobDiscount
     public async Task<Result<bool>> DeleteJobDiscountAsync(int id, CancellationToken cancellationToken = default)
@@ -1025,17 +952,11 @@ public class AdminServices(
         {
             return Result.Failure<bool>(JobDiscountErrors.JobDiscountNotFoundError);
         }
-        try
-        {
+       
             _dbContext.job_Discounts.Remove(jobDiscount);
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error deleting job discount");
-            return Result.Failure<bool>(JobDiscountErrors.JobDiscountDeleteError);
-        }
+ 
     }
 
     // Add DiscountCode
@@ -1073,16 +994,10 @@ public class AdminServices(
         var teacherid = discountCode.TeacherId;
         discountCode = request.Adapt(discountCode);
         discountCode.TeacherId = teacherid; // Keep the original TeacherId
-        try
-        {
+      
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error updating discount code");
-            return Result.Failure<bool>(DiscountCodeErrors.DiscountCodeUpdateError);
-        }
+
     }
     // Active or Deactivate DiscountCode
     public async Task<Result<bool>> ToggleDiscountCodeStatusAsync(int id, CancellationToken cancellationToken = default)
@@ -1095,16 +1010,10 @@ public class AdminServices(
         }
         // Toggle IsActive status
         discountCode.IsActive = !discountCode.IsActive;
-        try
-        {
+     
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error toggling discount code status");
-            return Result.Failure<bool>(DiscountCodeErrors.DiscountCodeUpdateError);
-        }
+ 
     }
     // Delete DiscountCode
     public async Task<Result<bool>> DeleteDiscountCodeAsync(int id, CancellationToken cancellationToken = default)
@@ -1115,17 +1024,12 @@ public class AdminServices(
         {
             return Result.Failure<bool>(DiscountCodeErrors.DiscountCodeNotFoundError);
         }
-        try
-        {
+
             _dbContext.discount_Codes.Remove(discountCode);
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error deleting discount code");
-            return Result.Failure<bool>(DiscountCodeErrors.DiscountCodeDeleteError);
-        }
+    
+
     }
 
     // Add Student to School_Class
@@ -1159,16 +1063,10 @@ public class AdminServices(
             return Result.Failure<bool>(SchoolClassErrors.SchoolClassNotFoundError);
         }
         student.School_ClassId = schoolClassId;
-        try
-        {
+    
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error adding student to school class");
-            return Result.Failure<bool>(UserErrors.UserUpdateError);
-        }
+
     }
 
     // Remove Student from School_Class
@@ -1181,16 +1079,10 @@ public class AdminServices(
             return Result.Failure<bool>(StudentErrors.StudentNotFoundError);
         }
         student.School_ClassId = null; // Remove association
-        try
-        {
+      
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error removing student from school class");
-            return Result.Failure<bool>(UserErrors.UserUpdateError);
-        }
+   
     }
     // display all students applications
     public async Task<Result<PaginatedList<StudentApplication>>> GetAllStudentsApplicationsAsync(RequestFilters requestFilters, CancellationToken cancellationToken = default)
@@ -1249,9 +1141,7 @@ public class AdminServices(
         {
             return Result.Failure<bool>(StudentErrors.StudentNotFoundError);
         }
-        try
-        {
-
+ 
 
             // sent reject email to student
             var Email = student.Parent!.User.Email;
@@ -1329,12 +1219,7 @@ public class AdminServices(
             BackgroundJob.Enqueue(() => emailService.SendEmailAsync(Email, Subject, emailContent));
 
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            //_logger.LogError(ex, "Error deleting student application");
-            return Result.Failure<bool>(UserErrors.UserDeleteError);
-        }
+    
     }
     // accept Student Application
     public async Task<Result<bool>> AcceptStudentApplicationAsync(int studentId, CancellationToken cancellationToken = default)
@@ -1354,8 +1239,7 @@ public class AdminServices(
         }
         // Confirm user email
         student.User.EmailConfirmed = true;
-        try
-        {
+ 
             await _dbContext.SaveChangesAsync(cancellationToken);
 
 
@@ -1392,12 +1276,7 @@ public class AdminServices(
 
             BackgroundJob.Enqueue(() => emailService.SendEmailAsync(Email, Subject, emailContent));
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error accepting student application");
-            return Result.Failure<bool>(UserErrors.UserUpdateError);
-        }
+   
     }
 
 
@@ -1588,8 +1467,7 @@ public class AdminServices(
 
                 for (int row = 2; row <= rowCount; row++) // تخطي الصف الأول (العناوين)
                 {
-                    try
-                    {
+                    
                         // التحقق من تاريخ الميلاد أولاً
                         var dateString = worksheet.Cells[row, 2].Text.Trim();
                         if (!DateTime.TryParse(dateString, CultureInfo.InvariantCulture, DateTimeStyles.None, out var birthDateTime))
@@ -1681,11 +1559,7 @@ public class AdminServices(
 
                         }
 
-                    }
-                    catch (Exception ex)
-                    {
-                        errors.Add($"Row {row}: Error processing data - {ex.Message}");
-                    }
+                  
                 }
             }
         }
@@ -1706,8 +1580,7 @@ public class AdminServices(
 
         foreach (var file in files)
         {
-            try
-            {
+            
                 // استخراج الرقم القومي من اسم الملف
                 var fileName = Path.GetFileNameWithoutExtension(file.FileName);
                 var ssn = ExtractSSNFromFileName(fileName);
@@ -1784,11 +1657,11 @@ public class AdminServices(
                 });
 
                 result.SuccessCount++;
-            }
-            catch (Exception ex)
-            {
-                result.Errors.Add($"Error processing file '{file.FileName}': {ex.Message}");
-            }
+            //}
+            //catch (Exception ex)
+            //{
+            //    result.Errors.Add($"Error processing file '{file.FileName}': {ex.Message}");
+            //}
         }
 
         if (result.SuccessCount > 0)
@@ -1852,8 +1725,6 @@ public class AdminServices(
 
 
 
-        try
-        {
             // delete it from job discount request table
             parent.Job_DiscountIdApply = null;
             parent.Job_DiscountNameApply = null;
@@ -1881,12 +1752,7 @@ public class AdminServices(
             BackgroundJob.Enqueue(() => emailService.SendEmailAsync(email, subject, content));
 
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error accepting parent job discount request");
-            return Result.Failure<bool>(UserErrors.UserUpdateError);
-        }
+      
     }
 
     // Reject parent job discount request
@@ -1901,8 +1767,7 @@ public class AdminServices(
 
 
 
-        try
-        {
+       
             // delete it from job discount request table
             parent.Job_DiscountIdApply = null;
             parent.Job_DiscountNameApply = null;
@@ -1929,12 +1794,7 @@ public class AdminServices(
             BackgroundJob.Enqueue(() => emailService.SendEmailAsync(email, subject, content));
 
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error rejecting parent job discount request");
-            return Result.Failure<bool>(UserErrors.UserUpdateError);
-        }
+      
     }
 
     // display all job discount 
@@ -1996,16 +1856,10 @@ public class AdminServices(
         }
         // Activate or Deactivate DiscountCode
         discountCode.IsActive = !discountCode.IsActive;
-        try
-        {
+        
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error updating discount code status");
-            return Result.Failure<bool>(DiscountCodeErrors.DiscountCodeUpdateError);
-        }
+       
     }
     // display student in each study level in onlin plan
     public async Task<Result<List<StudyLevelStudentsDto>>> GetStudentsByStudyLevelsInOnlinPlanAsync(CancellationToken cancellationToken = default)
@@ -2159,17 +2013,11 @@ public class AdminServices(
                 student.School_ClassId = schoolClass.Id;
             }
         }
-        try
-        {
+     
 
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(response);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error adding student to school class");
-            return Result.Failure<AddStudentToSchoolClassInOnlinPlanResponse>(StudentErrors.StudentNotSavedError);
-        }
+     
     }
 
     // Add Student to Teacher in plan with PlanId = 3
@@ -2264,16 +2112,10 @@ public class AdminServices(
 
             response.countSuccess++;
         }
-        try
-        {
+     
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(response);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error adding student to teacher's course");
-            return Result.Failure<AddStudentToTeacherInPlanResponse>(StudentErrors.StudentNotSavedError);
-        }
+    
 
     }
 
@@ -2352,16 +2194,10 @@ public class AdminServices(
             otherYear.IsCurrent = false;
         }
 
-        try
-        {
+     
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            // _logger.LogError(ex, "Error updating academic year status");
-            return Result.Failure<bool>(AcademicYearErrors.AcademicYearUpdateError);
-        }
+  
     }
 
     // display all Admins 
@@ -2405,8 +2241,7 @@ public class AdminServices(
         {
             return Result.Failure<bool>(UserErrors.UserNotFoundError);
         }
-        try
-        {
+ 
             // First, delete the Admin record
             _dbContext.Admins.Remove(admin);
             // Then, delete the associated User record
@@ -2420,13 +2255,6 @@ public class AdminServices(
             }
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error deleting admin");
-            return Result.Failure<bool>(UserErrors.UserDeleteError);
-        }
-
 
     }
 

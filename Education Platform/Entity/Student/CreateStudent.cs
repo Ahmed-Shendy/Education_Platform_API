@@ -26,14 +26,11 @@ public class CreateStudent
     public string Gender { get; set; }
     [Required]
     public string Country { get; set; }
-    [Required]
-    public string Governorate { get; set; }
     public string? Phone_Number { get; set; }
     public IFormFile? Last_educational_qualifications { get; set; }
     [Required]
     public IFormFile PhotoPath { get; set; }
-    [Required]
-    public string SSN { get; set; }
+
     [EmailAddress]
     public string Email { get; set; }
     public string Password { get; set; }  
@@ -93,9 +90,9 @@ public class StudentProfile
     public string FullName { get; set; }
 
     public DateOnly BirthDate { get; set; }
-    public string SSN { get; set; } // Social Security Number
+    //public string SSN { get; set; } // Social Security Number
     public string? Country { get; set; }
-    public string? Governorate { get; set; }
+    //public string? Governorate { get; set; }
     public string? Gender { get; set; }
 
     public int? ParentId { get; set; }

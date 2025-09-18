@@ -13,7 +13,7 @@ public class School_ClassServices(ApplicationDbContext applicationDbContext) : I
         var schoolClass = new School_Class
         {
             Name = request.Name,
-            Capacity = request.Capacity ?? null,
+            Capacity = request.Capacity ,
             StudyLevelId = request.StudyLevelId, // Assuming StudyLevelId is part of CreateSchoolClass
         };
         await _dbContext.school_Classes.AddAsync(schoolClass, cancellationToken);
@@ -32,18 +32,17 @@ public class School_ClassServices(ApplicationDbContext applicationDbContext) : I
         }
         // Update properties
         schoolClass.Name = request.Name;
-        schoolClass.Capacity = request.Capacity ?? null;
+        schoolClass.Capacity = request.Capacity ;
         schoolClass.StudyLevelId = request.StudyLevelId; // Assuming StudyLevelId is part of UpdateSchoolClass
-        try
-        {
+    
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-          //  _logger.LogError(ex, "Error updating school class");
-            return Result.Failure<bool>(SchoolClassErrors.SchoolClassUpdateError);
-        }
+        //}
+        //catch (Exception ex)
+        //{
+        //  //  _logger.LogError(ex, "Error updating school class");
+        //    return Result.Failure<bool>(SchoolClassErrors.SchoolClassUpdateError);
+        //}
     }
     // delete School_Class
     public async Task<Result<bool>> DeleteSchoolClassAsync(int id, CancellationToken cancellationToken = default)
@@ -54,17 +53,17 @@ public class School_ClassServices(ApplicationDbContext applicationDbContext) : I
         {
             return Result.Failure<bool>(SchoolClassErrors.SchoolClassNotFoundError);
         }
-        try
-        {
+        //try
+        //{
             _dbContext.school_Classes.Remove(schoolClass);
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            //_logger.LogError(ex, "Error deleting school class");
-            return Result.Failure<bool>(SchoolClassErrors.SchoolClassDeleteError);
-        }
+        //}
+        //catch (Exception ex)
+        //{
+        //    //_logger.LogError(ex, "Error deleting school class");
+        //    return Result.Failure<bool>(SchoolClassErrors.SchoolClassDeleteError);
+        //}
     }
 
     // display all School_Classes

@@ -4,7 +4,7 @@
 public class AcademicScheduleErrors
 {
     public static readonly Error AcademicScheduleNotFoundError =
-        new("academic_schedule.NotFound", "No academic schedule was found with the provided ID", StatusCodes.Status404NotFound);
+        new("academic_schedule.NotFound", "No academic schedule was found ", StatusCodes.Status404NotFound);
     public static readonly Error AcademicScheduleDeleteError =
         new("academic_schedule.DeleteError", "Academic schedule could not be deleted", StatusCodes.Status500InternalServerError);
     public static readonly Error AcademicScheduleUpdateError =
@@ -16,7 +16,7 @@ public class AcademicScheduleErrors
         new("academic_schedule.DayAlreadyExists", "Academic schedule day already exists for the specified date", StatusCodes.Status400BadRequest);
     // add AcademicScheduleDayNotFoundError
     public static readonly Error AcademicScheduleDayNotFoundError =
-        new("academic_schedule.DayNotFound", "No academic schedule day was found with the provided ID", StatusCodes.Status404NotFound);
+        new("academic_schedule.DayNotFound", "No academic schedule day was found ", StatusCodes.Status404NotFound);
     // add AcademicScheduleDayUpdateError
     public static readonly Error AcademicScheduleDayUpdateError =
         new("academic_schedule.DayUpdateError", "Academic schedule day could not be updated", StatusCodes.Status500InternalServerError);
@@ -26,7 +26,7 @@ public class AcademicScheduleErrors
 
     // add AcademicScheduleLectureNotFoundError 
     public static readonly Error AcademicScheduleLectureNotFoundError =
-        new("academic_schedule.LectureNotFound", "No academic schedule lecture was found with the provided ID", StatusCodes.Status404NotFound);
+        new("academic_schedule.LectureNotFound", "No academic schedule lecture was found ", StatusCodes.Status404NotFound);
 
 
 
@@ -37,7 +37,7 @@ public class AcademicScheduleErrors
         new("academic_schedule.InvalidScheduleTime", "The schedule time is invalid or overlaps with existing schedules", StatusCodes.Status400BadRequest);
     // add AcademicScheduleAlreadyActiveError
     public static readonly Error AcademicScheduleAlreadyActiveError =
-        new("academic_schedule.AlreadyActive", "The Lectuer is already active for the specified", StatusCodes.Status400BadRequest);
+        new("academic_schedule.AlreadyActive", "The Lectuer is already active ", StatusCodes.Status400BadRequest);
     // InvalidScheduleDateError
     public static readonly Error InvalidScheduleDateError =
         new("academic_schedule.InvalidScheduleDate", "The schedule date is invalid or overlaps with existing schedules", StatusCodes.Status400BadRequest);

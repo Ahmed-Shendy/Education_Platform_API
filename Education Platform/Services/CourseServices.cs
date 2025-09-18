@@ -58,23 +58,27 @@ public class CourseServices(
 
         var course = request.Adapt<Course>();
         course.AcademicYearId = academicYear.Id; // Assuming AcademicYearId is part of CreateCourse
+
+        // إضافة الكورس أولاً للحصول على ID
+        await _dbContext.Courses.AddAsync(course, cancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken); // حفظ للحصول على ID
+
         // add course to plan 
 
         var coursesPlans = new List<CoursesPlan>();
         foreach (var planId in request.Plans)
         {
-            var plancourse = new CoursesPlan
+            var planCourse = new CoursesPlan
             {
-                Course = course,
-                PlanId = planId  // Assuming PlanId is part of CreateCourse
+                CourseId = course.Id, 
+                PlanId = planId
             };
-            coursesPlans.Add(plancourse);
-
+            coursesPlans.Add(planCourse);
         }
 
-        await _dbContext.Courses.AddAsync(course, cancellationToken);
         await _dbContext.coursesPlans.AddRangeAsync(coursesPlans, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
+
         return Result.Success(true);
     }
     // Course info to update 
@@ -149,20 +153,14 @@ public class CourseServices(
             }
         }
 
-        try
-        {
+       
             if (CoursePlans.Count > 0)
             {
                 await _dbContext.coursesPlans.AddRangeAsync(CoursePlans, cancellationToken);
             }
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error updating course");
-            return Result.Failure<bool>(CourseErrors.CourseUpdateError);
-        }
+      
     }
 
     // Add Course to plan 
@@ -205,17 +203,12 @@ public class CourseServices(
         {
             return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
         }
-        try
-        {
+       
+       
             _dbContext.coursesPlans.Remove(planCourse);
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error deleting course from plan");
-            return Result.Failure<bool>(CourseErrors.CourseDeleteError);
-        }
+      
     }
     // delete Course
     public async Task<Result<bool>> DeleteCourseAsync(int id, CancellationToken cancellationToken = default)
@@ -312,8 +305,6 @@ public class CourseServices(
     public async Task<Result<bool>> CreateCourseDetailAsync(AddCourseDetail request, CancellationToken cancellationToken = default)
     {
 
-
-
         var checkCourse = await _dbContext.Courses.AnyAsync(i => i.Id == request.CourseId, cancellationToken);
         if (!checkCourse)
             return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
@@ -342,13 +333,32 @@ public class CourseServices(
             // تركيب الاسم الجديد
             string FileName = $"{fileNameWithoutExt}_{today}{extension}";
 
-            var cvPath = Path.Combine(_filesPath, FileName);
-            using var cvStream = File.Create(cvPath);
+            var FilePath = Path.Combine(_filesPath, FileName);
+            using var cvStream = File.Create(FilePath);
             await request.SummaryFile.CopyToAsync(cvStream, cancellationToken);
             newCourseDetail.Summary = FileName;
         }
+        // save CartonVideoSummary file
+        if (request.CartonVideoSummaryFile != null && request.CartonVideoSummaryFile.Length > 0)
+        {
+
+
+            // اسم الملف بدون الامتداد + استبدال المسافات
+            string fileNameWithoutExt = Path.GetFileNameWithoutExtension(request.CartonVideoSummaryFile.FileName).Replace(" ", "_");
+            // الامتداد
+            string extension = Path.GetExtension(request.CartonVideoSummaryFile.FileName).ToLower();
+            // التاريخ + الساعة والدقيقة
+            string today = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
+            // تركيب الاسم الجديد
+            string FileName = $"{fileNameWithoutExt}_{today}{extension}";
+
+            var FilePath = Path.Combine(_filesPath, FileName);
+            using var cvStream = File.Create(FilePath);
+            await request.CartonVideoSummaryFile.CopyToAsync(cvStream, cancellationToken);
+            newCourseDetail.CartonVideoSummary = FileName;
+        }
         // save video
-        if (request.videoFile != null)
+        if (request.LectureVideo != null)
         {
             //var fileExtension = Path.GetExtension(request.videoFile!.FileName).ToLowerInvariant();
 
@@ -363,9 +373,12 @@ public class CourseServices(
             //    await request.videoFile.CopyToAsync(stream);
             //}
 
-            newCourseDetail.Video = request.videoFile;
+            newCourseDetail.Video = request.LectureVideo;
 
         }
+        if (request.CartonVideo != null)
+            newCourseDetail.CartonVideo = request.CartonVideo;
+
         await _dbContext.CourseDetails.AddAsync(newCourseDetail, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success(true);
@@ -375,7 +388,8 @@ public class CourseServices(
     public async Task<Result<bool>> UpdateCourseDetailAsync(UpdateCourseDetail request, CancellationToken cancellationToken = default)
     {
 
-        var courseDetail = await _dbContext.CourseDetails.FindAsync(request.Id);
+        var courseDetail = await _dbContext.CourseDetails
+            .FirstOrDefaultAsync(i => i.Id == request.Id);
         if (courseDetail == null)
             return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
 
@@ -413,8 +427,34 @@ public class CourseServices(
             await request.SummaryFile.CopyToAsync(cvStream, cancellationToken);
             courseDetail.Summary = FileName;
         }
+        // Update CartonVideoSummary file if provided
+        if (request.CartonVideoSummaryFile != null && request.CartonVideoSummaryFile.Length > 0)
+        {
+            // Delete old CartonVideoSummary file if exists
+            if (!string.IsNullOrEmpty(courseDetail.CartonVideoSummary))
+            {
+                var SummaryPath = Path.Combine(_filesPath, courseDetail.CartonVideoSummary);
+                if (File.Exists(SummaryPath))
+                {
+                    File.Delete(SummaryPath);
+                }
+            }
+            // save new CartonVideoSummary file
+            // اسم الملف بدون الامتداد + استبدال المسافات
+            string fileNameWithoutExt = Path.GetFileNameWithoutExtension(request.CartonVideoSummaryFile.FileName).Replace(" ", "_");
+            // الامتداد
+            string extension = Path.GetExtension(request.CartonVideoSummaryFile.FileName).ToLower();
+            // التاريخ + الساعة والدقيقة
+            string today = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
+            // تركيب الاسم الجديد
+            string FileName = $"{fileNameWithoutExt}_{today}{extension}";
+            var FilePath = Path.Combine(_filesPath, FileName);
+            using var cvStream = File.Create(FilePath);
+            await request.CartonVideoSummaryFile.CopyToAsync(cvStream, cancellationToken);
+            courseDetail.CartonVideoSummary = FileName;
+        }
         // Update video file if provided
-        if (request.videoFile != null)
+        if (request.LectureVideo != null)
         {
             //// Delete old video file if exists
             //if (!string.IsNullOrEmpty(courseDetail.Video))
@@ -435,107 +475,109 @@ public class CourseServices(
             //{
             //    await request.videoFile.CopyToAsync(stream);
             //}
-            courseDetail.Video = request.videoFile;
+            courseDetail.Video = request.LectureVideo;
         }
+        if (request.CartonVideo != null)
+            courseDetail.CartonVideo = request.CartonVideo;
 
         await _dbContext.SaveChangesAsync(cancellationToken);
         return Result.Success(true);
     }
-    // upload course carton video
-    public async Task<Result<bool>> AddCourseCartonVideoAsync(AddCartoVideo request, CancellationToken cancellationToken = default)
-    {
-        var CheckCourseDetail = await _dbContext.courseCartoon_Videos
-            .SingleOrDefaultAsync(i => i.CourseId == request.CourseId && i.Lecture == request.Lecture, cancellationToken);
-        if (CheckCourseDetail != null)
-            return Result.Failure<bool>(CourseErrors.CourseWithLectureAlreadyExistsError);
-        var course = await _dbContext.Courses
-            .SingleOrDefaultAsync(i => i.Id == request.CourseId, cancellationToken);
-        if (course == null)
-            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
+    //// upload course carton video
+    //public async Task<Result<bool>> AddCourseCartonVideoAsync(AddCartoVideo request, CancellationToken cancellationToken = default)
+    //{
+    //    var CheckCourseDetail = await _dbContext.courseCartoon_Videos
+    //        .SingleOrDefaultAsync(i => i.CourseId == request.CourseId && i.Lecture == request.Lecture, cancellationToken);
+    //    if (CheckCourseDetail != null)
+    //        return Result.Failure<bool>(CourseErrors.CourseWithLectureAlreadyExistsError);
+    //    var course = await _dbContext.Courses
+    //        .SingleOrDefaultAsync(i => i.Id == request.CourseId, cancellationToken);
+    //    if (course == null)
+    //        return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
 
-        var newCartoonVideo = new CourseCartoon_video
-        {
-            CourseId = request.CourseId,
-            Lecture = request.Lecture,
-            Cartoon_video = request.videoFile,
+    //    var newCartoonVideo = new CourseCartoon_video
+    //    {
+    //        CourseId = request.CourseId,
+    //        Lecture = request.Lecture,
+    //        Cartoon_video = request.videoFile,
 
-        };
+    //    };
 
-        // Update video file if provided
-        //if (request.videoFile != null)
-        //{
+    //    // Update video file if provided
+    //    //if (request.videoFile != null)
+    //    //{
 
-        //    var fileExtension = Path.GetExtension(request.videoFile!.FileName).ToLowerInvariant();
-        //    if (!_allowedExtensions.Contains(fileExtension))
-        //        return Result.Failure<bool>(UploadErrors.InvalidFileTypeError);
-        //    var fileName = $"{Guid.NewGuid()}{fileExtension}";
-        //    var filePath = Path.Combine(_videosFolder, fileName);
-        //    using (var stream = new FileStream(filePath, FileMode.Create))
-        //    {
-        //        await request.videoFile.CopyToAsync(stream);
-        //    }
-        //    newCartoonVideo.Cartoon_video = fileName;
-        //}
-        await _dbContext.courseCartoon_Videos.AddAsync(newCartoonVideo, cancellationToken);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        return Result.Success(true);
-    }
-    // Update course cartoon video
-    public async Task<Result<bool>> UpdateCourseCartonVideoAsync(AddCartoVideo request, CancellationToken cancellationToken = default)
-    {
-        var CheckCourseDetail = await _dbContext.courseCartoon_Videos
-            .SingleOrDefaultAsync(i => i.CourseId == request.CourseId && i.Lecture == request.Lecture, cancellationToken);
-        if (CheckCourseDetail == null)
-            return Result.Failure<bool>(CourseErrors.CourseWithLectureAlreadyExistsError);
-        CheckCourseDetail.Cartoon_video = request.videoFile;
+    //    //    var fileExtension = Path.GetExtension(request.videoFile!.FileName).ToLowerInvariant();
+    //    //    if (!_allowedExtensions.Contains(fileExtension))
+    //    //        return Result.Failure<bool>(UploadErrors.InvalidFileTypeError);
+    //    //    var fileName = $"{Guid.NewGuid()}{fileExtension}";
+    //    //    var filePath = Path.Combine(_videosFolder, fileName);
+    //    //    using (var stream = new FileStream(filePath, FileMode.Create))
+    //    //    {
+    //    //        await request.videoFile.CopyToAsync(stream);
+    //    //    }
+    //    //    newCartoonVideo.Cartoon_video = fileName;
+    //    //}
+    //    await _dbContext.courseCartoon_Videos.AddAsync(newCartoonVideo, cancellationToken);
+    //    await _dbContext.SaveChangesAsync(cancellationToken);
+    //    return Result.Success(true);
+    //}
+    //// Update course cartoon video
+    //public async Task<Result<bool>> UpdateCourseCartonVideoAsync(AddCartoVideo request, CancellationToken cancellationToken = default)
+    //{
+    //    var CheckCourseDetail = await _dbContext.courseCartoon_Videos
+    //        .SingleOrDefaultAsync(i => i.CourseId == request.CourseId && i.Lecture == request.Lecture, cancellationToken);
+    //    if (CheckCourseDetail == null)
+    //        return Result.Failure<bool>(CourseErrors.CourseWithLectureAlreadyExistsError);
+    //    CheckCourseDetail.Cartoon_video = request.videoFile;
 
-        // Update video file if provided
-        //if (request.videoFile != null)
-        //{
-        //    // Delete old video file if exists
-        //    if (!string.IsNullOrEmpty(CheckCourseDetail.Cartoon_video))
-        //    {
-        //        var VideoPath = Path.Combine(_videosFolder, CheckCourseDetail.Cartoon_video);
-        //        if (File.Exists(VideoPath))
-        //        {
-        //            File.Delete(VideoPath);
-        //        }
-        //    }
-        //    // save new video file
-        //    var fileExtension = Path.GetExtension(request.videoFile!.FileName).ToLowerInvariant();
-        //    if (!_allowedExtensions.Contains(fileExtension))
-        //        return Result.Failure<bool>(UploadErrors.InvalidFileTypeError);
-        //    var fileName = $"{Guid.NewGuid()}{fileExtension}";
-        //    var filePath = Path.Combine(_videosFolder, fileName);
-        //    using (var stream = new FileStream(filePath, FileMode.Create))
-        //    {
-        //        await request.videoFile.CopyToAsync(stream);
-        //    }
-        //    CheckCourseDetail.Cartoon_video = fileName;
-        //}
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        return Result.Success(true);
-    }
-    // delete course cartoon video
-    public async Task<Result<bool>> DeleteCourseCartonVideoAsync(int CourseId, int Lec, CancellationToken cancellationToken = default)
-    {
-        var CheckCourseDetail = await _dbContext.courseCartoon_Videos
-             .SingleOrDefaultAsync(i => i.CourseId == CourseId && i.Lecture == Lec, cancellationToken);
-        if (CheckCourseDetail == null)
-            return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
-        // Delete cartoon video if exists 
-        //if (!string.IsNullOrEmpty(CheckCourseDetail.Cartoon_video))
-        //{
-        //    var VideoPath = Path.Combine(_videosFolder, CheckCourseDetail.Cartoon_video);
-        //    if (File.Exists(VideoPath))
-        //    {
-        //        File.Delete(VideoPath);
-        //    }
-        //}
-        _dbContext.courseCartoon_Videos.Remove(CheckCourseDetail);
-        await _dbContext.SaveChangesAsync(cancellationToken);
-        return Result.Success(true);
-    }
+    //    // Update video file if provided
+    //    //if (request.videoFile != null)
+    //    //{
+    //    //    // Delete old video file if exists
+    //    //    if (!string.IsNullOrEmpty(CheckCourseDetail.Cartoon_video))
+    //    //    {
+    //    //        var VideoPath = Path.Combine(_videosFolder, CheckCourseDetail.Cartoon_video);
+    //    //        if (File.Exists(VideoPath))
+    //    //        {
+    //    //            File.Delete(VideoPath);
+    //    //        }
+    //    //    }
+    //    //    // save new video file
+    //    //    var fileExtension = Path.GetExtension(request.videoFile!.FileName).ToLowerInvariant();
+    //    //    if (!_allowedExtensions.Contains(fileExtension))
+    //    //        return Result.Failure<bool>(UploadErrors.InvalidFileTypeError);
+    //    //    var fileName = $"{Guid.NewGuid()}{fileExtension}";
+    //    //    var filePath = Path.Combine(_videosFolder, fileName);
+    //    //    using (var stream = new FileStream(filePath, FileMode.Create))
+    //    //    {
+    //    //        await request.videoFile.CopyToAsync(stream);
+    //    //    }
+    //    //    CheckCourseDetail.Cartoon_video = fileName;
+    //    //}
+    //    await _dbContext.SaveChangesAsync(cancellationToken);
+    //    return Result.Success(true);
+    //}
+    //// delete course cartoon video
+    //public async Task<Result<bool>> DeleteCourseCartonVideoAsync(int CourseId, int Lec, CancellationToken cancellationToken = default)
+    //{
+    //    var CheckCourseDetail = await _dbContext.courseCartoon_Videos
+    //         .SingleOrDefaultAsync(i => i.CourseId == CourseId && i.Lecture == Lec, cancellationToken);
+    //    if (CheckCourseDetail == null)
+    //        return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
+    //    // Delete cartoon video if exists 
+    //    //if (!string.IsNullOrEmpty(CheckCourseDetail.Cartoon_video))
+    //    //{
+    //    //    var VideoPath = Path.Combine(_videosFolder, CheckCourseDetail.Cartoon_video);
+    //    //    if (File.Exists(VideoPath))
+    //    //    {
+    //    //        File.Delete(VideoPath);
+    //    //    }
+    //    //}
+    //    _dbContext.courseCartoon_Videos.Remove(CheckCourseDetail);
+    //    await _dbContext.SaveChangesAsync(cancellationToken);
+    //    return Result.Success(true);
+    //}
 
     // get course Lectures by courseId 
     public async Task<List<Display_CourseLecture>> GetCourseLecturesAsync(int courseId, CancellationToken cancellationToken = default)
@@ -549,9 +591,9 @@ public class CourseServices(
         //    .SingleOrDefaultAsync(t => t.teaherAndSchoolClasses.Any(j => j.School_ClassId == classId) &&
         //                               t.TeacherCourses.Any(c => c.CourseId == courseId));
 
-        var Course = await _dbContext.TeacherCourses
-            .Include(i => i.Teacher).ThenInclude(i => i.User)
-            .FirstOrDefaultAsync(i => i.CourseId == courseId, cancellationToken);
+        //var Course = await _dbContext.TeacherCourses
+        //    .Include(i => i.Teacher).ThenInclude(i => i.User)
+        //    .FirstOrDefaultAsync(i => i.CourseId == courseId, cancellationToken);
 
 
 
@@ -559,7 +601,7 @@ public class CourseServices(
         var request = httpContextAccessor.HttpContext?.Request;
 
         var courseDetails = await _dbContext.CourseDetails
-            .Include(i => i.Course).ThenInclude(c => c.courseCartoon_Videos)
+            .Include(i => i.Course)
             .AsNoTracking()
             .Where(i => i.CourseId == courseId)
             .Select(i => new Display_CourseLecture
@@ -567,12 +609,13 @@ public class CourseServices(
                 Id = i.Id,
                 CourseId = i.CourseId,
                 CourseName = i.Course.Name,
-                TeacherName = Course != null ? $"{Course.Teacher.User.FirstName} {Course.Teacher.User.SecondName} {(Course.Teacher.User.ThirdName != null ? Course.Teacher.User.ThirdName : string.Empty)}".Trim() : null,
+               // TeacherName = Course != null ? $"{Course.Teacher.User.FirstName} {Course.Teacher.User.SecondName} {(Course.Teacher.User.ThirdName != null ? Course.Teacher.User.ThirdName : string.Empty)}".Trim() : null,
                 Lecture = i.Lecture,
                 LectureVideo = i.Video,
-                LectureCartonVideo = i.Course.courseCartoon_Videos.FirstOrDefault(c => c.Lecture == i.Lecture) != null ? i.Course.courseCartoon_Videos.FirstOrDefault(c => c.Lecture == i.Lecture)!.Cartoon_video : null,
+                LectureCartonVideo = i.CartonVideo ,
                 //  $"{request!.Scheme}://{request.Host}/GetStaticFiles/videos/{i.Course.courseCartoon_Videos.FirstOrDefault(c => c.Lecture == i.Lecture)!.Cartoon_video}" : null,
                 SummaryFile = i.Summary != null ? $"{request!.Scheme}://{request.Host}/files/{i.Summary}" : null,
+                CartonVideoSummaryFile = i.CartonVideoSummary != null ? $"{request!.Scheme}://{request.Host}/files/{i.CartonVideoSummary}" : null,
 
             })//.DistinctBy(i => i.Lecture)
             .OrderBy(l => l.Lecture)
@@ -606,38 +649,38 @@ public class CourseServices(
         return Result.Success(courseDetail);
 
     }
-    // Display all lectures and cartoon videos by courseId
-    public async Task<Result<CourseVideosDisplayDto>> GetAllLecturesAndCartoonVideosByCourseIdAsync(int courseId, CancellationToken cancellationToken = default)
-    {
-        //  var request = httpContextAccessor.HttpContext?.Request;
+    //// Display all lectures and cartoon videos by courseId
+    //public async Task<Result<CourseVideosDisplayDto>> GetAllLecturesAndCartoonVideosByCourseIdAsync(int courseId, CancellationToken cancellationToken = default)
+    //{
+    //    //  var request = httpContextAccessor.HttpContext?.Request;
 
-        var course = await _dbContext.Courses
-            //.Include(c => c.CourseDetails)
-            .Include(c => c.courseCartoon_Videos)
-            .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == courseId, cancellationToken);
+    //    var course = await _dbContext.Courses
+    //        //.Include(c => c.CourseDetails)
+    //        .Include(c => c.courseCartoon_Videos)
+    //        .AsNoTracking()
+    //        .FirstOrDefaultAsync(c => c.Id == courseId, cancellationToken);
 
-        if (course == null)
-            return Result.Failure<CourseVideosDisplayDto>(CourseErrors.CourseNotFoundError);
+    //    if (course == null)
+    //        return Result.Failure<CourseVideosDisplayDto>(CourseErrors.CourseNotFoundError);
 
-        var result = new CourseVideosDisplayDto
-        {
-            CourseId = course.Id,
-            CourseName = course.Name,
-            // Lectures = course.courseCartoon_Videos.Select(c => c.Lecture).Order().ToList()
-            Lectures = course.courseCartoon_Videos.Select(c => new CoursesLecsturesDto
-            {
-                Lecture = c.Lecture,
-                videoName = c.Cartoon_video,
-            })
-            .OrderBy(x => x.Lecture) // الترتيب حسب Lecture
-            .ToList()
+    //    var result = new CourseVideosDisplayDto
+    //    {
+    //        CourseId = course.Id,
+    //        CourseName = course.Name,
+    //        // Lectures = course.courseCartoon_Videos.Select(c => c.Lecture).Order().ToList()
+    //        Lectures = course.courseCartoon_Videos.Select(c => new CoursesLecsturesDto
+    //        {
+    //            Lecture = c.Lecture,
+    //            videoName = c.Cartoon_video,
+    //        })
+    //        .OrderBy(x => x.Lecture) // الترتيب حسب Lecture
+    //        .ToList()
 
-        };
+    //    };
 
 
-        return Result.Success(result);
-    }
+    //    return Result.Success(result);
+    //}
 
     // get lec video by courseId and lecture
     //public async Task<Result<FileStreamResult>> GetVideoStream(int CourseDetailId, CancellationToken cancellationToken = default)
@@ -775,6 +818,8 @@ public class CourseServices(
         if (request.PlanId == 2)
             return Result.Failure<Display_CourseForPlan>(PlanErrors.PlanNotFoundError); // If the plan is offline, return an error
 
+
+
         var student = await _dbContext.Students
             .Include(i => i.StudentCourses)
             .Include(i => i.User)
@@ -788,6 +833,14 @@ public class CourseServices(
             return Result.Failure<Display_CourseForPlan>(StudentErrors.StudentStudyLevelNotFoundError);
         if (student.SemesterId == null)
             return Result.Failure<Display_CourseForPlan>(StudentErrors.StudentSemesterNotFoundError);
+
+        var returnPrice = new Display_CourseForPlan(); // Initialize the returnPrice object
+      
+        //returnPrice.IsCanEnrolle = true; // default value
+
+        //// if the student is already enrolled in a different plan and has paid, they cannot enroll in another plan
+        //if (student.PlanId != null && student.IsPayed == true && student.PlanId != request.PlanId)
+        //    returnPrice.IsCanEnrolle = false; 
 
 
         var plan = await _dbContext.Plans
@@ -804,17 +857,31 @@ public class CourseServices(
             return Result.Failure<Display_CourseForPlan>(PlanErrors.StudyLevelNotFoundError);
 
 
-        var returnPrice = new Display_CourseForPlan(); // Initialize the returnPrice object
+        
         returnPrice.PlanName = plan.Name;
         returnPrice.studentName = $"{student.User.FirstName} {student.User.SecondName} {(student.User.ThirdName != null ? student.User.ThirdName : string.Empty)}".Trim();
         returnPrice.StudyLevel = student.StudyLevel!.Level;
         returnPrice.semesterName = student.Semester!.Name;
 
+        //if (student.ScheduleTimeId == null)
+        //    returnPrice.IsHaveSchedulId = null ;
+        //else
+        //    returnPrice.IsHaveSchedulId = student.ScheduleTimeId;
+
+        // استخرج الـ CourseIds اللي الطالب مسجلها
+        var enrolledCourseIds = student.StudentCourses
+                                       ?.Select(sc => sc.CourseId)
+                                       .ToList() ?? new List<int>();
 
         // Get courses that match the student's plan and study level or offline plan
         if (request.PlanId == 3)// Online plan courses
         {
+            bool IsInthisPlan = false;
+            if (student.PlanId != null && student.PlanId == 3)
+                IsInthisPlan = true;
+
             returnPrice.courses = await _dbContext.Courses
+           .AsNoTracking()
            .Include(c => c.StudyLevel)
            .Include(i => i.AcademicYear)
            .Include(i => i.CoursesPlans)
@@ -827,26 +894,33 @@ public class CourseServices(
                courseId = i.Id,
                courseName = i.Name,
                oldPrice = i.Price,
+               IsEnrolled = IsInthisPlan == true ? enrolledCourseIds.Contains(i.Id) : false ,
                finalPrice = i.Price - (i.Price * i.DiscountPercentage),
 
            })
-           .AsNoTracking()
            .ToListAsync(cancellationToken);
         }
         else if (request.PlanId == 1) // Offline plan
         {
+            bool IsInthisPlan = false;
+            if (student.PlanId != null && student.PlanId == 1)
+                IsInthisPlan = true;
+
             returnPrice.courses = await _dbContext.Courses
+           .AsNoTracking()
            .Include(c => c.StudyLevel)
-           .Include(i => i.CoursesPlans)//.ThenInclude(c => c.Plan
+           .Include(i => i.CoursesPlans)
+           .Include(i => i.AcademicYear)
            .Include(i => i.Semester)
            .Where(c => c.CoursesPlans.Any(cp => cp.PlanId == request.PlanId) &&
            c.StudyLevelId == student.StudyLevelId && c.SemesterId == student.SemesterId
-              )
+           && c.AcademicYear!.IsCurrent == true)
            .Select(i => new coursePrice
            {
                courseId = i.Id,
                courseName = i.Name,
                oldPrice = i.OfflinePrice,
+               IsEnrolled = IsInthisPlan == true ? enrolledCourseIds.Contains(i.Id) : false,
                finalPrice = i.OfflinePrice - (i.OfflinePrice * i.OfflineDiscountPercentage),
            })
            .AsNoTracking()
@@ -859,13 +933,13 @@ public class CourseServices(
 
         // check if the student is already enrolled in the courses
 
-        if (student.StudentCourses.Any())
-        {
-            var enrolledCourseIds = student.StudentCourses.Select(sc => sc.CourseId).ToList();
-            returnPrice.courses = returnPrice.courses
-                .Where(course => !enrolledCourseIds.Contains(course.courseId))
-                .ToList();
-        }
+        //if (student.StudentCourses.Any())
+        //{
+        //    var enrolledCourseIds = student.StudentCourses.Select(sc => sc.CourseId).ToList();
+        //    returnPrice.courses = returnPrice.courses
+        //        .Where(course => !enrolledCourseIds.Contains(course.courseId))
+        //        .ToList();
+        //}
 
         return Result.Success(returnPrice);
     }
@@ -1025,6 +1099,7 @@ public class CourseServices(
         var student = await _dbContext.Students
             .Include(s => s.User)
             .Include(s => s.StudyLevel)
+            .Include(s => s.StudentCourses)
             .SingleOrDefaultAsync(s => s.Id == request.studentId && s.User.EmailConfirmed, cancellationToken);
         if (student == null)
         {
@@ -1051,13 +1126,13 @@ public class CourseServices(
         //    return Result.Failure<bool>(CourseErrors.CourseNotInStudentStudyLevel);
         //}
         // Check if the student is already enrolled in the plan 
-        if (student.IsPayed == true && request.PlanId == student.PlanId)
-            return Result.Failure<bool>(StudentErrors.StudentAlreadyEnrolledInPlanError);
+        //if (student.IsPayed == true && request.PlanId == student.PlanId)
+        //    return Result.Failure<bool>(StudentErrors.StudentAlreadyEnrolledInPlanError);
 
 
         student.PlanId = request.PlanId;
         student.IsPayed = true; // Assuming the student has paid for the course
-        if (request.PlanId == 3) // Online plan courses only
+        if (request.PlanId == 3 ) // Online plan courses only
         {
             student.ScheduleTimeId = request.schedulTimeId;
         }
@@ -1098,18 +1173,15 @@ public class CourseServices(
                 {
                     Name = $"Class_{student.StudyLevel.Level}/{classNumber}",
                     StudyLevelId = student.StudyLevelId,
-                    CurrentStudent = 0,
                     Capacity = student.StudyLevel.MaxStudntNumber
                 };
 
-                student.school_Class = newClass;
-                newClass.CurrentStudent++;
+                //student.school_Class = newClass;
                 await _dbContext.school_Classes.AddAsync(newClass, cancellationToken);
-
+                student.School_ClassId = newClass.Id;
             }
             else
             {
-                schoolClass.CurrentStudent = schoolClass.Students.Count() + 1;
                 student.School_ClassId = schoolClass.Id;
             }
         }
@@ -1317,6 +1389,41 @@ public class CourseServices(
         }).DistinctBy(i => i.Lecture).OrderBy(l => l.Lecture).ToList();
 
         return result;
+    }
+
+    // Get courseDetailId for first lecture in all levels
+    public async Task<Result<int>> GetFirstLectureCourseDetailIdAsync(bool isprim, CancellationToken cancellationToken = default)
+    {
+        if (isprim == true)
+        {
+
+
+            var course = await _dbContext.Courses
+                .AsNoTracking()
+                .Include(i => i.CourseDetails)
+                .Include(i => i.StudyLevel)
+                .FirstOrDefaultAsync(c => c.Name == "Math" && c.StudyLevel.Level == "Pr-2" && c.SemesterId == 1, cancellationToken);
+             
+            if (course == null || !course.CourseDetails.Any())
+                return Result.Failure<int>(CourseErrors.CourseNotFoundError);
+            var firstLecture = course.CourseDetails.FirstOrDefault( i => i.Lecture == 1).Id;
+
+            return Result.Success(firstLecture);
+        }
+        else
+        {
+            var course = await _dbContext.Courses
+                .AsNoTracking()
+                .Include(i => i.CourseDetails)
+                .Include(i => i.StudyLevel)
+                .FirstOrDefaultAsync(c => c.Name == "Arabic" && c.StudyLevel.Level == "Kg-2" && c.SemesterId == 1, cancellationToken);
+
+            if (course == null || !course.CourseDetails.Any())
+                return Result.Failure<int>(CourseErrors.CourseNotFoundError);
+            var firstLecture = course.CourseDetails.FirstOrDefault(i => i.Lecture == 1).Id;
+
+            return Result.Success(firstLecture);
+        }
     }
 
     private string GetContentType(string fileName)

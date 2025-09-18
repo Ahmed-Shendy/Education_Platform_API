@@ -13,10 +13,10 @@ public class updateStudentApplicationFormValidation : AbstractValidator<updateSt
     {
 
 
-        RuleFor(x => x.SSN)
-          .NotEmpty().WithMessage("SSN is required.")
-          .Length(14).WithMessage("SSN must be exactly 14 digits.")
-          .Matches(@"^\d{14}$").WithMessage("SSN must contain only digits.");
+        //RuleFor(x => x.SSN)
+        //  .NotEmpty().WithMessage("SSN is required.")
+        //  .Length(14).WithMessage("SSN must be exactly 14 digits.")
+        //  .Matches(@"^\d{14}$").WithMessage("SSN must contain only digits.");
 
 
         RuleFor(x => x.Email)

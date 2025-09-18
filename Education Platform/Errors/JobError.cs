@@ -4,7 +4,7 @@
 public class JobError
 {
     public static readonly Error JobNotFoundError =
-        new("job.NotFound", "No job was found with the provided ID", StatusCodes.Status404NotFound);
+        new("job.NotFound", "No job was found ", StatusCodes.Status404NotFound);
 
     public static readonly Error JobDiscountRequestNotFound =
         new("job.DiscountRequestNotFound", "No job discount request was found for the provided parent", StatusCodes.Status404NotFound);

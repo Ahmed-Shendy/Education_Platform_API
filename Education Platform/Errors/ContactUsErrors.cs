@@ -4,7 +4,7 @@
 public class ContactUsErrors
 {
     public static readonly Error ContactUsNotFoundError =
-        new("contact_us.NotFound", "No contact us entry was found with the provided ID", StatusCodes.Status404NotFound);
+        new("contact_us.NotFound", "No contact us entry was found ", StatusCodes.Status404NotFound);
     public static readonly Error ContactUsDeleteError =
         new("contact_us.DeleteError", "Contact us entry could not be deleted", StatusCodes.Status500InternalServerError);
     public static readonly Error ContactUsUpdateError =

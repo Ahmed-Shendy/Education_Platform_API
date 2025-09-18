@@ -53,7 +53,7 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
 
     // Junction tables
 
-    public DbSet<CourseCartoon_video> courseCartoon_Videos { get; set; }
+    //public DbSet<CourseCartoon_video> courseCartoon_Videos { get; set; }
 
 
     public DbSet<StudentAttendance> studentAttendances { get; set; }

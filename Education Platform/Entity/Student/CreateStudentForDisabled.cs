@@ -22,8 +22,7 @@ public class CreateStudentForDisabled
 
     [Required]
     public string Country { get; set; }
-    [Required]
-    public string Governorate { get; set; }
+
     public string Phone_Number { get; set; }
     public IFormFile? Last_educational_qualifications { get; set; }
     public IFormFile Medical_reports { get; set; }
@@ -34,8 +33,7 @@ public class CreateStudentForDisabled
     // public string ParentAddress { get; set; }
     [Required]
     public IFormFile? PhotoPath { get; set; }
-    [Required]
-    public string SSN { get; set; }
+
     [EmailAddress]
     public string Email { get; set; }
     public string Password { get; set; }  

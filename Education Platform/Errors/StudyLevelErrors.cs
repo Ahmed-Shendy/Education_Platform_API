@@ -4,7 +4,7 @@
 public class StudyLevelErrors
 {
     public static readonly Error StudyLevelNotFoundError =
-        new("study_level.NotFound", "No study level was found with the provided ID", StatusCodes.Status404NotFound);
+        new("study_level.NotFound", "No study level was found ", StatusCodes.Status404NotFound);
     public static readonly Error StudyLevelDeleteError =
         new("study_level.DeleteError", "Study level could not be deleted", StatusCodes.Status500InternalServerError);
     public static readonly Error StudyLevelUpdateError =
@@ -14,7 +14,7 @@ public class StudyLevelErrors
     // add NoStudyLevelsFoundError
     public static readonly Error NoStudyLevelsFoundError =
         new("study_level.NoStudyLevelsFound", "No study levels were found", StatusCodes.Status404NotFound);
-    // add StudyLevelUpdateErrorBecauseClassCapacityLessThanCurrentStudents
+
     public static readonly Error StudyLevelUpdateErrorBecauseClassCapacityLessThanCurrentStudents =
         new("study_level.UpdateError.ClassCapacity", "Study level could not be updated because class capacity is less than current students", StatusCodes.Status400BadRequest);
 

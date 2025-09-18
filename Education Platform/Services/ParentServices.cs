@@ -163,8 +163,8 @@ public class ParentServices(
             FirstName = parent.User.FirstName,
             SecondName = parent.User.SecondName,
             ThirdName = parent.User.ThirdName ?? null,
-            Country = parent.User.Country,
-            Governorate = parent.User.Governorate,
+            //Country = parent.User.Country,
+            //Governorate = parent.User.Governorate,
             Email = parent.User.Email,
             Password = parent.User.Password,
             WhatsApp_number = parent.WhatsApp_number,
@@ -234,8 +234,8 @@ public class ParentServices(
         parent.User.FirstName = request.FirstName;
         parent.User.SecondName = request.SecondName;
         parent.User.ThirdName = request.ThirdName ?? null ;
-        parent.User.Country = request.Country;
-        parent.User.Governorate = request.Governorate;
+        //parent.User.Country = request.Country;
+        //parent.User.Governorate = request.Governorate;
 
 
         // Update phones
@@ -298,16 +298,10 @@ public class ParentServices(
             }
         }
 
-        try
-        {
+      
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error updating parent");
-            return Result.Failure<bool>(UserErrors.UserUpdateError);
-        }
+    
 
     }
 
@@ -322,8 +316,7 @@ public class ParentServices(
             return Result.Failure<bool>(UserErrors.UserNotFoundError);
         }
     
-        try
-        {
+        
             // Delete parent first to avoid reference issues
             _dbContext.Parents.Remove(parent);
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -340,12 +333,8 @@ public class ParentServices(
             }
 
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error deleting parent");
-            return Result.Failure<bool>(UserErrors.UserDeleteError);
-        }
+        
+     
     }
 
    
@@ -369,6 +358,7 @@ public class ParentServices(
             .AsNoTracking()
              .Include(s => s.User)
             .Include(s => s.Stage)
+            .Include(s => s.Plan)
             .Include(s => s.StudyLevel)
             .Where(s => s.ParentId == parent.Id && s.User.EmailConfirmed ).ToListAsync(cancellationToken);
         // Create ParentProfile object
@@ -393,7 +383,8 @@ public class ParentServices(
             Id = s.Id,
             Name = $"{s.User!.FirstName} {s.User.SecondName} {(s.User.ThirdName != null ? s.User.ThirdName : string.Empty)}".Trim(),
             Stage = s.Stage!.Name ?? null!,
-            
+            IsPayed = s.IsPayed ,
+            plan = s.PlanId != null ? s.Plan!.Name : null,
             Study_Level = s.StudyLevel!.Level ?? null,
             Photo = string.IsNullOrEmpty(s.User.Photo) ? null
                     : $"{httpContextAccessor.HttpContext?.Request.Scheme}://{httpContextAccessor.HttpContext?.Request.Host}/images/{s.User.Photo}",
@@ -434,8 +425,7 @@ public class ParentServices(
 
 
         // Ensure the images directory exists
-        try
-        {
+        
             // save file to the files directory
 
             // اسم الملف بدون الامتداد + استبدال المسافات
@@ -458,13 +448,7 @@ public class ParentServices(
 
             await _dbContext.SaveChangesAsync(cancellationToken);
             return Result.Success();
-        }
-        catch (Exception ex)
-        {
-           
-            //_logger.LogError(ex, "Error uploading parent proof of employment file");
-            return Result.Failure(UserErrors.FileUploadError);
-        }
+   
     }
     // display parent children
     public async Task<Result<List<ParentStudent>>> GetParentChildrenAsync(int parentId, CancellationToken cancellationToken = default)

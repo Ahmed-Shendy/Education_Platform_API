@@ -13,13 +13,13 @@ public class CreateParent
     public string SecondName { get; set; }
     public string? ThirdName { get; set; }
 
-    [Required]
-    public string SSN { get; set; }
+    //[Required]
+    //public string SSN { get; set; }
 
-    [Required]
-    public string Country { get; set; }
-    [Required]
-    public string Governorate { get; set; }
+    //[Required]
+    //public string Country { get; set; }
+    //[Required]
+    //public string Governorate { get; set; }
 
     [Required]
     [EmailAddress]
@@ -41,9 +41,9 @@ public class ParentProfile
     public string Email { get; set; }
     public string Password { get; set; }
     public DateOnly? BirthDate { get; set; }
-    public string SSN { get; set; } // Social Security Number
-    public string? Country { get; set; }
-    public string? Governorate { get; set; }
+    //public string SSN { get; set; } // Social Security Number
+    //public string? Country { get; set; }
+    //public string? Governorate { get; set; }
     public string WhatsApp_number { get; set; }
 
     //public decimal? Discount { get; set; }

@@ -11,7 +11,7 @@ public class User : IdentityUser
     public string? ThirdName { get; set; }
 
     public DateOnly? BirthDate { get; set; }
-    public string SSN { get; set; } // Social Security Number
+    public string? SSN { get; set; } // Social Security Number
     public string? Country { get; set; }
     public string? Governorate { get; set; }
     public string? Photo { get; set; }

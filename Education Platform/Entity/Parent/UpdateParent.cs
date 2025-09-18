@@ -11,14 +11,14 @@ public class UpdateParent
     [Required]
     public string SecondName { get; set; }
     public string? ThirdName { get; set; }
-    [Required]
-    public string Country { get; set; }
+    //[Required]
+    //public string Country { get; set; }
     [Required]
     public string WhatsApp_number { get; set; }
 
-    [Required]
+    //[Required]
 
-    public string Governorate { get; set; }
+    //public string Governorate { get; set; }
 
     [Required]
     [EmailAddress]
@@ -39,9 +39,9 @@ public class ParentInfo
     public string SecondName { get; set; }
     public string? ThirdName { get; set; }
  
-    public string Country { get; set; }
+    //public string Country { get; set; }
 
-    public string Governorate { get; set; }
+    //public string Governorate { get; set; }
 
     public string Email { get; set; }
 

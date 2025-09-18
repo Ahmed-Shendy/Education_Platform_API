@@ -41,10 +41,9 @@ public class TeacherErrors
     // add TeacherDeleteFromCourseError
     public static readonly Error TeacherDeleteFromCourseError =
         new("teacher.DeleteFromCourse", "Teacher cannot be removed from this course", StatusCodes.Status400BadRequest);
-
     // add LectureLinkNotFoundError
     public static readonly Error LectureLinkNotFoundError =
-        new("lectureLink.NotFound", "No lecture link was found with this id", StatusCodes.Status404NotFound);
+        new("lectureLink.NotFound", "No lecture link was found ", StatusCodes.Status404NotFound);
     // add TeacherNotFoundError
     public static readonly Error TeacherEmailAlreadyExistsError =
         new("teacher.EmailAlreadyExists", "A teacher with this email already exists", StatusCodes.Status400BadRequest);

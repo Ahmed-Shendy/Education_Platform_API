@@ -195,8 +195,8 @@ The JSON object must have this exact structure:
                 Content = httpContent
             };
 
-            try
-            {
+            //try
+            //{
                 var response = await _httpClient.SendAsync(request);
 
                 if (response.IsSuccessStatusCode)
@@ -211,11 +211,11 @@ The JSON object must have this exact structure:
                     var errorContent = await response.Content.ReadAsStringAsync();
                     return new ChatMessage { Role = "bot", Content = $"Error: {response.StatusCode} - {errorContent}" };
                 }
-            }
-            catch (Exception ex)
-            {
-                return new ChatMessage { Role = "bot", Content = $"Network or parsing error: {ex.Message}" };
-            }
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        return new ChatMessage { Role = "bot", Content = $"Network or parsing error: {ex.Message}" };
+        //    }
         }
     }
 }

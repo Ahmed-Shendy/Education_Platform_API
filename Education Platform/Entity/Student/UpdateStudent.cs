@@ -27,8 +27,8 @@ public class StudentInfo
     public string? ThirdName { get; set; }
     [Required]
     public string Country { get; set; }
-    [Required]
-    public string Governorate { get; set; }
+    //[Required]
+    //public string Governorate { get; set; }
     public string? Photo { get; set; }
 
     [EmailAddress]

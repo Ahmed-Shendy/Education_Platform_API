@@ -30,7 +30,8 @@ public class Course
 
     public ICollection<CoursesPlan> CoursesPlans { get; set; } = new List<CoursesPlan>();
     public ICollection<CourseDetail> CourseDetails { get; set; } = new List<CourseDetail>();
-    public ICollection<CourseCartoon_video> courseCartoon_Videos { get; set; } = [];
+
+  //  public ICollection<CourseCartoon_video> courseCartoon_Videos { get; set; } = [];
 
     public ICollection<TeacherCourse> TeacherCourses { get; set; } = new List<TeacherCourse>();
     public ICollection<ScheduleTeacherCourse> ScheduleTeacherCourses { get; set; } = new List<ScheduleTeacherCourse>();

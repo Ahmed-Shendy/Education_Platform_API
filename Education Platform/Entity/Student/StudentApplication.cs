@@ -9,6 +9,8 @@ public class StudentApplication
     public string? Photo { get; set; }
     public string? Stage { get; set; }
     public string? Study_Level { get; set; }
+    public string? plan { get; set; }
+    public bool? IsPayed  { get; set; } = false; // Indicates if the student has paid their fees
 }
 
 

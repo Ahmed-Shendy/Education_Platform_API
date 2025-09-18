@@ -6,7 +6,7 @@ public class UserErrors
 {
 
     public static readonly Error UserNotFoundError =
-        new("user.NotFound", "No user was found with the provided ID", StatusCodes.Status404NotFound);
+        new("user.NotFound", "No user was found ", StatusCodes.Status404NotFound);
     
 
     public static readonly Error UserDeleteError =
@@ -23,13 +23,13 @@ public class UserErrors
       new("User.EmailUnque", "Email must unique", StatusCodes.Status400BadRequest);
   
     public static readonly Error NotDeletedError =
-        new("user.DeleteError", "User could not be deleted", StatusCodes.Status500InternalServerError);
+        new("user.DeleteError", Description: "User could not be deleted", StatusCodes.Status500InternalServerError);
 
     public static readonly Error UserUpdateError =
-        new("user.UpdateError", "User could not be updated", StatusCodes.Status500InternalServerError);
+        new("user.UpdateError", Description: "User could not be updated", StatusCodes.Status500InternalServerError);
 
     public static readonly Error PhotoUploadError =
-        new("user.PhotoUploadError", "Error uploading photo", StatusCodes.Status500InternalServerError);
+        new("user.PhotoUploadError", Description: "Error uploading photo", StatusCodes.Status500InternalServerError);
 
     public static readonly Error SSNUniqueError =
         new("user.SSNUniqueError", "SSN must be unique", StatusCodes.Status400BadRequest);
@@ -45,7 +45,7 @@ public class UserErrors
 
 
     public static readonly Error InvalidToken =
-       new("User.InvalidToken", "Token is not Right", StatusCodes.Status404NotFound);
+       new("user.InvalidToken", " حدث خطاء اعد التسجيل مره اخري", StatusCodes.Status404NotFound);
 
     public static readonly Error EmailNotConfirmed =
        new("User.EmailNotConfirmed", "your Email Not Confirmed From Admin", StatusCodes.Status404NotFound);

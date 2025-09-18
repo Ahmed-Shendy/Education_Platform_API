@@ -220,23 +220,6 @@ namespace Education_Platform.Migrations
                     b.ToTable("Courses");
                 });
 
-            modelBuilder.Entity("Education_Platform.Models.CourseCartoon_video", b =>
-                {
-                    b.Property<int>("CourseId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Lecture")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Cartoon_video")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("CourseId", "Lecture");
-
-                    b.ToTable("courseCartoon_Videos");
-                });
-
             modelBuilder.Entity("Education_Platform.Models.CourseDetail", b =>
                 {
                     b.Property<int>("Id")
@@ -244,6 +227,12 @@ namespace Education_Platform.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CartonVideo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CartonVideoSummary")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("CourseId")
                         .HasColumnType("int");
@@ -650,11 +639,6 @@ namespace Education_Platform.Migrations
                     b.Property<int?>("Capacity")
                         .HasColumnType("int");
 
-                    b.Property<int>("CurrentStudent")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(0);
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -1042,7 +1026,6 @@ namespace Education_Platform.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("SSN")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("SecondName")
@@ -1389,17 +1372,6 @@ namespace Education_Platform.Migrations
                     b.Navigation("Stage");
 
                     b.Navigation("StudyLevel");
-                });
-
-            modelBuilder.Entity("Education_Platform.Models.CourseCartoon_video", b =>
-                {
-                    b.HasOne("Education_Platform.Models.Course", "Course")
-                        .WithMany("courseCartoon_Videos")
-                        .HasForeignKey("CourseId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Course");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.CourseDetail", b =>
@@ -1849,8 +1821,6 @@ namespace Education_Platform.Migrations
                     b.Navigation("StudentCourses");
 
                     b.Navigation("TeacherCourses");
-
-                    b.Navigation("courseCartoon_Videos");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.Job_Discount", b =>

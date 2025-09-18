@@ -126,7 +126,8 @@ public class StudentServices  (
                     logger.LogError(ex, "Error uploading user photo");
                     // Clean up user if photo upload fails
                     await _userManager.DeleteAsync(user);
-                    return Result.Failure<bool>(UserErrors.PhotoUploadError);
+                    // to save Exception in database
+                    throw new Exception("Error uploading user photo", ex);
                 }
                
             }
@@ -263,7 +264,8 @@ public class StudentServices  (
                     logger.LogError(ex, "Error uploading user photo");
                     // Clean up user if photo upload fails
                     await _userManager.DeleteAsync(user);
-                    return Result.Failure<bool>(UserErrors.PhotoUploadError);
+                    // to save Exception in database
+                    throw new Exception("Error uploading user photo", ex);
                 }
             }
             //save last_educational_qualifications
@@ -636,8 +638,7 @@ public class StudentServices  (
         // Save photo if provided
         if (request.PhotoPath != null && request.PhotoPath.Length > 0)
         {
-            try
-            {
+            
                 if (student.User.Photo != null)
                    {
                     // delete old photo
@@ -663,13 +664,13 @@ public class StudentServices  (
                 using var stream = File.Create(path);
                 await request.PhotoPath.CopyToAsync(stream, cancellationToken);
                 student.User.Photo = FileName;
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "Error uploading user photo");
-                // Clean up user if photo upload fails
-                return Result.Failure<bool>(UserErrors.PhotoUploadError);
-            }
+            //}
+            //catch (Exception ex)
+            //{
+            //    logger.LogError(ex, "Error uploading user photo");
+            //    // Clean up user if photo upload fails
+            //    return Result.Failure<bool>(UserErrors.PhotoUploadError);
+            //}
         }
         else
         {
@@ -694,8 +695,7 @@ public class StudentServices  (
         {
             return Result.Failure<bool>(StudentErrors.StudentNotFound);
         }
-        try
-        {
+      
             // Delete the photo if it exists
             if (!string.IsNullOrEmpty(student.User.Photo))
             {
@@ -738,12 +738,7 @@ public class StudentServices  (
             }
 
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-            //logger.LogError(ex, "Error deleting student with ID {Id}", StudentId);
-            return Result.Failure<bool>(StudentErrors.StudentDeleteError);
-        }
+     
     }
     // student profile
     public async Task<Result<StudentProfile>> GetStudentProfileAsync(int studentId, CancellationToken cancellationToken = default)
@@ -777,10 +772,10 @@ public class StudentServices  (
             Password = student.User.Password,
             FullName = $"{student.User.FirstName} {student.User.SecondName} {(student.User.ThirdName ?? string.Empty)}".Trim(),
             BirthDate = student.User.BirthDate ?? default,
-            SSN = student.User.SSN,
+           // SSN = student.User.SSN,
             IsPayed = student.IsPayed,
             Country = student.User.Country,
-            Governorate = student.User.Governorate,
+           // Governorate = student.User.Governorate,
             Gender = student.User.Gender,
             ParentId = student.ParentId,
             ParentName = student.Parent != null ? $"{student.Parent.User?.FirstName} {student.Parent.User?.SecondName}" : null,

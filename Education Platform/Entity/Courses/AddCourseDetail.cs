@@ -9,8 +9,16 @@ public class AddCourseDetail
     public int CourseId { get; set; }
     [Required]
     public int Lecture { get; set; }
-    public string? videoFile { get; set; }
-    public IFormFile? SummaryFile { get; set; }
+    [Required]
+    public string LectureVideo { get; set; }
+    [Required]
+    public string CartonVideo { get; set; }
+    [Required]
+
+    public IFormFile SummaryFile { get; set; }
+    [Required]
+    public IFormFile CartonVideoSummaryFile { get; set; }
+
 
 }
 
@@ -19,9 +27,13 @@ public class UpdateCourseDetail
 {
     [Required]
     public int Id { get; set; } // Assuming Id is the primary key for CourseDetail
- 
-    public string? videoFile { get; set; }
+    [Required]
+    public string LectureVideo { get; set; }
+    [Required]
+    public string CartonVideo { get; set; }
     public IFormFile? SummaryFile { get; set; }
+    public IFormFile? CartonVideoSummaryFile { get; set; }
+
 
 }
 

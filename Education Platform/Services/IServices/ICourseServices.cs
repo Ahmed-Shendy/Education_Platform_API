@@ -28,9 +28,9 @@ public interface ICourseServices
     Task<List<AllCoursesDto_StudyLevel_Semester_Course>> GetCoursesByPlanIdAsync(int planId, int studyLevelId, int semesterId, int AcademicYearId, CancellationToken cancellationToken = default);
 
     //  Task<List<Display_Courses>> GetCoursesByPlanIdAsync(int planId, int studyLevelId, int semesterId, CancellationToken cancellationToken = default);
-    Task<Result<bool>> AddCourseCartonVideoAsync(AddCartoVideo request, CancellationToken cancellationToken = default);
-    Task<Result<bool>> UpdateCourseCartonVideoAsync(AddCartoVideo request, CancellationToken cancellationToken = default);
-    Task<Result<bool>> DeleteCourseCartonVideoAsync(int CourseId, int Lec, CancellationToken cancellationToken = default);
+    //Task<Result<bool>> AddCourseCartonVideoAsync(AddCartoVideo request, CancellationToken cancellationToken = default);
+    //Task<Result<bool>> UpdateCourseCartonVideoAsync(AddCartoVideo request, CancellationToken cancellationToken = default);
+    //Task<Result<bool>> DeleteCourseCartonVideoAsync(int CourseId, int Lec, CancellationToken cancellationToken = default);
 
     // ****** 
     Task<List<Display_Course>> GetCoursesNameToEnrollAsync(int studentId, int planId, CancellationToken cancellationToken = default);
@@ -50,9 +50,9 @@ public interface ICourseServices
     Task<List<Display_CourseForTeacher>> GetCoursesByTeacherIdAsync(int courseid, CancellationToken cancellationToken = default);
     Task<Result<bool>> EnrollStudentInCourseOfflineAsync(EnrollStudentInCourseOffline request, CancellationToken cancellationToken = default);
     Task<Display_OfflineCourseLecture> GetCourseOfflineLecturesAsync(int courseId, int teacherId, CancellationToken cancellationToken = default);
-    Task<Result<CourseVideosDisplayDto>> GetAllLecturesAndCartoonVideosByCourseIdAsync(int courseId, CancellationToken cancellationToken = default);
+    // Task<Result<CourseVideosDisplayDto>> GetAllLecturesAndCartoonVideosByCourseIdAsync(int courseId, CancellationToken cancellationToken = default);
 
-
+    Task<Result<int>> GetFirstLectureCourseDetailIdAsync(bool isprim, CancellationToken cancellationToken = default);
 
 
 }

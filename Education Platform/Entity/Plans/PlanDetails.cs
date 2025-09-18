@@ -83,11 +83,11 @@ public class ReturnPrice
     public int studyLevelId { get; set; }
     public string semsterName { get; set; } = string.Empty;
     public int semsterId { get; set; }
-
-
     public string studentName { get; set; } = string.Empty;   
     public decimal OldPrice { get; set; }
     public decimal FinalPrice { get; set; }
+
+    //public bool IsCanEnrolle { get; set; }
 
     public List<string> Courses { get; set; } = [];
 }

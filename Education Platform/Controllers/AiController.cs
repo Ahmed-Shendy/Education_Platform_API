@@ -13,7 +13,7 @@ using System.Threading;
 namespace Education_Platform.Controllers;
 [Route("api/[controller]")]
 [ApiController]
-[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+//[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 
 public class AiController : ControllerBase
 {
@@ -164,8 +164,7 @@ public class AiController : ControllerBase
 
         var sourceId = course.sourceId;
 
-        try
-        {
+        
             // 1. Call the service to get the raw JSON
             string quizJson = await _chatPdfService.GenerateQuizJsonAsync(sourceId);
 
@@ -192,13 +191,14 @@ public class AiController : ControllerBase
             };
 
             return Ok(model);
-        }
-        catch (Exception ex)
-        {
-            // TempData["ErrorMessage"] = $"An error occurred while generating the quiz: {ex.Message}";
-            return BadRequest("An error occurred while generating the quiz: " + ex.Message);
-            //     return RedirectToAction("PostUpload");
-        }
+        
+        //catch (Exception ex)
+        //{
+        //   // TempData["ErrorMessage"] = $"An error occurred while generating the quiz: {ex.Message}";
+
+        //    //return BadRequest(: " + ex.Message);
+        //    //     return RedirectToAction("PostUpload");
+        //}
     }
 
     [HttpPost("Quiz-Result")]
@@ -354,17 +354,17 @@ public class AiController : ControllerBase
         model.Languages = new TranslateViewModel().Languages;
 
 
-        try
-        {
+        
             var result = await _translationService.TranslatePdfAsync(model.UploadedFilePath, model.SelectedLanguageCode);
             model.Translation = result.Translation;
             model.DetectedLanguageInfo = result.DetectedLanguageInfo;
             model.Transliteration = result.Transliteration;
-        }
-        catch (Exception ex)
-        {
-            model.Translation = $"An error occurred: {ex.Message}";
-        }
+        //}
+        //catch (Exception ex)
+        //{
+        //    model.Translation = $"An error occurred: {ex.Message}";
+  
+        //}
         return Ok(model);
     }
     #endregion

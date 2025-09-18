@@ -127,31 +127,31 @@ public class CourseController(ICourseServices courseServices) : ControllerBase
         var result = await courseServices.GetAnyCoursesNameAsync(planId, studyLevelId, semesterId, cancellationToken);
         return Ok(result);
     }
-    // add AddCourseCartonVideoAsync
-    [HttpPost("add-cartoon-video")]
-    [Authorize(Roles = $"{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> AddCourseCartonVideoAsync(AddCartoVideo request, CancellationToken cancellationToken = default)
-    {
-        var result = await courseServices.AddCourseCartonVideoAsync(request, cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
-    }
-    
+    //// add AddCourseCartonVideoAsync
+    //[HttpPost("add-cartoon-video")]
+    //[Authorize(Roles = $"{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    //public async Task<IActionResult> AddCourseCartonVideoAsync(AddCartoVideo request, CancellationToken cancellationToken = default)
+    //{
+    //    var result = await courseServices.AddCourseCartonVideoAsync(request, cancellationToken);
+    //    return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    //}
 
-    [HttpDelete("delete-cartoon-video/{CourseId:int}/{Lec:int}")]
-    [Authorize(Roles = $"{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 
-    public async Task<IActionResult> DeleteCourseCartonVideoAsync(int CourseId, int Lec, CancellationToken cancellationToken = default)
-    {
-        var result = await courseServices.DeleteCourseCartonVideoAsync(CourseId, Lec, cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
-    }
-    [HttpPut("update-cartoon-video")]
-    [Authorize(Roles = $"{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> UpdateCourseCartonVideoAsync( AddCartoVideo request, CancellationToken cancellationToken = default)
-    {
-        var result = await courseServices.UpdateCourseCartonVideoAsync(request, cancellationToken);
-        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
-    }
+    //[HttpDelete("delete-cartoon-video/{CourseId:int}/{Lec:int}")]
+    //[Authorize(Roles = $"{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+
+    //public async Task<IActionResult> DeleteCourseCartonVideoAsync(int CourseId, int Lec, CancellationToken cancellationToken = default)
+    //{
+    //    var result = await courseServices.DeleteCourseCartonVideoAsync(CourseId, Lec, cancellationToken);
+    //    return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    //}
+    //[HttpPut("update-cartoon-video")]
+    //[Authorize(Roles = $"{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    //public async Task<IActionResult> UpdateCourseCartonVideoAsync( AddCartoVideo request, CancellationToken cancellationToken = default)
+    //{
+    //    var result = await courseServices.UpdateCourseCartonVideoAsync(request, cancellationToken);
+    //    return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    //}
 
     //[HttpGet("OnlinOrOffline-courses-name-to-enroll/{studentId:int}/{planId:int}")]
     //[Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Parent},{DefaultRoles.Admin}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
@@ -185,13 +185,25 @@ public class CourseController(ICourseServices courseServices) : ControllerBase
     //    return Ok(result);
     //}
     // use GetAllLecturesAndCartoonVideosByCourseIdAsync
-    [HttpGet("course-lectures-and-cartoon-videos/{courseId:int}")]
-    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public async Task<IActionResult> GetAllLecturesAndCartoonVideosByCourseIdAsync(int courseId, CancellationToken cancellationToken = default)
+    //[HttpGet("course-lectures-and-cartoon-videos/{courseId:int}")]
+    //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    //public async Task<IActionResult> GetAllLecturesAndCartoonVideosByCourseIdAsync(int courseId, CancellationToken cancellationToken = default)
+    //{
+    //    var result = await courseServices.GetAllLecturesAndCartoonVideosByCourseIdAsync(courseId, cancellationToken);
+    //    return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    //}
+
+    // use GetFirstLectureCourseDetailIdAsync
+
+    [HttpGet("First-Lecture-CourseDetail/{Isprim}")]
+    [AllowAnonymous]
+    public async Task<IActionResult> FirstLectureCourseDetailId(bool Isprim, CancellationToken cancellationToken = default)
     {
-        var result = await courseServices.GetAllLecturesAndCartoonVideosByCourseIdAsync(courseId, cancellationToken);
+        var result = await courseServices.GetFirstLectureCourseDetailIdAsync(Isprim , cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
+
+
 
 }
 

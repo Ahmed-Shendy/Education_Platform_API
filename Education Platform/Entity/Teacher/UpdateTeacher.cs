@@ -10,7 +10,8 @@ public class UpdateTeacher
     public string FirstName { get; set; }
     [Required]
     public string SecondName { get; set; }
-    public string? ThirdName { get; set; }
+    [Required]
+    public string ThirdName { get; set; }
     public IFormFile? PhotoPath { get; set; }
     [EmailAddress]
     public string Email { get; set; }

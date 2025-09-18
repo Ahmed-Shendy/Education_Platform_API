@@ -9,6 +9,7 @@ public class CreateTeacher
     public string FirstName { get; set; }
     [Required]
     public string SecondName { get; set; }
+    [Required]
     public string ThirdName { get; set; }
     public DateOnly BirthDate { get; set; }
     public string SSN { get; set; } // Social Security Number

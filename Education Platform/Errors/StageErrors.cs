@@ -4,7 +4,7 @@
 public class StageErrors
 {
     public static readonly Error StageNotFoundError =
-        new("stage.NotFound", "No stage was found with the provided ID", StatusCodes.Status404NotFound);
+        new("stage.NotFound", "No stage was found ", StatusCodes.Status404NotFound);
     public static readonly Error StageDeleteError =
         new("stage.DeleteError", "Stage could not be deleted", StatusCodes.Status500InternalServerError);
     public static readonly Error StageUpdateError =

@@ -4,7 +4,7 @@
 public class ParentErrors
 {
     public static readonly Error ParentNotFoundError =
-        new("parent.NotFound", "No parent was found with the provided ID", StatusCodes.Status404NotFound);
+        new("parent.NotFound", "No parent was found ", StatusCodes.Status404NotFound);
     public static readonly Error ParentDeleteError =
         new("parent.DeleteError", "Parent could not be deleted", StatusCodes.Status500InternalServerError);
     public static readonly Error ParentUpdateError =
@@ -30,5 +30,5 @@ public class ParentErrors
     // add JobDiscountNotFoundError
 
     public static readonly Error StudentNotFoundError =
-        new("student.NotFound", "No student was found with the provided ID", StatusCodes.Status404NotFound);
+        new("student.NotFound", "No student was found ", StatusCodes.Status404NotFound);
 }

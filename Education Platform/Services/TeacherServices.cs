@@ -58,8 +58,6 @@ public class TeacherServices(
             {
                 try
                 {
-                    
-
 
                     // اسم الملف بدون الامتداد + استبدال المسافات
                     string fileNameWithoutExt = Path.GetFileNameWithoutExtension(request.PhotoPath.FileName).Replace(" ", "_");
@@ -83,10 +81,13 @@ public class TeacherServices(
                 }
                 catch (Exception ex)
                 {
-                    logger.LogError(ex, "Error uploading user photo");
+                    logger.LogError(ex, "Something went wrong. Please try again later.");
                     // Clean up user if photo upload fails
                     await _userManager.DeleteAsync(user);
-                    return Result.Failure<bool>(UserErrors.PhotoUploadError);
+                    // إعادة رمي الاستثناء ليتم معالجته بواسطة GlobalExceptionHandler
+                    throw new Exception("Photo upload failed", ex);
+
+                   // return Result.Failure<bool>(UserErrors.PhotoUploadError);
                 }
             }
             // Save CV
@@ -94,8 +95,7 @@ public class TeacherServices(
             {
                 try
                 {
-                    
-              
+          
                     // اسم الملف بدون الامتداد + استبدال المسافات
                     string fileNameWithoutExt = Path.GetFileNameWithoutExtension(request.CVPath.FileName).Replace(" ", "_");
                     // الامتداد
@@ -113,10 +113,11 @@ public class TeacherServices(
                 }
                 catch (Exception ex)
                 {
-                    logger.LogError(ex, "Error uploading user cv");
+                    logger.LogError(ex, "Something went wrong. Please try again later.");
                     // Clean up user if photo upload fails
                     await _userManager.DeleteAsync(user);
-                    return Result.Failure<bool>(UserErrors.PhotoUploadError);
+                    // to save Exception in database
+                    throw new Exception("cv upload failed", ex);
                 }
             }
             // Save birth certificate
@@ -134,7 +135,7 @@ public class TeacherServices(
                     string today = DateTime.Now.ToString("yyyy-MM-dd_HH-mm");
                     // تركيب الاسم الجديد
                     string FileName = $"{fileNameWithoutExt}_{today}{extension}";
-
+                        
                     var birthCertPath = Path.Combine(_filesPath, FileName);
                     using var birthCertStream = File.Create(birthCertPath);
                     await request.BirthCertificate.CopyToAsync(birthCertStream, cancellationToken);
@@ -145,7 +146,8 @@ public class TeacherServices(
                     logger.LogError(ex, "Error uploading user birthCertPath");
                     // Clean up user if photo upload fails
                     await _userManager.DeleteAsync(user);
-                    return Result.Failure<bool>(UserErrors.PhotoUploadError);
+                    // to save in log table by global handler
+                    throw new Exception("birthCertPath upload failed", ex);
                 }
             }
            
@@ -235,6 +237,9 @@ public class TeacherServices(
         teacher = request.Adapt(teacher);
         teacher.User!.Email = request.Email;
         teacher.User.UserName = request.Email; // Update UserName to match Email
+        teacher.User.FirstName = request.FirstName;
+        teacher.User.SecondName = request.SecondName;
+        teacher.User.ThirdName = request.ThirdName ?? string.Empty;
         // Update photo if provided
         if (request.PhotoPath != null && request.PhotoPath.Length > 0)
         {
@@ -702,7 +707,6 @@ public class TeacherServices(
     {
         var schedule = await dbContext.ScheduleTeacherCourses
             .Include(s => s.scheduleDayes)
-
             .SingleOrDefaultAsync(s => s.Id == lecId, cancellationToken);
         if (schedule == null)
             return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleLectureNotFoundError);
@@ -711,18 +715,18 @@ public class TeacherServices(
         //if (schedule.IsActive == true)
         //    return Result.Failure<bool>(AcademicScheduleErrors.AcademicScheduleAlreadyActiveError);
 
-        // DisActivate any other active lectures 
+        // DisActivate any other active lectures in Schedule and for teacher 
 
         var activeLectures = await dbContext.ScheduleTeacherCourses
             .Include(s => s.scheduleDayes)
-            .Where(s => s.scheduleDayes.AcademicScheduleId == schedule.scheduleDayes.AcademicScheduleId && s.IsActive)
+            .Where(s => ( s.scheduleDayes.AcademicScheduleId == schedule.scheduleDayes.AcademicScheduleId && s.IsActive)
+                    || s.TeacherId == schedule.TeacherId )
             .ToListAsync(cancellationToken);
         foreach (var lecture in activeLectures)
         {
             lecture.IsActive = false;
 
         }
-
 
         // Activate the lecture
         schedule.IsActive = true;

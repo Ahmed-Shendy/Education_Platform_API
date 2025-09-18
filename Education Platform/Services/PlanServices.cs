@@ -39,8 +39,7 @@ public class PlanServices(ApplicationDbContext applicationDbContext ,
         {
             return Result.Failure<bool>(PlanErrors.PlanNotFoundError);
         }
-        try
-        {
+     
             //if (plan.Courses.Any() || plan.Students.Any() || plan.Plans_Levels.Any())
             //{
             //     return Result.Failure<bool>(PlanErrors.PlanDeleteError);
@@ -48,12 +47,7 @@ public class PlanServices(ApplicationDbContext applicationDbContext ,
             _dbcontext.Plans.Remove(plan);
             await _dbcontext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-           // _logger.LogError(ex, "Error deleting plan");
-            return Result.Failure<bool>(PlanErrors.PlanDeleteError);
-        }
+      
     }
 
     // Update Plan
@@ -178,17 +172,16 @@ public class PlanServices(ApplicationDbContext applicationDbContext ,
         {
             return Result.Failure<bool>(PlanErrors.PlanLevelNotFoundError);
         }
-        try
-        {
+  
             _dbcontext.plans_Levels.Remove(planLevel);
             await _dbcontext.SaveChangesAsync(cancellationToken);
             return Result.Success(true);
-        }
-        catch (Exception ex)
-        {
-          //  _logger.LogError(ex, "Error deleting plan level");
-            return Result.Failure<bool>(PlanErrors.PlanLevelDeleteError);
-        }
+        //}
+        //catch (Exception ex)
+        //{
+        //  //  _logger.LogError(ex, "Error deleting plan level");
+        //    return Result.Failure<bool>(PlanErrors.PlanLevelDeleteError);
+        //}
     }
 
 

@@ -9,7 +9,7 @@ public class School_Class
 
     // set default value to 0
     
-    public int CurrentStudent { get; set; } = 0;
+  //  public int CurrentStudent { get; set; } = 0;
     public int StudyLevelId { get; set; } // Foreign key to StudyLevel
     public StudyLevel StudyLevel { get; set; } = null!; // Navigation property to StudyLevel
 

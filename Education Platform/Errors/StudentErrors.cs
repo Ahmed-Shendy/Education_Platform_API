@@ -18,7 +18,7 @@ public static class StudentErrors
       new("User.EmailUnque", "Email must unique", StatusCodes.Status400BadRequest);
     //Student not found by id error
     public static readonly Error StudentNotFoundError =
-        new("user.NotFoundById", "No user was found with the provided ID", StatusCodes.Status404NotFound);
+        new("user.NotFoundById", "No user was found ", StatusCodes.Status404NotFound);
     // Delete student error
     public static readonly Error StudentDeleteError =
         new("user.DeleteError", "User could not be deleted", StatusCodes.Status500InternalServerError);
@@ -64,7 +64,9 @@ public static class StudentErrors
     // add StudentSemesterNotFoundError
     public static readonly Error StudentSemesterNotFoundError =
         new("student.SemesterNotFound", "Student's semester not found", StatusCodes.Status404NotFound);
-
+    // add StudentAlreadyEnrolledInAnotherPlanError
+    //public static readonly Error StudentAlreadyEnrolledInAnotherPlanError =
+    //    new("student.AlreadyEnrolledInAnotherPlan", "هذا الطالب قام بتسجيل من قبل في خطه غير هذه ", StatusCodes.Status400BadRequest);
 
 
 }

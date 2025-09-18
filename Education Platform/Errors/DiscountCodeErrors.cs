@@ -4,7 +4,7 @@
 public class DiscountCodeErrors
 {
     public static readonly Error DiscountCodeNotFoundError =
-        new("discount_code.NotFound", "No discount code was found with the provided ID", StatusCodes.Status404NotFound);
+        new("discount_code.NotFound", "No discount code was found ", StatusCodes.Status404NotFound);
     public static readonly Error DiscountCodeDeleteError =
         new("discount_code.DeleteError", "Discount code could not be deleted", StatusCodes.Status500InternalServerError);
     public static readonly Error DiscountCodeUpdateError =

@@ -51,7 +51,7 @@ public class GlobalExceptionHandler : IExceptionHandler
         var problemDetails = new ProblemDetails
         {
             Status = StatusCodes.Status500InternalServerError,
-            Title = "Internal Server Error",
+            Title = "Something went wrong. Please try again later.",
             Type = "https://datatracker.ietf.org/doc/html/rfc7231#section-6.6.1",
             Detail = "An unexpected error occurred. Please try again later."
         };

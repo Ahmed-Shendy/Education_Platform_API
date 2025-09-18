@@ -19,13 +19,13 @@ public class UpdateParentValidation : AbstractValidator<UpdateParent>
             .NotEmpty()
             .WithMessage("Second Name is required.");
 
-        RuleFor(x => x.Country)
-            .NotEmpty()
-            .WithMessage("Country is required.");
+        //RuleFor(x => x.Country)
+        //    .NotEmpty()
+        //    .WithMessage("Country is required.");
 
-        RuleFor(x => x.Governorate)
-            .NotEmpty()
-            .WithMessage("Governorate is required.");
+        //RuleFor(x => x.Governorate)
+        //    .NotEmpty()
+        //    .WithMessage("Governorate is required.");
 
         RuleFor(x => x.Password)
             .NotEmpty()

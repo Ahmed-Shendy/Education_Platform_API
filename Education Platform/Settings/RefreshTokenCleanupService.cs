@@ -25,14 +25,14 @@ public class RefreshTokenCleanupService : BackgroundService
 
         while (!stoppingToken.IsCancellationRequested)
         {
-            try
-            {
+            //try
+            //{
                 await CleanupExpiredRefreshTokens(stoppingToken);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "An error occurred while cleaning up expired refresh tokens.");
-            }
+            //}
+            //catch (Exception ex)
+            //{
+            //    _logger.LogError(ex, "An error occurred while cleaning up expired refresh tokens.");
+            //}
 
             await Task.Delay(_cleanupInterval, stoppingToken);
         }
