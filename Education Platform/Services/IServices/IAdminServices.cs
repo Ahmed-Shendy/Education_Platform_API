@@ -100,4 +100,6 @@ public interface    IAdminServices
     Task<Result<AdminDeshboardDto>> GetAdminDeshboardDataAsync(CancellationToken cancellationToken = default);
 
 
+    Task<Result<List<DisplayStudentApplyByLevel>>> GetAllStudentApplyByLevelAsync( CancellationToken cancellationToken = default);
+    Task<Result<bool>> RemoveStudentApplyByIdAsync(int studentApplyId, CancellationToken cancellationToken = default);
 }

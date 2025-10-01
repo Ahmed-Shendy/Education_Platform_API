@@ -467,6 +467,89 @@ public class ParentServices(
         return Result.Success(students);
     }
 
+    // create student apply for test purpose
+    public async Task<Result<bool>> CreateStudentApplyAsync(StudentApplyDTO request, CancellationToken cancellationToken = default)
+    {
+        if (request == null)
+        {
+            return Result.Failure<bool>(UserErrors.UserNotFoundError);
+        }
+        var student = await _dbContext.Students.FindAsync(new object[] { request.studentId }, cancellationToken);
+        if (student == null)
+        {
+            return Result.Failure<bool>(UserErrors.UserNotFoundError);
+        }
 
+        // check if student already applied
+        var existingApplication = await _dbContext.studentApplies
+            .FirstOrDefaultAsync(sa => sa.studentId == request.studentId, cancellationToken);
+        if (existingApplication != null)
+        {
+            _dbContext.studentApplies.Remove(existingApplication);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        var plan = await _dbContext.Plans.FindAsync(new object[] { request.planId }, cancellationToken);
+        if (plan == null)
+        {
+            return Result.Failure<bool>(UserErrors.UserNotFoundError);
+        }
+        var studentApply = new StudentApply
+        {
+            studentId = request.studentId,
+            studentName = request.studentName,
+            planId = request.planId,
+            scheduleTimeId = request.scheduleTimeId,
+            planName = request.planName,
+            scheduleTimeName = request.scheduleTimeName,
+            ParentId = request.ParentId,
+            StudyLevelName = request.StudyLevelName,
+            TotlePrice = request.TotlePrice,
+            AppliedAt = DateTime.Now
+
+        };
+        var courses = new List<StudentApplyCourse>();
+        if (request.Courses != null && request.Courses.Any())
+        {
+            courses = request.Courses.Select(c => new StudentApplyCourse
+            {
+                CourseId = c.CourseId,
+                CourseName = c.CourseName,
+                StudentApply = studentApply
+            }).ToList();
+        }
+        studentApply.Courses = courses;
+        await _dbContext.studentApplies.AddAsync(studentApply, cancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return Result.Success(true);
+    }
+
+}
+
+
+
+
+public class StudentApplyDTO
+{
+
+    public string studentName { get; set; }
+    public int studentId { get; set; }
+    public int planId { get; set; }
+
+    public int? scheduleTimeId { get; set; }
+    public string planName { get; set; }
+    public string? scheduleTimeName { get; set; }
+    public int ParentId { get; set; }
+    public string StudyLevelName { get; set; }
+    public decimal TotlePrice { get; set; }
+
+    public ICollection<StudentApplyCourseDTO>? Courses { get; set; } = new List<StudentApplyCourseDTO>();
+
+}
+
+public class StudentApplyCourseDTO
+{
+    public int CourseId { get; set; }
+    public string CourseName { get; set; }
 
 }

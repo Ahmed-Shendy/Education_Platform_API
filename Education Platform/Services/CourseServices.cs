@@ -1098,7 +1098,7 @@ public class CourseServices(
 
         var student = await _dbContext.Students
             .Include(s => s.User)
-            .Include(s => s.StudyLevel)
+            .Include(s => s.StudyLevel).ThenInclude(i => i.School_Classes)
             .Include(s => s.StudentCourses)
             .SingleOrDefaultAsync(s => s.Id == request.studentId && s.User.EmailConfirmed, cancellationToken);
         if (student == null)
@@ -1108,30 +1108,33 @@ public class CourseServices(
 
 
 
-        //var course = await _dbContext.Courses
-        //    .Include(i => i.CoursesPlans)//.ThenInclude(c => c.Plan)`
-        //    .Include(i => i.AcademicYear)
-        //    .AsNoTracking()
-        //.FirstOrDefaultAsync(c => c.Id == request.courseId && c.AcademicYear!.IsCurrent == true, cancellationToken);
-        //if (course == null)
-        //{
-        //    return Result.Failure<bool>(CourseErrors.CourseNotFoundError);
-        //}
-        //if (course.CoursesPlans.Any( c => c.PlanId != student.PlanId) )
-        //{
-        //    return Result.Failure<bool>(CourseErrors.CourseNotInStudentPlan);
-        //}
-        //if (course.StudyLevelId != student.StudyLevelId)
-        //{
-        //    return Result.Failure<bool>(CourseErrors.CourseNotInStudentStudyLevel);
-        //}
+
         // Check if the student is already enrolled in the plan 
         //if (student.IsPayed == true && request.PlanId == student.PlanId)
         //    return Result.Failure<bool>(StudentErrors.StudentAlreadyEnrolledInPlanError);
 
+        // delete old courses if the student change the plan
+    
+        if (student.PlanId != null && student.PlanId != request.PlanId && student.IsPayed == true)
+        {
+            var oldStudentCourses = _dbContext.StudentCourses
+          .Include(i => i.Course)
+            .ThenInclude(i => i.AcademicYear)
+          .Where(sc => sc.StudentId == student.Id && sc.Course.StudyLevelId == student.StudyLevelId
+                && sc.Course.SemesterId == student.SemesterId && sc.Course.AcademicYear.IsCurrent == true);
 
-        student.PlanId = request.PlanId;
-        student.IsPayed = true; // Assuming the student has paid for the course
+            if (oldStudentCourses.Any())
+            {
+                _dbContext.StudentCourses.RemoveRange(oldStudentCourses);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                // إعادة تحميل المجموعة لتحديث الحالة في الذاكرة
+                await _dbContext.Entry(student)
+                                .Collection(s => s.StudentCourses)
+                                .LoadAsync(cancellationToken);
+            }
+        }
+
+
         if (request.PlanId == 3 ) // Online plan courses only
         {
             student.ScheduleTimeId = request.schedulTimeId;
@@ -1142,10 +1145,13 @@ public class CourseServices(
         {
 
 
+            var existingCourseIds = student.StudentCourses.Select(sc => sc.CourseId).ToList();
+
+
             foreach (var item in request.courses)
             {
                 // Check if the student is already enrolled in the course
-                if (student.StudentCourses.Any(sc => sc.CourseId == item))
+                if (existingCourseIds.Contains(item))
                     continue; // Skip if already enrolled
                 var studentCourse = new StudentCourse
                 {
@@ -1157,6 +1163,9 @@ public class CourseServices(
                 AllstudentCourse.Add(studentCourse);
             }
         }
+        student.PlanId = request.PlanId;
+        student.IsPayed = true; // Assuming the student has paid for the course
+
         // add student to school class if not exists and enroll in online course only
         if (request.PlanId == 3 && student.School_ClassId == null)
         {
@@ -1167,7 +1176,9 @@ public class CourseServices(
 
             if (schoolClass == null)
             {
-                int classNumber = student.StudyLevel.School_Classes.Count() + 1;
+                int classNumber = await _dbContext.school_Classes
+                     .CountAsync(sc => sc.StudyLevelId == student.StudyLevelId, cancellationToken) + 1;
+
                 // create a new school class for the student level
                 var newClass = new School_Class
                 {
@@ -1176,9 +1187,9 @@ public class CourseServices(
                     Capacity = student.StudyLevel.MaxStudntNumber
                 };
 
-                //student.school_Class = newClass;
-                await _dbContext.school_Classes.AddAsync(newClass, cancellationToken);
-                student.School_ClassId = newClass.Id;
+                student.school_Class = newClass;
+               // await _dbContext.school_Classes.AddAsync(newClass, cancellationToken);
+              //  student.School_ClassId = newClass.Id;
             }
             else
             {
@@ -1190,7 +1201,8 @@ public class CourseServices(
             student.School_ClassId = null;
             student.ScheduleTimeId = null;
         }
-        if (AllstudentCourse != null && AllstudentCourse!.Count() > 0) 
+        _dbContext.Students.Update(student);
+        if (AllstudentCourse!.Count() > 0) 
         {
             await _dbContext.StudentCourses.AddRangeAsync(AllstudentCourse!, cancellationToken);
         }

@@ -24,4 +24,6 @@ public class Parent
     public ICollection<ParentPhone>? Phones { get; set; } = new List<ParentPhone>();
     public ICollection<ParentJob>? Jobs { get; set; } = new List<ParentJob>();
     public ICollection<Student>? Students { get; set; } = [];
+
+    public ICollection<StudentApply>? StudentApplies { get; set; } = new List<StudentApply>();
 }

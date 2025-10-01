@@ -55,6 +55,13 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
 
     //public DbSet<CourseCartoon_video> courseCartoon_Videos { get; set; }
 
+    // for test 
+    public DbSet<StudentApply> studentApplies { get; set; }
+
+    public DbSet<StudentApplyCourse> StudentApplyCourses { get; set; }
+
+
+
 
     public DbSet<StudentAttendance> studentAttendances { get; set; }
     public DbSet<ScheduleTeacherCourse> ScheduleTeacherCourses { get; set; }

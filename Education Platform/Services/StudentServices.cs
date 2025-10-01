@@ -559,8 +559,8 @@ public class StudentServices  (
     public async Task<Result<StudentInfo>> StudentInfoAsync( int studnetId, CancellationToken cancellationToken = default)
     {
         var student = await dbContext.Students
-         .Include(s => s.User)
          .AsNoTracking()
+         .Include(s => s.User)
          .SingleOrDefaultAsync(i => i.Id == studnetId, cancellationToken);
 
         // التحقق من وجود الطالب
@@ -634,7 +634,6 @@ public class StudentServices  (
         student.User.UserName = request.Email; // Update UserName to match Email
         student.User.FirstName = request.FirstName;
         student.User.Country = request.Country;
-        student.User.Governorate = request.Governorate;
         // Save photo if provided
         if (request.PhotoPath != null && request.PhotoPath.Length > 0)
         {
@@ -744,6 +743,7 @@ public class StudentServices  (
     public async Task<Result<StudentProfile>> GetStudentProfileAsync(int studentId, CancellationToken cancellationToken = default)
     {
         var student = await dbContext.Students
+            .AsNoTracking()
             .Include(s => s.User)
             .Include(s => s.Parent)
                .ThenInclude(p => p!.User)

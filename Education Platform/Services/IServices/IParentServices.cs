@@ -15,5 +15,8 @@ public interface IParentServices
     Task<Result<List<ParentStudent>>> GetParentChildrenAsync(int parentId, CancellationToken cancellationToken = default);
 
 
+    Task<Result<bool>> CreateStudentApplyAsync(StudentApplyDTO request, CancellationToken cancellationToken = default);
+
+
 
 }

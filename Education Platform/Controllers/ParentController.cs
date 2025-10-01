@@ -1,5 +1,6 @@
 ﻿using Education_Platform.Entity.Parent;
 using Education_Platform.Entity.Student;
+using Education_Platform.Services;
 using Education_Platform.Services.IServices;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -133,5 +134,15 @@ public class ParentController ( IParentServices parentServices , IstudentService
         var result = await parentServices.GetParentChildrenAsync(parentId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
+    // use CreateStudentApplyAsync
+    [HttpPost("create-student-apply")]
+    [Authorize(Roles = DefaultRoles.Parent, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public async Task<IActionResult> CreateStudentApplyAsync( StudentApplyDTO request, CancellationToken cancellationToken = default)
+    {
+        var result = await parentServices.CreateStudentApplyAsync(request, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+
+
 
 }

@@ -13,7 +13,14 @@ public class ParentConfiguration : IEntityTypeConfiguration<Parent>
         builder.HasMany(p => p.Students)
             .WithOne(s => s.Parent)
             .HasForeignKey(s => s.ParentId)
-            .OnDelete(DeleteBehavior.Restrict);
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasMany(p => p.StudentApplies)
+            .WithOne(s => s.Parent)
+            .HasForeignKey(s => s.ParentId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+
     }
 }
 

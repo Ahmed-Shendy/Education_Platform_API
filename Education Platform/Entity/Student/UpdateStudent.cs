@@ -9,8 +9,6 @@ public class UpdateStudent
 
     [Required]
     public string Country { get; set; }
-    [Required]
-    public string Governorate { get; set; }
     public IFormFile? PhotoPath { get; set; }
     [EmailAddress]
     public string Email { get; set; }

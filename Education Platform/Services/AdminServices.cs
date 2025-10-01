@@ -2305,6 +2305,67 @@ public class AdminServices(
 
         return Result.Success(deshboardData);
     }
+    // display all studentAplly 
+    public async Task<Result<List<DisplayStudentApplyByLevel>>> GetAllStudentApplyByLevelAsync( CancellationToken cancellationToken = default)
+    {
+       
+            var result = await _dbContext.studentApplies
+                .AsNoTracking()
+                .Include(sa => sa.Parent)
+                  .ThenInclude(i => i.Phones)
+                .Include(sa => sa.Courses)
+                .GroupBy(sa => sa.StudyLevelName)
+                .Select(group => new DisplayStudentApplyByLevel
+                {
+                    StudyLevelName = group.Key,
+                    studentApplies = group.Select(sa => new studentAppliesResult
+                    {
+                        Id = sa.Id,
+                        studentName = sa.studentName,
+                        studentId = sa.studentId,
+                        planId = sa.planId,
+                        planName = sa.planName,
+                        scheduleTimeName = sa.scheduleTimeName,
+                        scheduleTimeId = sa.scheduleTimeId,
+                        ParentId = sa.ParentId,
+                        Parent_WhatsApp_number =sa.Parent.WhatsApp_number! ,   // _dbContext.Parents.Where(p => p.Id == sa.ParentId).Select(p => p.WhatsApp_number).FirstOrDefault() ?? "",
+                        Parent_Phones = sa.Parent.Phones.Select(p => p.Phone).ToList(),
+                        //_dbContext.ParentPhones.Where(p => p.ParentId == sa.ParentId).Select(p => p.Phone).ToList() ?? new List<string>(),
+                        StudyLevelName = sa.StudyLevelName,
+                        TotlePrice = sa.TotlePrice,
+                        AppliedAt = sa.AppliedAt,
+                        Courses = sa.Courses.Select(c => new StudentApplyCourseDTO
+                        {
+                            CourseId = c.CourseId,
+                            CourseName = c.CourseName,
+                        }).ToList()
+                    }).OrderBy(j => j.AppliedAt).ToList()
+                })
+                .OrderBy(d => d.StudyLevelName)
+                .ToListAsync(cancellationToken);
+
+        return Result.Success(result);
+
+        //  var result = await PaginatedList<DisplayStudentApplyByLevel>.CreateAsync(query, filters.PageNumber, filters.PageSize, cancellationToken);
+    }
+
+
+    // remove student apply by id
+    public async Task<Result<bool>> RemoveStudentApplyByIdAsync(int studentApplyId, CancellationToken cancellationToken = default)
+    {
+        var studentApply = await _dbContext.studentApplies
+            .SingleOrDefaultAsync(sa => sa.Id == studentApplyId, cancellationToken);
+        if (studentApply == null)
+        {
+            return Result.Failure<bool>(StudentErrors.StudentNotFoundError);
+        }
+        _dbContext.studentApplies.Remove(studentApply);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return Result.Success(true);
+    }
+
+
+
 }
 // create class AdminDeshboardDto
 public class AdminDeshboardDto
@@ -2330,4 +2391,30 @@ public class TotalStudentInCountryDto
 {
     public string Country { get; set; } = null!;
     public int StudentCount { get; set; }
+}
+
+public class DisplayStudentApplyByLevel
+{
+    public string StudyLevelName { get; set; }
+    public List<studentAppliesResult> studentApplies { get; set; } = new List<studentAppliesResult>();
+}
+
+public class studentAppliesResult
+{
+   
+    public int Id { get; set; }
+    public string studentName { get; set; }
+    public int studentId { get; set; }
+    public int planId { get; set; }
+    public string planName { get; set; }
+    public int? scheduleTimeId { get; set; }
+    public string? scheduleTimeName { get; set; }
+    public int ParentId { get; set; }
+    public string Parent_WhatsApp_number { get; set; }
+    public List<string> Parent_Phones { get; set; } = new List<string>();
+    public string StudyLevelName { get; set; }
+    public decimal TotlePrice { get; set; }
+
+    public DateTime AppliedAt { get; set; } = DateTime.Now;
+    public ICollection<StudentApplyCourseDTO>? Courses { get; set; } = new List<StudentApplyCourseDTO>();
 }

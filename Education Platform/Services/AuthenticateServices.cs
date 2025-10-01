@@ -148,11 +148,20 @@ public class AuthenticateServices(
         if (UserEmail is null)
             return Result.Failure<UserRespones>(UserErrors.UserNotFoundError);
 
+        //// الخطوة 1: تحديث الرمز المميز القديم مباشرة
+        //var updatedRows = await dbContext.refreshTokens
+        //    .Where(rt => rt.Token == request.RefrehToken && rt.IsActive)
+        //    .ExecuteUpdateAsync(updates => updates.SetProperty(rt => rt.RevokedOn, DateTime.UtcNow));
+
+        //// إذا لم يتم تحديث أي صف، فهذا يعني أن الرمز المميز غير صحيح أو غير نشط
+        //if (updatedRows == 0) return Result.Failure<UserRespones>(UserErrors.InvalidToken);
+
+
 
         var user = await dbContext.Users
             .Include(i => i.RefreshTokens)
             .Include(i => i.Parent).Include(i => i.Teacher).Include(i => i.Student).Include(i => i.Admin)
-            .SingleOrDefaultAsync(i => i.Email == UserEmail, cancellationToken);
+            .FirstOrDefaultAsync(i => i.Email == UserEmail, cancellationToken);
 
         if (user is null)
             return Result.Failure<UserRespones>(UserErrors.UserNotFoundError);

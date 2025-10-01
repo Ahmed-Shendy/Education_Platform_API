@@ -32,3 +32,19 @@ public class AcademicScheduleConfiguration : IEntityTypeConfiguration<AcademicSc
 
     }
 }
+
+public class StudentApplyCourseConfiguration : IEntityTypeConfiguration<StudentApplyCourse>
+{
+    public void Configure(EntityTypeBuilder<StudentApplyCourse> builder)
+    {
+        builder.HasKey(a => new { a.StudentApplyId, a.CourseId });
+
+        builder.HasOne(a => a.StudentApply)
+            .WithMany(sa => sa.Courses)
+            .HasForeignKey(a => a.StudentApplyId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+       
+
+    }
+}

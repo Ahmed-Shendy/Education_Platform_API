@@ -52,3 +52,37 @@ public class Student
     public ICollection<StudentAttendance> studentAttendances { get; set; } = new List<StudentAttendance>();
 
 }
+
+
+public class StudentApply
+{
+    public int Id { get; set; }
+  
+    public string studentName { get; set; }
+    public int studentId { get; set; }
+    public int planId { get; set; }
+    public string planName { get; set; }
+    public int? scheduleTimeId { get; set; }
+    public string? scheduleTimeName { get; set; }
+
+    public int ParentId { get; set; }
+
+    public Parent Parent { get; set; }
+    public string StudyLevelName { get; set; }
+    public decimal TotlePrice { get; set; }
+
+    public DateTime AppliedAt { get; set; } = DateTime.Now;
+    public ICollection<StudentApplyCourse>? Courses { get; set; } = new List<StudentApplyCourse>();
+
+}
+
+public class StudentApplyCourse
+{
+    public int StudentApplyId { get; set; }
+    public StudentApply StudentApply { get; set; }
+
+    public int CourseId { get; set; }
+    public string CourseName { get; set; }
+
+}
+

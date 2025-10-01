@@ -77,7 +77,9 @@ public static class DependencyInjection
 
         // Connect to the database using Entity Framework Core
         services.AddDbContext<ApplicationDbContext>(options =>
-                options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
+                options.UseSqlServer(configuration.GetConnectionString("DefaultConnection"),
+                sqlServerOptions => sqlServerOptions.EnableRetryOnFailure()));
+
 
 
         //services

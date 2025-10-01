@@ -20,8 +20,8 @@ namespace Education_Platform.Controllers;
 //[Authorize(DefaultRoles.Admin)]
 [Authorize(Roles = DefaultRoles.Admin, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 
-public class AdminController (
-    IAdminServices adminServices ,
+public class AdminController(
+    IAdminServices adminServices,
     IContactUsServices contactUsServices,
     ITeacherServices teacherServices,
     ISchool_ClassServices school_ClassServices,
@@ -103,7 +103,7 @@ public class AdminController (
         var result = await adminServices.DeleteStageAsync(id, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
-    
+
     [HttpDelete("delete-study-level/{id}")]
     public async Task<IActionResult> DeleteStudyLevelAsync(int id, CancellationToken cancellationToken = default)
     {
@@ -138,9 +138,9 @@ public class AdminController (
     // use DeletePlanLevelAsync
 
     [HttpDelete("delete-plan-level/{planId}/{studyLevelId}")]
-    public async Task<IActionResult> DeletePlanLevelAsync(int planId, int studyLevelId , CancellationToken cancellationToken = default)
+    public async Task<IActionResult> DeletePlanLevelAsync(int planId, int studyLevelId, CancellationToken cancellationToken = default)
     {
-        var result = await planServices.DeletePlanLevelAsync(planId , studyLevelId, cancellationToken);
+        var result = await planServices.DeletePlanLevelAsync(planId, studyLevelId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     [HttpPost("create-school-class")]
@@ -358,7 +358,7 @@ public class AdminController (
         var result = await adminServices.RemoveStudentFromSchoolClassAsync(studentId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
- 
+
     [HttpPost("import-students-from-excel")]
     public async Task<IActionResult> ImportStudentsFromExcel(IFormFile file, CancellationToken cancellationToken = default)
     {
@@ -456,9 +456,9 @@ public class AdminController (
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     [HttpPost("Solve-UserProblem")]
-    public async Task<IActionResult> SolveUserProblemAsync(UserProblemResponse response , CancellationToken cancellationToken = default)
+    public async Task<IActionResult> SolveUserProblemAsync(UserProblemResponse response, CancellationToken cancellationToken = default)
     {
-        var result = await contactUsServices.ResolveProblemAsync( response, cancellationToken);
+        var result = await contactUsServices.ResolveProblemAsync(response, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     [HttpDelete("Delete-UserProblem/{problemId}")]
@@ -478,7 +478,7 @@ public class AdminController (
 
     // GetAllStudentsAsync
     [HttpGet("All-Applications")]
-    public async Task<IActionResult> GetAllApplicationsAsync([FromQuery] RequestFilters requestFilters ,  CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetAllApplicationsAsync([FromQuery] RequestFilters requestFilters, CancellationToken cancellationToken = default)
     {
         var result = await adminServices.GetAllStudentsApplicationsAsync(requestFilters, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
@@ -498,9 +498,9 @@ public class AdminController (
     }
     // use GetAllStudyLevelsWithSchoolClassesAsync
     [HttpGet("study-levels-with-classes/{studyLevelId:int}")]
-    public async Task<IActionResult> GetAllStudyLevelsWithSchoolClassesAsync(int studyLevelId ,CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetAllStudyLevelsWithSchoolClassesAsync(int studyLevelId, CancellationToken cancellationToken = default)
     {
-        var result = await adminServices.GetAllStudyLevelsWithSchoolClassesAsync(studyLevelId ,cancellationToken);
+        var result = await adminServices.GetAllStudyLevelsWithSchoolClassesAsync(studyLevelId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     // use GetSchoolClassDetailsAsync
@@ -510,7 +510,7 @@ public class AdminController (
         var result = await adminServices.GetSchoolClassDetailsAsync(schoolClassId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
-  
+
     // use GetAllParentJobDiscountRequestsAsync
     [HttpGet("parent-job-discount-requests")]
     public async Task<IActionResult> GetAllParentJobDiscountRequestsAsync([FromQuery] RequestFilters requestFilters, CancellationToken cancellationToken = default)
@@ -626,23 +626,23 @@ public class AdminController (
     }
     // use GetAllDeletedTeachersAsync
     [HttpGet("All-Deleted-Teachers")]
-    public async Task<IActionResult> GetAllDeletedTeachers( CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetAllDeletedTeachers(CancellationToken cancellationToken = default)
     {
-        var result = await teacherServices.GetAllDeletedTeachersAsync( cancellationToken);
+        var result = await teacherServices.GetAllDeletedTeachersAsync(cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
 
     [HttpPut("Active-Teacher/{TeacherId:int}")]
-    public async Task<IActionResult> ActiveTeacher( int TeacherId ,CancellationToken cancellationToken = default)
+    public async Task<IActionResult> ActiveTeacher(int TeacherId, CancellationToken cancellationToken = default)
     {
-        var result = await teacherServices.ActiveTeacherAsync(TeacherId , cancellationToken);
+        var result = await teacherServices.ActiveTeacherAsync(TeacherId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     // use GetAllAdminsAsync
     [HttpGet("All-Admins/{SuperAdminId:int}")]
-    public async Task<IActionResult> GetAllAdmins(int SuperAdminId , CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetAllAdmins(int SuperAdminId, CancellationToken cancellationToken = default)
     {
-        var result = await adminServices.GetAllAdminsAsync(SuperAdminId ,cancellationToken);
+        var result = await adminServices.GetAllAdminsAsync(SuperAdminId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     // use DeleteAdminByIdAsync
@@ -655,9 +655,24 @@ public class AdminController (
     // use GetAdminDeshboardDataAsync 
     [ProducesResponseType(typeof(AdminDeshboardDto), StatusCodes.Status200OK)]
     [HttpGet("admin-deshboard")]
-    public async Task<IActionResult> GetAdminDeshboardDataAsync( CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetAdminDeshboardDataAsync(CancellationToken cancellationToken = default)
     {
-        var result = await adminServices.GetAdminDeshboardDataAsync( cancellationToken);
+        var result = await adminServices.GetAdminDeshboardDataAsync(cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+
+    // use GetAllStudentApplyByLevelAsync
+    [HttpGet("All-Student-Apply-By-Level")]
+    public async Task<IActionResult> GetAllStudentApplyByLevelAsync( CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.GetAllStudentApplyByLevelAsync(cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    // use RemoveStudentApplyByIdAsync
+    [HttpDelete("Remove-Student-Apply/{studentApplyId}")]
+    public async Task<IActionResult> RemoveStudentApplyByIdAsync(int studentApplyId, CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.RemoveStudentApplyByIdAsync(studentApplyId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
 }

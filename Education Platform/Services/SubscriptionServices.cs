@@ -247,7 +247,9 @@ public class SubscriptionServices(ApplicationDbContext applicationDbContext) : I
 
             if (schoolClass == null)
             {
-                int classNumber = student.StudyLevel.School_Classes.Count() + 1;
+                int classNumber = await _dbcontext.school_Classes
+                         .CountAsync(sc => sc.StudyLevelId == student.StudyLevelId, cancellationToken) + 1;
+
                 // create a new school class for the student level
                 var newClass = new School_Class
                 {
@@ -257,10 +259,10 @@ public class SubscriptionServices(ApplicationDbContext applicationDbContext) : I
                 };
 
 
-          
-                await _dbcontext.school_Classes.AddAsync(newClass, cancellationToken);
+                student.school_Class = newClass;
+               // await _dbcontext.school_Classes.AddAsync(newClass, cancellationToken);
 
-                student.School_ClassId = newClass.Id;
+                
             }
             else
             {

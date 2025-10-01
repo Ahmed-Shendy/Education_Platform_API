@@ -787,6 +787,71 @@ namespace Education_Platform.Migrations
                     b.ToTable("Students");
                 });
 
+            modelBuilder.Entity("Education_Platform.Models.StudentApply", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AppliedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ParentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StudyLevelName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("TotlePrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("planId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("planName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("scheduleTimeId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("scheduleTimeName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("studentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("studentName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentId");
+
+                    b.ToTable("studentApplies");
+                });
+
+            modelBuilder.Entity("Education_Platform.Models.StudentApplyCourse", b =>
+                {
+                    b.Property<int>("StudentApplyId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CourseId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CourseName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("StudentApplyId", "CourseId");
+
+                    b.ToTable("StudentApplyCourses");
+                });
+
             modelBuilder.Entity("Education_Platform.Models.StudentAttendance", b =>
                 {
                     b.Property<int>("Id")
@@ -1586,6 +1651,28 @@ namespace Education_Platform.Migrations
                     b.Navigation("school_Class");
                 });
 
+            modelBuilder.Entity("Education_Platform.Models.StudentApply", b =>
+                {
+                    b.HasOne("Education_Platform.Models.Parent", "Parent")
+                        .WithMany("StudentApplies")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Parent");
+                });
+
+            modelBuilder.Entity("Education_Platform.Models.StudentApplyCourse", b =>
+                {
+                    b.HasOne("Education_Platform.Models.StudentApply", "StudentApply")
+                        .WithMany("Courses")
+                        .HasForeignKey("StudentApplyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("StudentApply");
+                });
+
             modelBuilder.Entity("Education_Platform.Models.StudentAttendance", b =>
                 {
                     b.HasOne("Education_Platform.Models.Student", "Student")
@@ -1834,6 +1921,8 @@ namespace Education_Platform.Migrations
 
                     b.Navigation("Phones");
 
+                    b.Navigation("StudentApplies");
+
                     b.Navigation("Students");
                 });
 
@@ -1893,6 +1982,11 @@ namespace Education_Platform.Migrations
                     b.Navigation("StudentCourses");
 
                     b.Navigation("studentAttendances");
+                });
+
+            modelBuilder.Entity("Education_Platform.Models.StudentApply", b =>
+                {
+                    b.Navigation("Courses");
                 });
 
             modelBuilder.Entity("Education_Platform.Models.StudyLevel", b =>
