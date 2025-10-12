@@ -50,7 +50,7 @@ public class SubscriptionController(ISubscriptionServices subscriptionServices ,
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
     [HttpPost("enroll-student-Course")]
-    [Authorize(Roles = $"{DefaultRoles.Student},{DefaultRoles.Admin},{DefaultRoles.Parent}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [Authorize(Roles = $"{DefaultRoles.Admin},{DefaultRoles.Parent}", AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public async Task<IActionResult> EnrollStudentInCourseAsync(EnrollStudentInCourse enrollStudentInCourse, CancellationToken cancellationToken = default)
     {
         var result = await courseServices.EnrollStudentInCourseAsync(enrollStudentInCourse, cancellationToken);

@@ -1207,6 +1207,18 @@ public class CourseServices(
             await _dbContext.StudentCourses.AddRangeAsync(AllstudentCourse!, cancellationToken);
         }
         await _dbContext.SaveChangesAsync(cancellationToken);
+
+        // delete from StudentApply if exists
+        var studentApply = await _dbContext.studentApplies
+            // .Include(i => i.StudentApplyCourses)
+            .FirstOrDefaultAsync(sa => sa.studentId == request.studentId , cancellationToken);
+        if (studentApply != null)
+        {
+
+            _dbContext.studentApplies.Remove(studentApply);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
         return Result.Success(true);
     }
 

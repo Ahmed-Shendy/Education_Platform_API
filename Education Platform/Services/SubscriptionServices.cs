@@ -179,6 +179,9 @@ public class SubscriptionServices(ApplicationDbContext applicationDbContext) : I
         if (request.PlanId != 2)
             return Result.Failure<bool>(PlanErrors.PlanNotFoundError);
 
+        if (request.schedulTimeId == null)
+            return Result.Failure<bool>(PlanErrors.OnlinePlanMustHaveScheduleTimeError);
+
         var student = await _dbcontext.Students
             .Include(i => i.StudentCourses)
             .Include (i => i.StudyLevel).ThenInclude(u => u.School_Classes)
@@ -275,6 +278,17 @@ public class SubscriptionServices(ApplicationDbContext applicationDbContext) : I
         if (enrollments.Count > 0)
             await _dbcontext.StudentCourses.AddRangeAsync(enrollments , cancellationToken);
         await _dbcontext.SaveChangesAsync(cancellationToken);
+
+        // delete from StudentApply if exists
+        var studentApply = await _dbcontext.studentApplies
+           // .Include(i => i.StudentApplyCourses)
+            .FirstOrDefaultAsync(sa => sa.studentId == request.studentId, cancellationToken);
+        if (studentApply != null)
+        {
+          
+             _dbcontext.studentApplies.Remove(studentApply);
+            await _dbcontext.SaveChangesAsync(cancellationToken);
+        }
 
         return Result.Success(true);
     }

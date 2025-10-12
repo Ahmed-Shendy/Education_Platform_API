@@ -1,5 +1,7 @@
-﻿using Education_Platform.Entity.Shared;
+﻿using Education_Platform.Entity.Parent;
+using Education_Platform.Entity.Shared;
 using Education_Platform.Models;
+using Education_Platform.Services;
 
 namespace Education_Platform.Entity.Admin;
 
@@ -124,4 +126,56 @@ public class AdminDisplayDto
     public int Id { get; set; }
     public string Name { get; set; } = null!;
     public string Email { get; set; } = null!;
+}
+
+// create class AdminDeshboardDto
+public class AdminDeshboardDto
+{
+    public int TotalTeachers { get; set; }
+    public List<TotalStudnetInPlanDto> TotalStudentsInPlans { get; set; } = new();
+    public List<TotalStudentInCountryDto> TotalStudentsInCountries { get; set; } = new();
+    public List<TotalStudentInLevelDto> TotalStudentInLevels { get; set; } = new();
+}
+public class TotalStudentInLevelDto
+{
+    public string LevelName { get; set; } = null!;
+    public int TotalStudents { get; set; }
+}
+
+public class TotalStudnetInPlanDto
+{
+    public string PlanName { get; set; } = null!;
+    public int TotalStudents { get; set; }
+}
+
+public class TotalStudentInCountryDto
+{
+    public string Country { get; set; } = null!;
+    public int StudentCount { get; set; }
+}
+
+public class DisplayStudentApplyByLevel
+{
+    public string StudyLevelName { get; set; }
+    public List<studentAppliesResult> studentApplies { get; set; } = new List<studentAppliesResult>();
+}
+
+public class studentAppliesResult
+{
+
+    public int Id { get; set; }
+    public string studentName { get; set; }
+    public int studentId { get; set; }
+    public int planId { get; set; }
+    public string planName { get; set; }
+    public int? scheduleTimeId { get; set; }
+    public string? scheduleTimeName { get; set; }
+    public int ParentId { get; set; }
+    public string Parent_WhatsApp_number { get; set; }
+    public List<string> Parent_Phones { get; set; } = new List<string>();
+    public string StudyLevelName { get; set; }
+    public decimal TotlePrice { get; set; }
+
+    public DateTime AppliedAt { get; set; } = DateTime.Now;
+    public ICollection<StudentApplyCourseDTO>? Courses { get; set; } = new List<StudentApplyCourseDTO>();
 }

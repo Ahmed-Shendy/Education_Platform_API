@@ -76,3 +76,29 @@ public class AllJob_Discount
 }
 
 
+
+
+public class StudentApplyDTO
+{
+
+    public string studentName { get; set; }
+    public int studentId { get; set; }
+    public int planId { get; set; }
+
+    public int? scheduleTimeId { get; set; }
+    public string planName { get; set; }
+    public string? scheduleTimeName { get; set; }
+    public int ParentId { get; set; }
+    public string StudyLevelName { get; set; }
+    public decimal TotlePrice { get; set; }
+
+    public ICollection<StudentApplyCourseDTO>? Courses { get; set; } = new List<StudentApplyCourseDTO>();
+
+}
+
+public class StudentApplyCourseDTO
+{
+    public int CourseId { get; set; }
+    public string CourseName { get; set; }
+
+}
