@@ -1,5 +1,6 @@
 ﻿
 using Education_Platform.Services;
+using Education_Platform.Settings;
 using Hangfire;
 using HangfireBasicAuthenticationFilter;
 using Microsoft.AspNetCore.Authorization;
@@ -26,7 +27,7 @@ namespace Education_Platform
             // Add other services (Dependencies, DbContext, etc.)
             builder.Services.AddDependencies(builder.Configuration);
 
-
+           
 
             builder.Services.AddSession();
 
@@ -44,7 +45,7 @@ namespace Education_Platform
             // 🔹 2. HTTPS Redirection
             app.UseHttpsRedirection();
 
-            // 🔹 3. Static Files - مهم جداً أن يكون قبل ال API Controllers
+            
             app.UseStaticFiles(); // يخدم wwwroot/images/ مباشرة
 
             // 🔹 4. CORS
@@ -82,14 +83,23 @@ namespace Education_Platform
                 DashboardTitle = "Education Platform Dashboard"
             });
 
-            //// 🔹 10. Custom File Endpoints - قبل ال Controllers
+            
             //app.MapFileEndpoints();
 
             // 🔹 11. API Controllers
             app.MapControllers();
 
-            // 🔹 12. Fallback to React - يجب أن يكون الأخير دائماً
+            // 🔹 12. Fallback to React 
             app.MapFallbackToFile("index.html");
+
+
+            // call the background job immediately on startup
+            // 🔹 13. Background Job - Cleanup Expired Refresh Tokens every 3 days
+            RecurringJob.AddOrUpdate<BackgroundJobServiceBase>(
+               "Background-Job-Service-Base",
+               service => service.CleanupExpiredRefreshTokens(),
+               "0 3 */3 * *");
+
 
             // 🔹 13. Database Initialization
             using (var scope = app.Services.CreateScope())

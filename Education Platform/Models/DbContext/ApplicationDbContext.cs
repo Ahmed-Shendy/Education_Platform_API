@@ -78,8 +78,9 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
 
+        // to apply oll Configurations in anther classes
+        modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
 
 
         modelBuilder.Entity<User>(entity =>

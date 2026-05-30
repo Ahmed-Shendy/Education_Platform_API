@@ -7,6 +7,7 @@ using Education_Platform.Services.IServices;
 using Hangfire;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.Text;
 
 namespace Education_Platform.Services;
 
@@ -50,7 +51,14 @@ public class ParentServices(
 
         // Create User
         var user = request.Adapt<User>();
-        user.UserName = request.Email;
+
+        // to ensure the Email can by convert to username because username not except all liter ( # , ! ) and anther 
+        user.UserName = Convert.ToBase64String(
+            Encoding.UTF8.GetBytes(request.Email.ToLower()));
+
+
+       // user.UserName = request.Email;
+        
         user.EmailConfirmed = true;
 
         var createUserResult = await _userManager.CreateAsync(user, request.Password);

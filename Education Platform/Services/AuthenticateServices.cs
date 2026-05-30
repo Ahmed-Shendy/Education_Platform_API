@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using System.Security.Cryptography;
+using static Org.BouncyCastle.Crypto.Engines.SM2Engine;
 
 namespace Education_Platform.Services;
 
@@ -36,31 +37,33 @@ public class AuthenticateServices(
 
     public async Task<Result<UserRespones>> LoginAsync(userLogin userLogin, CancellationToken cancellationToken = default)
     {
-       
 
         var user = await dbContext.Users
-             .Include(i => i.RefreshTokens)
-             .Include(i => i.Parent).Include(i => i.Teacher).Include(i => i.Student).Include(i => i.Admin)
-            .SingleOrDefaultAsync(i => i.Email == userLogin.Email, cancellationToken);
+        .Include(i => i.RefreshTokens)
+        .Include(i => i.Parent)
+        .Include(i => i.Teacher)
+        .Include(i => i.Student)
+        .Include(i => i.Admin)
+        .SingleOrDefaultAsync(i => i.Email == userLogin.Email, cancellationToken);
 
         if (user is null)
             return Result.Failure<UserRespones>(UserErrors.UserNotFoundError);
 
-        var isValidPassword = await signInManager.PasswordSignInAsync(user, userLogin.Password, false, true);
+       
+        var signInResult = await signInManager.CheckPasswordSignInAsync(user, userLogin.Password, true);
 
-
-        if (user.LockoutEnd != null)
+        if (!signInResult.Succeeded)
         {
-            if (user.LockoutEnd > DateTime.UtcNow)
+            // 🔴 لو الحساب معمول له Lock
+            if (signInResult.IsLockedOut)
                 return Result.Failure<UserRespones>(UserErrors.LookUser);
-            // return new UserRespones { Name = "Looked user For 5 Minutes" };
+            // 🔴 لو الباسورد غلط
+            else
+                return Result.Failure<UserRespones>(UserErrors.UserNotFoundError);
         }
-        if (!isValidPassword.Succeeded)
-            return Result.Failure<UserRespones>(UserErrors.UserNotFoundError);
 
-        if (user.EmailConfirmed == false)
+        if (!user.EmailConfirmed)
             return Result.Failure<UserRespones>(UserErrors.EmailNotConfirmed);
-
 
         var result = new UserRespones();
         result.Email = user.Email;
@@ -75,17 +78,13 @@ public class AuthenticateServices(
 
         var userRoles = (await userManager.GetRolesAsync(user)).ToList();
 
-        // if user teacher and isdeleted = true return id = -1
-        if (userRoles.Any(i => i == DefaultRoles.Teacher))
-        {
-            if (user.Teacher!.IsDeleted == true)
-            {
-                return Result.Failure<UserRespones>(UserErrors.UserNotFoundError);
-            }
-        }
+        //  لو Teacher متشال
+        if (userRoles.Any(i => i == DefaultRoles.Teacher) && user.Teacher!.IsDeleted)
+            return Result.Failure<UserRespones>(UserErrors.UserNotFoundError);
+
 
         // get user id from table parent or teacher or student or admin
-       // SetUserId(user, result, userRoles);
+        // SetUserId(user, result, userRoles);
         if (userRoles.Any(i => i == DefaultRoles.Parent))
         {
             result.Id = user.Parent!.Id;
@@ -120,10 +119,6 @@ public class AuthenticateServices(
         {
             result.Id = user.Admin!.Id;
         }
-
-
-
-
 
         var (token, expiresIn) = Token.GenerateToken(result, userRoles);
         result.Token = token;
@@ -260,7 +255,7 @@ public class AuthenticateServices(
     }
 
 
-    // / For Get Password
+    // For Get Password send code to Email
     public async Task<Result> ForGetPassword(string Email, CancellationToken cancellationToken)
     {
         var emailAttribute = new System.ComponentModel.DataAnnotations.EmailAddressAttribute();
@@ -274,8 +269,34 @@ public class AuthenticateServices(
         {
             Random random = new Random();
             var code = random.Next(100000, 999999);
-            user.ConfirmCode = code.ToString();
-            string body = $"Your password reset code is: {code}\n\nPlease use this code to reset your password. This code is valid for a limited time.";
+
+            // Hash the confirmation code
+            using var sha256 = System.Security.Cryptography.SHA256.Create();
+            var hashedCodeBytes = sha256.ComputeHash(System.Text.Encoding.UTF8.GetBytes(code.ToString()));
+            var hashedCode = Convert.ToBase64String(hashedCodeBytes);
+
+            // Store hashed code and expiration time
+            user.ConfirmCode = hashedCode;
+            user.ConfirmCodeExpiresAt = DateTime.UtcNow.AddMinutes(30); // 30 minutes expiry
+            user.TryCounter = 0; // reset try counter on new code generation
+
+            // string body = $"Your password reset code is: {code}\n\nPlease use this code to reset your password. This code is valid for 30 minutes.";
+
+            string body =
+            $@"Your password reset code is: {code}
+
+            Please use this code to reset your password.
+            This code is valid for 30 minutes.
+
+            ⚠️ Important:
+            You have a maximum of 5 attempts to enter this code.
+            If all attempts fail, you will need to request a new reset code.";
+
+
+
+            //user.ConfirmCode = code.ToString();
+            //user.TryCounter = 0; // reset try counter on new code generation
+            //string body = $"Your password reset code is: {code}\n\nPlease use this code to reset your password. This code is valid for a limited time.";
 
             //use background job to send email
             BackgroundJob.Enqueue(() => emailService.SendEmailAsync(Email, "Reset Password", body));
@@ -287,13 +308,60 @@ public class AuthenticateServices(
 
 
     // Get Code For Reset Password
-    public async Task<Result> GetCodeForResetPassword(string Email, string code, CancellationToken cancellationToken)
+    public async Task<Result> GetCodeForResetPassword(
+    string email,
+    string code,
+    CancellationToken cancellationToken)
     {
-        var user = await dbContext.Users.SingleOrDefaultAsync(i => i.Email == Email && i.ConfirmCode == code, cancellationToken);
-        if (user != null) 
-            return Result.Success();
+        var user = await dbContext.Users
+            .SingleOrDefaultAsync(u => u.Email == email, cancellationToken);
 
-        return Result.Failure(new Error("InvalidCode", "The provided code is not valid.", 400));
+        if (user == null)
+            return Result.Failure(new Error("UserNotFound", "User not found.", 404));
+
+        // Check lock
+        if (user.TryCounter >= 5)
+        {
+            return Result.Failure(
+                new Error("TooManyAttempts", "You have exceeded the maximum number of attempts.", 400));
+        }
+
+        // Check if code has expired
+        if (!user.ConfirmCodeExpiresAt.HasValue || user.ConfirmCodeExpiresAt.Value < DateTime.UtcNow)
+        {
+            return Result.Failure(
+                new Error("CodeExpired", "The verification code has expired. Please request a new one.", 400));
+        }
+
+
+        // Hash the input code for comparison
+        using var sha256 = System.Security.Cryptography.SHA256.Create();
+        var hashedInputCodeBytes = sha256.ComputeHash(System.Text.Encoding.UTF8.GetBytes(code));
+        var hashedInputCode = Convert.ToBase64String(hashedInputCodeBytes);
+
+        // Compare hashed codes
+        if (user.ConfirmCode == hashedInputCode)
+        {
+           // user.TryCounter = 0; // reset attempts
+           // user.ConfirmCode = null; // Clear the code after successful verification
+          //  user.ConfirmCodeExpiresAt = null; // Clear the expiry
+          //  await dbContext.SaveChangesAsync(cancellationToken);
+            return Result.Success();
+        }
+
+        // Wrong code
+        user.TryCounter++;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (user.TryCounter >= 5)
+        {
+            return Result.Failure(
+                new Error("TooManyAttempts", "You have exceeded the maximum number of attempts.", 400));
+        }
+
+        return Result.Failure(
+            new Error("InvalidCode", "The provided code is not valid.", 400));
     }
 
     // Reset Password
@@ -302,11 +370,18 @@ public class AuthenticateServices(
     {
 
         var user = await dbContext.Users.SingleOrDefaultAsync
-            (i => i.Email == resetPasswordRequest.Email && i.ConfirmCode == resetPasswordRequest.ConfirmCode, cancellationToken);
+            (i => i.Email == resetPasswordRequest.Email , cancellationToken);
 
         if (user == null)
+        {
             return Result.Failure(UserErrors.UserNotFoundError);
+        }
 
+        var codeResult = await GetCodeForResetPassword(user.Email, resetPasswordRequest.ConfirmCode, cancellationToken);
+        if (codeResult.IsFailure)
+        {
+            return codeResult;
+        }
         // إنشاء رمز إعادة تعيين كلمة المرور
         var token = await userManager.GeneratePasswordResetTokenAsync(user);
 
@@ -321,7 +396,9 @@ public class AuthenticateServices(
         }
 
         // تحديث الحقول الأخرى
-        user.ConfirmCode = null;
+        user.TryCounter = 0; // reset attempts
+        user.ConfirmCode = null; // Clear the code after successful verification
+        user.ConfirmCodeExpiresAt = null; // Clear the expiry
         user.Password = resetPasswordRequest.NewPassword; // Assuming you want to set the new password directly
         user.LockoutEnd = null;
         user.LockoutEnabled = false;

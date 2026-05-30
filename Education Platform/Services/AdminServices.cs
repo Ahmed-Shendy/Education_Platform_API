@@ -2349,6 +2349,26 @@ public class AdminServices(
         //  var result = await PaginatedList<DisplayStudentApplyByLevel>.CreateAsync(query, filters.PageNumber, filters.PageSize, cancellationToken);
     }
 
+    // display all students in each study level
+    public async Task<Result<List<AllStudentDto>>> GetAllStudentsByStudyLevelsAsync(int levelId ,CancellationToken cancellationToken = default)
+    {
+        var students = await _dbContext.Students
+            .Include(i => i.User)
+            .AsNoTracking()
+            .Where(i =>  i.StudyLevelId == levelId)
+            .Select(sl => new AllStudentDto
+            {
+                StudentId = sl.Id,
+                ParentId = sl.ParentId ,
+                Name = $"{sl.User.FirstName} {sl.User.SecondName} {(sl.User.ThirdName ?? string.Empty)}".Trim(),
+                Photo = string.IsNullOrEmpty(sl.User.Photo) ? null :
+                        $"{_httpContextAccessor.HttpContext!.Request.Scheme}://{_httpContextAccessor.HttpContext.Request.Host}/images/{sl.User.Photo}",
+            })
+            .ToListAsync(cancellationToken);
+
+       
+        return Result.Success(students);
+    }
 
     // remove student apply by id
     public async Task<Result<bool>> RemoveStudentApplyByIdAsync(int studentApplyId, CancellationToken cancellationToken = default)

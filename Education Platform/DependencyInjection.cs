@@ -10,12 +10,14 @@ using Hangfire;
 using MapsterMapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.OAuth;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System.Net.Http.Headers;
 using System.Reflection;
+using System.Security.Claims;
 using System.Text;
 
 namespace Education_Platform;
@@ -27,7 +29,10 @@ public static class DependencyInjection
       IConfiguration configuration)
     {
 
-        services.AddAuthConfig(configuration);
+         services.AddAuthConfig(configuration);
+
+       
+
         services.AddSwaggerServices().AddMetrics();
         //services.AddControllers(options =>
         //{
@@ -50,6 +55,7 @@ public static class DependencyInjection
         services.AddScoped<IAuthenticateServices , AuthenticateServices>();
         services.AddScoped< ICourseServices, CourseServices >();
         services.AddScoped<IFileValidator, FileValidator>(); // يجب تنفيذ هذا الكلاس
+        services.Configure<EmailSettings>(configuration.GetSection(EmailSettings.SectionName));
         services.AddScoped<IEmailService, EmailService>();
         services.AddScoped<IContactUsServices, ContactUsServices>();
         services.AddHttpClient<IChatPdfService, ChatPdfService>();
@@ -59,20 +65,27 @@ public static class DependencyInjection
         services.AddScoped<ISubscriptionServices, SubscriptionServices>();
         services.AddScoped<IPlanServices, PlanServices>();
         services.AddSingleton<IErrorLogService, ErrorLogService>();
-
+        services.AddScoped<BackgroundJobServiceBase>();
         // إضافة الخدمة الخلفية لتنظيف الـ RefreshTokens
-        services.AddHostedService<RefreshTokenCleanupService>();
+       // services.AddHostedService<RefreshTokenCleanupService>();
 
         // use global exception handler
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddProblemDetails();
 
-        services.AddScoped<ApplicationDbContext>();
-        services.AddIdentity<User, UserRole>
-            ()
-            // (options => options.SignIn.RequireConfirmedAccount = true) // Uncomment if you want to require confirmed accounts
-            .AddEntityFrameworkStores<ApplicationDbContext>()
-            .AddDefaultTokenProviders();
+       // services.AddScoped<ApplicationDbContext>();
+        
+        //services.AddIdentity<User, UserRole> ()
+        //    // (options => options.SignIn.RequireConfirmedAccount = true) // Uncomment if you want to require confirmed accounts
+        //    .AddEntityFrameworkStores<ApplicationDbContext>()
+        //    .AddDefaultTokenProviders();
+
+        // ✅ وحطه ده بدله
+        services.AddIdentityCore<User>()
+        .AddRoles<UserRole>()   
+        .AddEntityFrameworkStores<ApplicationDbContext>()
+        .AddDefaultTokenProviders()
+        .AddSignInManager(); 
 
 
         // Connect to the database using Entity Framework Core
@@ -88,12 +101,12 @@ public static class DependencyInjection
 
 
         // Add Mapster for object mapping
-        // Register Mapster (Auto config)
+        
         services.AddMapster();  // Requires Mapster.DependencyInjection
-        // Alternatively, you can specify a specific assembly if needed
+        // scan all assemblies for Mapster configurations
         TypeAdapterConfig.GlobalSettings.Scan(AppDomain.CurrentDomain.GetAssemblies());
-        // TypeAdapterConfig.GlobalSettings.Scan(typeof(MapsterConfig).Assembly);
-        services.AddMapsterConfig();
+        
+       //  services.AddMapsterConfig();
 
 
 
@@ -103,13 +116,14 @@ public static class DependencyInjection
         {
             options.AddPolicy("AllowLocalhost", policy =>
             {
-                     policy
-                      .WithOrigins("http://localhost:5173")
-                    //  .AllowAnyOrigin()
-                      .AllowAnyHeader()
-                      .AllowAnyMethod()
-                      .AllowCredentials();
+                policy
+                 .WithOrigins("http://localhost:5173")
+                 //  .AllowAnyOrigin()
+                 .AllowAnyHeader()
+                 .AllowAnyMethod()
+                 .AllowCredentials();
             });
+
         });
 
         //.WithOrigins("https://your-google-domain.com") // استبدل بموقعك الفعلي
@@ -131,11 +145,9 @@ public static class DependencyInjection
             options.Cookie.IsEssential = true;
         });
 
+
         return services;
     }
-
-
-
 
     private static IServiceCollection AddAuthConfig
        (this IServiceCollection services, IConfiguration configuration)
@@ -152,10 +164,14 @@ public static class DependencyInjection
         {
             options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
             options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+            //options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme; 
+
         })
         .AddJwtBearer(o =>
         {
             o.SaveToken = true;
+            
+
             o.TokenValidationParameters = new TokenValidationParameters
             {
                 ValidateIssuerSigningKey = true,
@@ -165,9 +181,12 @@ public static class DependencyInjection
                 IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings?.Key!)),
                 ValidIssuer = jwtSettings?.Issuer,
                 ValidAudience = jwtSettings?.Audience,
-                NameClaimType = "sub"
+                NameClaimType = "sub" ,
+                 RoleClaimType = ClaimTypes.Role 
             };
         });
+
+      
 
 
         // identity satting
@@ -181,6 +200,8 @@ public static class DependencyInjection
             options.Password.RequiredLength = 8;
             options.Password.RequiredUniqueChars = 0;
 
+            // to make the username accept any character 
+           // options.User.AllowedUserNameCharacters = null!;
 
 
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
@@ -192,9 +213,7 @@ public static class DependencyInjection
             options.SignIn.RequireConfirmedPhoneNumber = false;
             options.SignIn.RequireConfirmedAccount = false;
 
-
-
-          //  options.User.RequireUniqueEmail = true;
+            options.User.RequireUniqueEmail = true;
         });
         return services;
     }
@@ -204,7 +223,7 @@ public static class DependencyInjection
         var mappingConfig = TypeAdapterConfig.GlobalSettings;
         mappingConfig.Scan(Assembly.GetExecutingAssembly());
 
-        services.AddSingleton<IMapper>(new Mapper(mappingConfig));
+        services.AddSingleton<IMapper>(implementationInstance: new Mapper(mappingConfig));
 
         return services;
     }

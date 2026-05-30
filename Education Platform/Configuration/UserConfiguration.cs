@@ -37,8 +37,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
            .WithOwner()
            .HasForeignKey("UserId");
 
-     
-
+        // set default value for all users 
+        builder.Property(u => u.TryCounter)
+       .HasDefaultValue((short)0);
 
     }
 }

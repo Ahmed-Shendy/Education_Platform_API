@@ -102,4 +102,6 @@ public interface    IAdminServices
 
     Task<Result<List<DisplayStudentApplyByLevel>>> GetAllStudentApplyByLevelAsync( CancellationToken cancellationToken = default);
     Task<Result<bool>> RemoveStudentApplyByIdAsync(int studentApplyId, CancellationToken cancellationToken = default);
+    Task<Result<List<AllStudentDto>>> GetAllStudentsByStudyLevelsAsync(int levelId, CancellationToken cancellationToken = default);
+
 }

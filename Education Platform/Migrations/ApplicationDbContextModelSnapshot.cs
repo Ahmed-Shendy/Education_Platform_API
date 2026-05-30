@@ -806,7 +806,8 @@ namespace Education_Platform.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("TotlePrice")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
 
                     b.Property<int>("planId")
                         .HasColumnType("int");
@@ -1039,6 +1040,9 @@ namespace Education_Platform.Migrations
                     b.Property<string>("ConfirmCode")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateTime?>("ConfirmCodeExpiresAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Country")
                         .HasColumnType("nvarchar(max)");
 
@@ -1103,6 +1107,11 @@ namespace Education_Platform.Migrations
                     b.Property<string>("ThirdName")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<short?>("TryCounter")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0);
+
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("bit");
 
@@ -1140,6 +1149,7 @@ namespace Education_Platform.Migrations
                             SSN = "12345678901234",
                             SecondName = "Platform",
                             SecurityStamp = "55BF92C9EF0249CDA210D85D1A851BC9",
+                            TryCounter = (short)0,
                             TwoFactorEnabled = false,
                             UserName = "PlatformAdmin987@gmail.com"
                         });

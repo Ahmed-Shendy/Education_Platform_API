@@ -17,8 +17,8 @@ using System.Drawing;
 namespace Education_Platform.Controllers;
 [ApiController]
 [Route("api/[controller]")]
-//[Authorize(DefaultRoles.Admin)]
-[Authorize(Roles = DefaultRoles.Admin, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+[Authorize(Roles = DefaultRoles.Admin)]
+//[Authorize(Roles = DefaultRoles.Admin, AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
 
 public class AdminController(
     IAdminServices adminServices,
@@ -673,6 +673,13 @@ public class AdminController(
     public async Task<IActionResult> RemoveStudentApplyByIdAsync(int studentApplyId, CancellationToken cancellationToken = default)
     {
         var result = await adminServices.RemoveStudentApplyByIdAsync(studentApplyId, cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
+    }
+    // use GetAllStudentsByStudyLevelsAsync
+    [HttpGet("All-Students-By-Study-Levels/{levelId}")]
+    public async Task<IActionResult> GetAllStudentsByStudyLevelsAsync(int levelId , CancellationToken cancellationToken = default)
+    {
+        var result = await adminServices.GetAllStudentsByStudyLevelsAsync(levelId, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
     }
 }

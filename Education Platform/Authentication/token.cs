@@ -17,15 +17,17 @@ public class token(IOptions<JwtOptions> options) : Itoken
     public (string token, int expiresIn) GenerateToken( UserRespones user, IEnumerable<string> roles)
     {
         // Define claims for the token
-        Claim[] claims = new[]
-        {
+        //Claim[]  claims = new[]
+       var claims = new List<Claim>
+      {
 
             new Claim(JwtRegisteredClaimNames.Email, user.Email!),
             new Claim(JwtRegisteredClaimNames.Name, user.Name!),
             new Claim( JwtRegisteredClaimNames.Sub, user.userid),
-            new(nameof(roles), JsonSerializer.Serialize(roles), JsonClaimValueTypes.JsonArray),
+           // new(nameof(roles), JsonSerializer.Serialize(roles), JsonClaimValueTypes.JsonArray),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
+        claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
 
 
         // use option pattern
@@ -52,7 +54,6 @@ public class token(IOptions<JwtOptions> options) : Itoken
         return (token: new JwtSecurityTokenHandler().WriteToken(token), expiresIn: _options.ExpiryMinutes * 60);
 
     }
-
     public string? ValisationToken(string token)
     {
         var tokenHandler = new JwtSecurityTokenHandler();

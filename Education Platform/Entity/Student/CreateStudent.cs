@@ -52,6 +52,15 @@ public class StudentInLevelDto
     public string? Photo { get; set; }
 
 }
+public class AllStudentDto
+{
+    public int StudentId { get; set; }
+    public string Name { get; set; } = null!;
+    public string? Photo { get; set; }
+
+    public int? ParentId { get; set; }
+
+}
 
 public class CoursesAndStudentsEnroole
 {
