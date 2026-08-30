@@ -1,11 +1,8 @@
 ﻿
-using Education_Platform.Services;
 using Education_Platform.Settings;
 using Hangfire;
 using HangfireBasicAuthenticationFilter;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.Extensions.FileProviders;
-using OfficeOpenXml;
+
 
 namespace Education_Platform
 {
@@ -17,12 +14,15 @@ namespace Education_Platform
 
             // Add services to the container.
 
-            builder.Services.AddControllers();
-            // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+            builder.Services.AddControllers(options =>
+            {
+                options.Filters.Add<ValidationFilter>();
+            }); 
+
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
 
-            ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+            //ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
 
             // Add other services (Dependencies, DbContext, etc.)
             builder.Services.AddDependencies(builder.Configuration);
@@ -33,35 +33,45 @@ namespace Education_Platform
 
             var app = builder.Build();
 
-            // 🔹 1. Security Headers - الأول
+
+            // 1. Global Exception Handler
+            app.UseExceptionHandler();
+
+            app.UseHttpsRedirection(); // to redirect HTTP requests to HTTPS only
+
+            // 2. Security Headers
             app.Use(async (context, next) =>
             {
-                context.Response.Headers.Add("X-Frame-Options", "SAMEORIGIN");
-                context.Response.Headers.Add("X-Content-Type-Options", "nosniff");
-                context.Response.Headers.Add("X-XSS-Protection", "1; mode=block");
+                context.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
+                context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                context.Response.Headers["X-XSS-Protection"] = "1; mode=block";
+
                 await next();
             });
 
-            // 🔹 2. HTTPS Redirection
+            // 3. HTTPS
             app.UseHttpsRedirection();
 
-            
+            // 4. Static Files
             app.UseStaticFiles(); // يخدم wwwroot/images/ مباشرة
+            //app.MapFileEndpoints();
 
-            // 🔹 4. CORS
+            // 5. Routing
+            app.UseRouting();
+
+            // 6. CORS
             app.UseCors("AllowLocalhost");
 
-            // 🔹 5. Authentication & Authorization
-            app.UseAuthentication();
-            app.UseAuthorization();
-
-            // 🔹 6. Session
+            // 7. Session 
             app.UseSession();
 
-            // 🔹 7. Exception Handling
-            app.UseExceptionHandler();
+            // 8. Authentication
+            app.UseAuthentication();
 
-            // 🔹 8. Swagger
+            // 9. Authorization
+            app.UseAuthorization();
+
+            // 10. Swagger
             app.UseSwagger();
             app.UseSwaggerUI(c =>
             {
@@ -69,29 +79,25 @@ namespace Education_Platform
                 c.RoutePrefix = "swagger";
             });
 
-            // 🔹 9. Hangfire Dashboard
+            // 11. Hangfire Dashboard
             app.UseHangfireDashboard("/jobs", new DashboardOptions
             {
-                Authorization =
-                [
-                    new HangfireCustomBasicAuthenticationFilter
-                    {
-                        User = app.Configuration.GetValue<string>("HangfireSettings:Username"),
-                        Pass = app.Configuration.GetValue<string>("HangfireSettings:Password")
-                    }
-                ],
-                DashboardTitle = "Education Platform Dashboard"
+                 Authorization =
+                    [
+                        new HangfireCustomBasicAuthenticationFilter
+                        {
+                            User = app.Configuration.GetValue<string>("HangfireSettings:Username"),
+                            Pass = app.Configuration.GetValue<string>("HangfireSettings:Password")
+                        }
+                    ],
+                  DashboardTitle = "Education Platform Dashboard"
             });
 
-            
-            //app.MapFileEndpoints();
-
-            // 🔹 11. API Controllers
+            // 12. Controllers
             app.MapControllers();
 
-            // 🔹 12. Fallback to React 
+            // 13. SPA Fallback
             app.MapFallbackToFile("index.html");
-
 
             // call the background job immediately on startup
             // 🔹 13. Background Job - Cleanup Expired Refresh Tokens every 3 days
@@ -107,9 +113,10 @@ namespace Education_Platform
                 var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
                 context.Database.EnsureCreated();
             }
-
+           
             app.Run();
 
         }
     }
 }
+

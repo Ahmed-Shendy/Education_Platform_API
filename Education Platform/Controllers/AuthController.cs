@@ -1,22 +1,26 @@
 ﻿using Education_Platform.Entity.Student;
 using Education_Platform.Entity.User;
 using Education_Platform.Services.IServices;
+using Education_Platform.Settings;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Education_Platform.Controllers;
 [ApiController]
 [Route("api/[controller]")]
-public class AuthController(IAuthenticateServices authenticateServices) : ControllerBase
+
+public class AuthController(IAuthenticateServices _authenticateServices) : ControllerBase
 {
-    private readonly IAuthenticateServices authenticateServices = authenticateServices;
+    private readonly IAuthenticateServices authenticateServices = _authenticateServices;
 
     [HttpPost("Login")]
     public async Task<IActionResult> LoginAsync(userLogin request, CancellationToken cancellationToken = default)
     {
+
         var result = await authenticateServices.LoginAsync(request, cancellationToken);
-     
+
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
 
 

@@ -1047,7 +1047,6 @@ namespace Education_Platform.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Email")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
@@ -1140,7 +1139,7 @@ namespace Education_Platform.Migrations
                             Email = "PlatformAdmin987@gmail.com",
                             EmailConfirmed = true,
                             FirstName = "Admin",
-                            LockoutEnabled = false,
+                            LockoutEnabled = true,
                             NormalizedEmail = "PLATFORMADMIN987@GMAIL.COM",
                             NormalizedUserName = "PLATFORMADMIN987@GMAIL.COM",
                             Password = "P@ssword123",

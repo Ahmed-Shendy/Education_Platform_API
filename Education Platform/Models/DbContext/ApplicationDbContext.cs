@@ -8,16 +8,17 @@ using System.Reflection.Emit;
 
 namespace Education_Platform.Models.DbContext;
 
-public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
+public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) 
+    : IdentityDbContext<User, UserRole, string>(options)
 {
-    public ApplicationDbContext()
-    {
-    }
+    //public ApplicationDbContext()
+    //{
+    //}
 
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
-       : base(options)
-    {
-    }
+    //public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+    //   : base(options)
+    //{
+    //}
 
 
     // Main entities
@@ -48,7 +49,7 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
     public DbSet<AcademicSchedule> AcademicSchedules { get; set; }
     public DbSet<Stage> Stages { get; set; }
 
-    public DbSet<User> Users { get; set; }
+    //public DbSet<User> Users { get; set; }
 
 
     // Junction tables
@@ -91,6 +92,7 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
             {
                 Id = DefaultUsers.AdminId,
                 FirstName = "Admin",
+                LockoutEnabled = true,
                 SecondName = "Platform",
                 SSN = "12345678901234", // رقم الهوية الاجتماعية الافتراضي
                 Email = DefaultUsers.AdminEmail,
@@ -104,7 +106,7 @@ public class ApplicationDbContext : IdentityDbContext<User, UserRole, string>
                 PasswordHash = DefaultUsers.AdminPasswordhash,
 
             });
-
+            
 
         });
 

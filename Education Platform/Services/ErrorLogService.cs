@@ -71,7 +71,7 @@ public class ErrorLogService : IErrorLogService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to save error to database: {Message}", ex.Message);
+           // _logger.LogError(ex, "Failed to save error to database: {Message}", ex.Message);
         }
     }
 }

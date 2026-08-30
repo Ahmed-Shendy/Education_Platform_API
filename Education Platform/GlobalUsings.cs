@@ -2,7 +2,6 @@
 global using Education_Platform.Models;
 global using Education_Platform.Models.DbContext;
 global using FluentValidation;
-global using FluentValidation.AspNetCore;
 global using Mapster;
 global using Education_Platform.Abstractions;
 global using Education_Platform.Entity.User;

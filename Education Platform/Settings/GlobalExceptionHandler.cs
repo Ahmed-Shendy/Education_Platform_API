@@ -25,7 +25,7 @@ public class GlobalExceptionHandler : IExceptionHandler
         Exception exception,
         CancellationToken cancellationToken)
     {
-        _logger.LogError(exception, "Something went wrong: {Message}", exception.Message);
+       // _logger.LogError(exception, "Something went wrong: {Message}", exception.Message);
 
         // تجميع بيانات إضافية إضافية لتسجيلها
         var customAdditionalData = new

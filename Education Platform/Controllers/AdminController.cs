@@ -38,6 +38,7 @@ public class AdminController(
     [HttpPost("create-Admin")]
     public async Task<IActionResult> CreateAdminAsync([FromBody] CreateAdmin request, CancellationToken cancellationToken = default)
     {
+        Response.Headers.Add("Access-Control-Allow-Origin", "*");
         var result = await adminServices.CreateAdminAsync(request, cancellationToken);
         return result.IsSuccess ? Ok(result.Value) : result.ToProblem();
 

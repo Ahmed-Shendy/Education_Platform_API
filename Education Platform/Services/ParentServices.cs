@@ -239,6 +239,7 @@ public class ParentServices(
         //parent.User = request.Adapt(parent.User);
         parent.User.Email = request.Email;
         parent.User.UserName = request.Email;
+        parent.User.NormalizedEmail = request.Email.ToUpper();
         parent.User.FirstName = request.FirstName;
         parent.User.SecondName = request.SecondName;
         parent.User.ThirdName = request.ThirdName ?? null ;
@@ -306,11 +307,8 @@ public class ParentServices(
             }
         }
 
-      
-            await _dbContext.SaveChangesAsync(cancellationToken);
-            return Result.Success(true);
-    
-
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return Result.Success(true);
     }
 
     public async Task<Result<bool>> DeleteParentAsync(int id, CancellationToken cancellationToken = default)

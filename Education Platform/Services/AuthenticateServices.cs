@@ -10,24 +10,24 @@ using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using System.Security.Cryptography;
-using static Org.BouncyCastle.Crypto.Engines.SM2Engine;
+
 
 namespace Education_Platform.Services;
 
 public class AuthenticateServices(
     ApplicationDbContext applicationDbContext,
-    UserManager<User> userManager,
+    UserManager<User> userManagerr,
     Itoken itoken ,
-    SignInManager<User> signInManager ,
+    SignInManager<User> signInManagerr ,
     IHttpContextAccessor httpContextAccessor,
      IEmailService emailService,
      IOptions<JwtOptions> options,
     ILogger<ParentServices> logger) : IAuthenticateServices
 {
     private readonly ApplicationDbContext dbContext = applicationDbContext;
-    private readonly UserManager<User> userManager = userManager;
+    private readonly UserManager<User> _userManager = userManagerr;
     private readonly Itoken Token = itoken;
-    private readonly SignInManager<User> signInManager = signInManager;
+    private readonly SignInManager<User> _signInManager = signInManagerr;
     private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
     private readonly IEmailService emailService = emailService;
     private readonly ILogger<ParentServices> logger = logger;
@@ -38,32 +38,49 @@ public class AuthenticateServices(
     public async Task<Result<UserRespones>> LoginAsync(userLogin userLogin, CancellationToken cancellationToken = default)
     {
 
-        var user = await dbContext.Users
-        .Include(i => i.RefreshTokens)
-        .Include(i => i.Parent)
-        .Include(i => i.Teacher)
-        .Include(i => i.Student)
-        .Include(i => i.Admin)
-        .SingleOrDefaultAsync(i => i.Email == userLogin.Email, cancellationToken);
 
-        if (user is null)
+        var usersinin = await _userManager.Users.FirstOrDefaultAsync(i => i.Email == userLogin.Email);
+      
+        if (usersinin is null)
             return Result.Failure<UserRespones>(UserErrors.UserNotFoundError);
 
-       
-        var signInResult = await signInManager.CheckPasswordSignInAsync(user, userLogin.Password, true);
+        if (!usersinin.EmailConfirmed)
+            return Result.Failure<UserRespones>(UserErrors.EmailNotConfirmed);
+
+
+        var signInResult = await _signInManager
+            .CheckPasswordSignInAsync(usersinin, userLogin.Password , true);
 
         if (!signInResult.Succeeded)
         {
+            // var count = await _userManager.GetAccessFailedCountAsync(usersinin);
+
+            //logger.LogInformation(
+            //    "Failed login for {Email}. Count = {Count}",
+            //    usersinin.Email,
+            //    count);
+  
+
             // 🔴 لو الحساب معمول له Lock
             if (signInResult.IsLockedOut)
                 return Result.Failure<UserRespones>(UserErrors.LookUser);
+           
             // 🔴 لو الباسورد غلط
             else
                 return Result.Failure<UserRespones>(UserErrors.UserNotFoundError);
         }
 
-        if (!user.EmailConfirmed)
-            return Result.Failure<UserRespones>(UserErrors.EmailNotConfirmed);
+        var user = await dbContext.Users
+            .Include(i => i.RefreshTokens)
+            .Include(i => i.Parent)
+            .Include(i => i.Teacher)
+            .Include(i => i.Student)
+            .Include(i => i.Admin)
+            // .AsNoTracking()
+            .FirstOrDefaultAsync(i => i.Email == userLogin.Email, cancellationToken);
+
+        if (user is null)
+            return Result.Failure<UserRespones>(UserErrors.UserNotFoundError);
 
         var result = new UserRespones();
         result.Email = user.Email;
@@ -76,9 +93,9 @@ public class AuthenticateServices(
         }
 
 
-        var userRoles = (await userManager.GetRolesAsync(user)).ToList();
+        var userRoles = (await _userManager.GetRolesAsync(user)).ToList();
 
-        //  لو Teacher متشال
+        // if deleted teacher
         if (userRoles.Any(i => i == DefaultRoles.Teacher) && user.Teacher!.IsDeleted)
             return Result.Failure<UserRespones>(UserErrors.UserNotFoundError);
 
@@ -176,7 +193,7 @@ public class AuthenticateServices(
 
 
         var result = new UserRespones();
-        result.Email = user.Email;
+        result.Email = user.Email!;
         result.Name = user.FirstName;
         result.userid = user.Id;
         if (user.Photo != null)
@@ -185,7 +202,7 @@ public class AuthenticateServices(
             result.Photo = $"{requests!.Scheme}://{requests.Host}/images/{user.Photo}";
         }
 
-        var userRoles = (await userManager.GetRolesAsync(user)).ToList();
+        var userRoles = (await _userManager.GetRolesAsync(user)).ToList();
 
         // SetUserId(user, result, userRoles);
         if (userRoles.Any(i => i == DefaultRoles.Parent))
@@ -383,15 +400,15 @@ public class AuthenticateServices(
             return codeResult;
         }
         // إنشاء رمز إعادة تعيين كلمة المرور
-        var token = await userManager.GeneratePasswordResetTokenAsync(user);
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
 
         // إعادة تعيين كلمة المرور باستخدام Token
-        var result = await userManager.ResetPasswordAsync(user, token, resetPasswordRequest.NewPassword);
+        var result = await _userManager.ResetPasswordAsync(user, token, resetPasswordRequest.NewPassword);
 
         if (!result.Succeeded)
         {
             // في حالة فشل عملية إعادة التعيين
-            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+           // var errors = string.Join(", ", result.Errors.Select(e => e.Description));
             return Result.Failure(UserErrors.NotSavedError);
         }
 
@@ -404,7 +421,7 @@ public class AuthenticateServices(
         user.LockoutEnabled = false;
         user.AccessFailedCount = 0;
 
-        await userManager.UpdateAsync(user);
+        await _userManager.UpdateAsync(user);
 
         return Result.Success();
     }
@@ -417,7 +434,7 @@ public class AuthenticateServices(
             .SingleOrDefaultAsync(i => i.Id == request.UserId, cancellationToken);
         if (user is null)
             return Result.Failure(UserErrors.UserNotFoundError);
-        var userRoles = (await userManager.GetRolesAsync(user)).ToList();
+        var userRoles = (await _userManager.GetRolesAsync(user)).ToList();
         // if user student set isactive = false and ExpiredAt = null
         if (userRoles.Any(i => i == DefaultRoles.Student))
         {

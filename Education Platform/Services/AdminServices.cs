@@ -30,7 +30,7 @@ public class AdminServices(
     IWebHostEnvironment webHostEnvironment,
     IValidator<CreateStudentFromExcel> validato,
      IFileValidator fileValidator,
-     IHttpContextAccessor httpContextAccessor,
+     IHttpContextAccessor httpContextAccessor, 
       IEmailService emailService,
     ILogger<AdminServices> logger) : IAdminServices
 {
@@ -46,6 +46,7 @@ public class AdminServices(
 
     public async Task<Result<bool>> CreateAdminAsync(CreateAdmin request, CancellationToken cancellationToken = default)
     {
+        
         if (request == null)
         {
             return Result.Failure<bool>(UserErrors.userNullReferenceError);

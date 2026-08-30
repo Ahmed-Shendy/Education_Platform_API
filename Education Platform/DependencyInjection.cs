@@ -8,11 +8,8 @@ using Education_Platform.Services.IServices;
 using Education_Platform.Settings;
 using Hangfire;
 using MapsterMapper;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Authentication.OAuth;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using System.Net.Http.Headers;
@@ -46,7 +43,7 @@ public static class DependencyInjection
 
 
 
-        services.AddScoped<ApplicationDbContext>();
+  
         services.AddScoped< IstudentServices , StudentServices>();
         services.AddScoped<ITeacherServices , TeacherServices>();
         services.AddScoped<IParentServices, ParentServices>();
@@ -73,19 +70,26 @@ public static class DependencyInjection
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddProblemDetails();
 
-       // services.AddScoped<ApplicationDbContext>();
-        
+        // services.AddScoped<ApplicationDbContext>();
+
         //services.AddIdentity<User, UserRole> ()
         //    // (options => options.SignIn.RequireConfirmedAccount = true) // Uncomment if you want to require confirmed accounts
         //    .AddEntityFrameworkStores<ApplicationDbContext>()
         //    .AddDefaultTokenProviders();
 
-        // ✅ وحطه ده بدله
+        
         services.AddIdentityCore<User>()
-        .AddRoles<UserRole>()   
-        .AddEntityFrameworkStores<ApplicationDbContext>()
-        .AddDefaultTokenProviders()
-        .AddSignInManager(); 
+            .AddRoles<UserRole>()
+            .AddEntityFrameworkStores<ApplicationDbContext>()
+            .AddDefaultTokenProviders()
+            .AddSignInManager();
+
+        //services.AddIdentity<User, UserRole>()
+        // .AddEntityFrameworkStores<ApplicationDbContext>()
+        // .AddDefaultTokenProviders();
+
+
+
 
 
         // Connect to the database using Entity Framework Core
@@ -132,18 +136,14 @@ public static class DependencyInjection
 
         // تسجيل FluentValidation
         services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
-        services.AddFluentValidationAutoValidation();
+        services.AddScoped<ValidationFilter>();
+        // services.AddFluentValidationAutoValidation();
 
 
         services.AddHttpContextAccessor();
 
         services.AddDistributedMemoryCache();
-        services.AddSession(options =>
-        {
-            options.IdleTimeout = TimeSpan.FromHours(5); // مدة انتهاء الجلسة
-            options.Cookie.HttpOnly = true;
-            options.Cookie.IsEssential = true;
-        });
+
 
 
         return services;
@@ -152,12 +152,17 @@ public static class DependencyInjection
     private static IServiceCollection AddAuthConfig
        (this IServiceCollection services, IConfiguration configuration)
     {
-        //services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+        // to make the jason value in appsting to the class value by use options pattern
+
+        // User this way => // services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
+
+        //or use this way to validate the data annotations and validate on start app 
         services.AddOptions<JwtOptions>()
             .BindConfiguration(JwtOptions.SectionName)
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        // to mabe the jason value in appsting to the class value
         var jwtSettings = configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>();
 
         services.AddAuthentication(options =>
@@ -170,8 +175,7 @@ public static class DependencyInjection
         .AddJwtBearer(o =>
         {
             o.SaveToken = true;
-            
-
+   
             o.TokenValidationParameters = new TokenValidationParameters
             {
                 ValidateIssuerSigningKey = true,
@@ -182,12 +186,22 @@ public static class DependencyInjection
                 ValidIssuer = jwtSettings?.Issuer,
                 ValidAudience = jwtSettings?.Audience,
                 NameClaimType = "sub" ,
-                 RoleClaimType = ClaimTypes.Role 
+                RoleClaimType = ClaimTypes.Role 
+               // ,ClockSkew = TimeSpan.Zero   // if you want no time after token expired
             };
         });
 
-      
+        services.AddAuthorization();
 
+       // services.AddAuthentication();
+         //.AddCookie("Identity.Application", options =>
+         //{
+         //    options.LoginPath = "/Auth/Login";
+         //    options.LogoutPath = "/Auth/Logout";
+         //    options.AccessDeniedPath = "/Auth/AccessDenied";
+         //    options.SlidingExpiration = true;
+         //   // options.DefaultSignInScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+         //});
 
         // identity satting
         services.Configure<IdentityOptions>(options =>
@@ -209,7 +223,7 @@ public static class DependencyInjection
             options.Lockout.AllowedForNewUsers = true;
 
 
-            options.SignIn.RequireConfirmedEmail = false;
+            options.SignIn.RequireConfirmedEmail = true;
             options.SignIn.RequireConfirmedPhoneNumber = false;
             options.SignIn.RequireConfirmedAccount = false;
 
@@ -293,8 +307,9 @@ public static class DependencyInjection
     private static IServiceCollection AddFluentValidationConfig(this IServiceCollection services)
     {
         services
-            .AddFluentValidationAutoValidation()
+          //  .AddFluentValidationAutoValidation()
             .AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
+     //   services.AddFluentValidationAutoValidation();
 
         return services;
     }
